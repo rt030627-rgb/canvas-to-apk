@@ -13,16 +13,29 @@ jobs:
   checks:
     name: Tests and static checks
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: c2a
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          path: c2a
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: c2a/pyproject.toml
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install esbuild
+        run: npm install --global esbuild@0.28.2
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -44,6 +57,32 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,web]"
+
+      - name: Pin Android SDK tool discovery to Build Tools 36.0.0
+        run: |
+          SDK_ROOT="$RUNNER_TEMP/c2a-android-sdk"
+          mkdir -p "$SDK_ROOT/build-tools" "$SDK_ROOT/platforms"
+          ln -s "$ANDROID_HOME/build-tools/36.0.0" "$SDK_ROOT/build-tools/36.0.0"
+          ln -s "$ANDROID_HOME/platform-tools" "$SDK_ROOT/platform-tools"
+          ln -s "$ANDROID_HOME/platforms/android-36" "$SDK_ROOT/platforms/android-36"
+          if [[ -d "$ANDROID_HOME/cmdline-tools" ]]; then
+            ln -s "$ANDROID_HOME/cmdline-tools" "$SDK_ROOT/cmdline-tools"
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/build-tools/36.0.0" >> "$GITHUB_PATH"
+          python - <<'PY'
+          from c2a.apk.tools import find_tool, run_tool
+
+          for name in ("apksigner", "aapt2", "zipalign"):
+              tool = find_tool(name)
+              print(f"{name}: {tool}")
+              if name == "apksigner":
+                  print(f"apksigner version: {run_tool([tool, 'version']).stdout.strip()}")
+          PY
+
+      - name: Generate ignored malformed fixture
+        run: python tools/make_bad_fixtures.py
 
       - name: Run pytest
         run: python -m pytest -q
