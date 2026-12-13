@@ -23,6 +23,52 @@ from .paths import repo_root
 _PACKAGE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _WINDOWS_SID_RE = re.compile(r"\bS-\d-\d+(?:-\d+)+\b", re.IGNORECASE)
 
+_FILE_READ_DATA = 0x0001
+_FILE_WRITE_DATA = 0x0002
+_FILE_APPEND_DATA = 0x0004
+_FILE_READ_EA = 0x0008
+_FILE_WRITE_EA = 0x0010
+_FILE_READ_ATTRIBUTES = 0x0080
+_FILE_WRITE_ATTRIBUTES = 0x0100
+_READ_CONTROL = 0x00020000
+_WRITE_DAC = 0x00040000
+_WRITE_OWNER = 0x00080000
+_SYNCHRONIZE = 0x00100000
+_WINDOWS_RW_ACL_MASK = (
+    _FILE_READ_DATA
+    | _FILE_WRITE_DATA
+    | _FILE_APPEND_DATA
+    | _FILE_READ_EA
+    | _FILE_WRITE_EA
+    | _FILE_READ_ATTRIBUTES
+    | _FILE_WRITE_ATTRIBUTES
+    | _READ_CONTROL
+    | _SYNCHRONIZE
+)
+_ACCESS_ALLOWED_ACE_TYPE = 0
+_INHERITED_ACE = 0x10
+_SE_FILE_OBJECT = 1
+_DACL_SECURITY_INFORMATION = 0x00000004
+_ACL_SIZE_INFORMATION_CLASS = 2
+
+
+class _ACL_SIZE_INFORMATION(ctypes.Structure):
+    _fields_ = [
+        ("AceCount", ctypes.c_uint32),
+        ("AclBytesInUse", ctypes.c_uint32),
+        ("AclBytesFree", ctypes.c_uint32),
+    ]
+
+
+class _ACCESS_ALLOWED_ACE(ctypes.Structure):
+    _fields_ = [
+        ("AceType", ctypes.c_ubyte),
+        ("AceFlags", ctypes.c_ubyte),
+        ("AceSize", ctypes.c_uint16),
+        ("Mask", ctypes.c_uint32),
+        ("SidStart", ctypes.c_uint32),
+    ]
+
 
 def _command_encoding() -> str:
     """Use the Windows OEM code page for console tools, with a portable fallback."""
@@ -234,56 +280,180 @@ def _current_windows_sid() -> str | None:
     return matches[0].upper() if len(matches) == 1 else None
 
 
-def _account_sid(account: str) -> str | None:
-    """Resolve an icacls display principal to a SID for identity comparison."""
-    if _WINDOWS_SID_RE.fullmatch(account):
-        return account.upper()
-    if os.name != "nt":
-        return None
+def _windows_last_error() -> int:
+    """Return ctypes' captured Win32 last-error value when available."""
+    get_last_error = getattr(ctypes, "get_last_error", None)
+    return int(get_last_error()) if get_last_error is not None else 0
+
+
+def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
+    """Verify one explicit read/write ACE for the current user, without parsing icacls text."""
+    target = Path(path)
     try:
         advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        lookup = advapi32.LookupAccountNameW
-        lookup.argtypes = [
+        get_security = advapi32.GetNamedSecurityInfoW
+        get_security.argtypes = [
             ctypes.c_wchar_p,
-            ctypes.c_wchar_p,
-            ctypes.c_void_p,
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.c_wchar_p,
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.c_int,
+            ctypes.c_uint32,
+            ctypes.POINTER(ctypes.c_void_p),
+            ctypes.POINTER(ctypes.c_void_p),
+            ctypes.POINTER(ctypes.c_void_p),
+            ctypes.POINTER(ctypes.c_void_p),
         ]
-        lookup.restype = ctypes.c_int
-        sid_size = ctypes.c_uint32(0)
-        domain_size = ctypes.c_uint32(0)
-        sid_use = ctypes.c_uint32(0)
-        lookup(None, account, None, ctypes.byref(sid_size), None, ctypes.byref(domain_size), ctypes.byref(sid_use))
-        sid_buffer = ctypes.create_string_buffer(sid_size.value)
-        domain_buffer = ctypes.create_unicode_buffer(max(1, domain_size.value))
-        if not lookup(
-            None,
-            account,
-            sid_buffer,
-            ctypes.byref(sid_size),
-            domain_buffer,
-            ctypes.byref(domain_size),
-            ctypes.byref(sid_use),
+        get_security.restype = ctypes.c_uint32
+        get_acl_info = advapi32.GetAclInformation
+        get_acl_info.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int]
+        get_acl_info.restype = ctypes.c_int
+        get_ace = advapi32.GetAce
+        get_ace.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
+        get_ace.restype = ctypes.c_int
+        convert_sid = advapi32.ConvertSidToStringSidW
+        convert_sid.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_wchar_p)]
+        convert_sid.restype = ctypes.c_int
+        local_free = kernel32.LocalFree
+        local_free.argtypes = [ctypes.c_void_p]
+        local_free.restype = ctypes.c_void_p
+    except (AttributeError, OSError) as exc:
+        print(f"경고: {target.name} Win32 ACL API를 불러오지 못했습니다: {exc}", file=sys.stderr)
+        return False
+
+    security_descriptor = ctypes.c_void_p()
+    sid_string = ctypes.c_wchar_p()
+    try:
+        owner = ctypes.c_void_p()
+        group = ctypes.c_void_p()
+        dacl = ctypes.c_void_p()
+        status = get_security(
+            str(target),
+            _SE_FILE_OBJECT,
+            _DACL_SECURITY_INFORMATION,
+            ctypes.byref(owner),
+            ctypes.byref(group),
+            ctypes.byref(dacl),
+            ctypes.byref(security_descriptor),
+        )
+        if status != 0:
+            print(
+                f"경고: {target.name} GetNamedSecurityInfoW 실패: 반환 코드={status}.",
+                file=sys.stderr,
+            )
+            return False
+        if not dacl.value:
+            print(f"경고: {target.name} DACL이 없습니다.", file=sys.stderr)
+            return False
+
+        acl_info = _ACL_SIZE_INFORMATION()
+        if not get_acl_info(
+            dacl,
+            ctypes.byref(acl_info),
+            ctypes.sizeof(acl_info),
+            _ACL_SIZE_INFORMATION_CLASS,
         ):
-            return None
-        convert = advapi32.ConvertSidToStringSidW
-        convert.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_wchar_p)]
-        convert.restype = ctypes.c_int
-        sid_text = ctypes.c_wchar_p()
-        if not convert(sid_buffer, ctypes.byref(sid_text)):
-            return None
-        try:
-            return sid_text.value.upper() if sid_text.value else None
-        finally:
-            kernel32.LocalFree.argtypes = [ctypes.c_void_p]
-            kernel32.LocalFree.restype = ctypes.c_void_p
-            kernel32.LocalFree(sid_text)
-    except (AttributeError, OSError, ValueError):
-        return None
+            print(
+                f"경고: {target.name} GetAclInformation 실패: GetLastError={_windows_last_error()}",
+                file=sys.stderr,
+            )
+            return False
+        if acl_info.AceCount != 1:
+            print(
+                f"경고: {target.name} DACL AceCount={acl_info.AceCount}; 단일 ACE가 아닙니다.",
+                file=sys.stderr,
+            )
+            return False
+
+        ace_pointer = ctypes.c_void_p()
+        if not get_ace(dacl, 0, ctypes.byref(ace_pointer)):
+            print(f"경고: {target.name} GetAce 실패: GetLastError={_windows_last_error()}", file=sys.stderr)
+            return False
+        ace = ctypes.cast(ace_pointer, ctypes.POINTER(_ACCESS_ALLOWED_ACE)).contents
+        if ace.AceType != _ACCESS_ALLOWED_ACE_TYPE:
+            print(
+                f"경고: {target.name} ACE 유형이 ACCESS_ALLOWED_ACE가 아닙니다: AceType={ace.AceType}.",
+                file=sys.stderr,
+            )
+            return False
+        if ace.AceFlags & _INHERITED_ACE:
+            print(
+                f"경고: {target.name} ACE에 상속 플래그가 있습니다: AceFlags=0x{ace.AceFlags:02x}.",
+                file=sys.stderr,
+            )
+            return False
+
+        minimum_ace_size = ctypes.sizeof(_ACCESS_ALLOWED_ACE) + 8
+        if ace.AceSize < minimum_ace_size:
+            print(
+                f"경고: {target.name} ACE 크기가 SID를 담기에 작습니다: AceSize={ace.AceSize}.",
+                file=sys.stderr,
+            )
+            return False
+
+        sid_address = ctypes.cast(ace_pointer, ctypes.c_void_p).value + 8
+        sid_pointer = ctypes.c_void_p(sid_address)
+        if not convert_sid(sid_pointer, ctypes.byref(sid_string)):
+            print(
+                f"경고: {target.name} ConvertSidToStringSidW 실패: GetLastError={_windows_last_error()}",
+                file=sys.stderr,
+            )
+            return False
+        actual_sid = sid_string.value or ""
+        if actual_sid.upper() != user_sid.upper():
+            print(
+                f"경고: {target.name} ACE SID 불일치: 예상={user_sid}, 실제={actual_sid}.",
+                file=sys.stderr,
+            )
+            return False
+
+        mask = ace.Mask
+        required_mask = _FILE_READ_DATA | _FILE_WRITE_DATA
+        missing_mask = required_mask & ~mask
+        unexpected_mask = mask & ~_WINDOWS_RW_ACL_MASK
+        if missing_mask:
+            print(
+                f"경고: {target.name} ACL Mask=0x{mask:08x}에 필수 읽기/쓰기 권한이 없습니다 "
+                f"(누락=0x{missing_mask:08x}).",
+                file=sys.stderr,
+            )
+            return False
+        if unexpected_mask:
+            extra_rights = []
+            if unexpected_mask & _WRITE_DAC:
+                extra_rights.append("WRITE_DAC")
+            if unexpected_mask & _WRITE_OWNER:
+                extra_rights.append("WRITE_OWNER")
+            detail = f" ({', '.join(extra_rights)})" if extra_rights else ""
+            print(
+                f"경고: {target.name} ACL Mask=0x{mask:08x}에 허용되지 않은 권한이 있습니다 "
+                f"(초과=0x{unexpected_mask:08x}{detail}).",
+                file=sys.stderr,
+            )
+            return False
+        return True
+    except (AttributeError, OSError, TypeError, ValueError) as exc:
+        print(f"경고: {target.name} Win32 DACL 재검증 실패: {exc}", file=sys.stderr)
+        return False
+    finally:
+        if sid_string:
+            try:
+                if local_free(ctypes.cast(sid_string, ctypes.c_void_p)):
+                    print(
+                        f"경고: {target.name} SID 문자열 메모리 해제 실패: "
+                        f"GetLastError={_windows_last_error()}",
+                        file=sys.stderr,
+                    )
+            except (OSError, TypeError, ValueError) as exc:
+                print(f"경고: {target.name} SID 문자열 메모리 해제 중 오류: {exc}", file=sys.stderr)
+        if security_descriptor.value:
+            try:
+                if local_free(security_descriptor):
+                    print(
+                        f"경고: {target.name} 보안 설명자 메모리 해제 실패: "
+                        f"GetLastError={_windows_last_error()}",
+                        file=sys.stderr,
+                    )
+            except (OSError, TypeError, ValueError) as exc:
+                print(f"경고: {target.name} 보안 설명자 메모리 해제 중 오류: {exc}", file=sys.stderr)
 
 
 def protect_private_file(path: str | Path) -> bool:
@@ -295,64 +465,22 @@ def protect_private_file(path: str | Path) -> bool:
             if user_sid is None:
                 print(f"경고: {target.name} 현재 사용자 SID를 확인하지 못했습니다.", file=sys.stderr)
                 return False
-            encoding = _command_encoding()
             result = subprocess.run(
                 ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{user_sid}:(R,W)"],
                 check=False,
                 capture_output=True,
                 text=True,
-                encoding=encoding,
+                encoding=_command_encoding(),
                 errors="replace",
             )
             if result.returncode != 0:
                 print(
-                    f"경고: icacls로 {target.name} 접근 권한을 제한하지 못했습니다.",
+                    f"경고: icacls로 {target.name} 접근 권한을 제한하지 못했습니다: "
+                    f"returncode={result.returncode}, stderr={result.stderr.strip()}",
                     file=sys.stderr,
                 )
                 return False
-            verified = subprocess.run(
-                ["icacls", str(target)],
-                check=False,
-                capture_output=True,
-                text=True,
-                encoding=encoding,
-                errors="replace",
-            )
-            if verified.returncode != 0:
-                print(
-                    f"경고: icacls로 {target.name} 권한을 재검증하지 못했습니다.",
-                    file=sys.stderr,
-                )
-                return False
-            entries: list[tuple[str, set[str]]] = []
-            target_prefix = str(target)
-            for line in ((verified.stdout or "") + "\n" + (verified.stderr or "")).splitlines():
-                line = line.strip()
-                if (
-                    len(line) > len(target_prefix)
-                    and line[: len(target_prefix)].casefold() == target_prefix.casefold()
-                    and line[len(target_prefix)].isspace()
-                ):
-                    line = line[len(target_prefix) :].lstrip()
-                if ":(" not in line:
-                    continue
-                principal, rights_text = line.rsplit(":(", 1)
-                rights = {part.strip() for part in rights_text.rstrip(")").split(",")}
-                entries.append((principal, rights))
-            if len(entries) != 1:
-                print(
-                    f"경고: {target.name} ACL이 소유자 단독 권한과 일치하지 않습니다.",
-                    file=sys.stderr,
-                )
-                return False
-            principal, rights = entries[0]
-            if _account_sid(principal) != user_sid or rights != {"R", "W"}:
-                print(
-                    f"경고: {target.name} ACL의 사용자 SID 또는 권한이 요청과 일치하지 않습니다.",
-                    file=sys.stderr,
-                )
-                return False
-            return True
+            return _verify_windows_file_dacl(target, user_sid)
         os.chmod(target, 0o600)
         return True
     except (OSError, subprocess.SubprocessError) as exc:

@@ -1,3 +1,4 @@
+import ctypes
 import json
 import stat
 from types import SimpleNamespace
@@ -105,107 +106,227 @@ def test_rotate_without_state_starts_at_generation_one_and_saves_before_key_dele
     assert not key_path.exists()
 
 
-def test_windows_icacls_verifies_sid_with_non_ascii_account_name(tmp_path, monkeypatch):
+def _install_fake_win32_acl(
+    monkeypatch,
+    *,
+    ace_type=state._ACCESS_ALLOWED_ACE_TYPE,
+    ace_flags=0,
+    ace_mask=state._WINDOWS_RW_ACL_MASK,
+    ace_count=1,
+    actual_sid="S-1-5-21-100-200-300-1001",
+    get_acl_info_result=1,
+    get_ace_result=1,
+    security_status=0,
+    last_error=0,
+):
+    """Install Win32 API fakes that return one in-memory ACE and capture cleanup calls."""
+
+    class FakeFunction:
+        def __init__(self, implementation):
+            self.implementation = implementation
+            self.argtypes = None
+            self.restype = None
+
+        def __call__(self, *args):
+            return self.implementation(*args)
+
+    ace_bytes = (ctypes.c_ubyte * 20)()
+    ace = state._ACCESS_ALLOWED_ACE.from_buffer(ace_bytes)
+    ace.AceType = ace_type
+    ace.AceFlags = ace_flags
+    ace.AceSize = 20
+    ace.Mask = ace_mask
+    free_calls = []
+    sid_buffers = []
+
+    def set_pointer(argument, value):
+        ctypes.cast(argument, ctypes.POINTER(ctypes.c_void_p)).contents.value = value
+
+    def get_security(_path, _object_type, _security_info, _owner, _group, dacl, descriptor):
+        set_pointer(dacl, 0x1111)
+        set_pointer(descriptor, 0x2222)
+        return security_status
+
+    def get_acl_information(_dacl, information, _size, _info_class):
+        ctypes.cast(information, ctypes.POINTER(state._ACL_SIZE_INFORMATION)).contents.AceCount = ace_count
+        return get_acl_info_result
+
+    def get_ace(_dacl, _index, ace_pointer):
+        set_pointer(ace_pointer, ctypes.addressof(ace_bytes))
+        return get_ace_result
+
+    def convert_sid(_sid, sid_string):
+        buffer = ctypes.create_unicode_buffer(actual_sid)
+        sid_buffers.append(buffer)
+        set_pointer(sid_string, ctypes.addressof(buffer))
+        return 1
+
+    def local_free(pointer):
+        free_calls.append(ctypes.cast(pointer, ctypes.c_void_p).value)
+
+    advapi32 = SimpleNamespace(
+        GetNamedSecurityInfoW=FakeFunction(get_security),
+        GetAclInformation=FakeFunction(get_acl_information),
+        GetAce=FakeFunction(get_ace),
+        ConvertSidToStringSidW=FakeFunction(convert_sid),
+    )
+    kernel32 = SimpleNamespace(LocalFree=FakeFunction(local_free))
+    monkeypatch.setattr(
+        state.ctypes,
+        "WinDLL",
+        lambda name, **_kwargs: advapi32 if name == "advapi32" else kernel32,
+        raising=False,
+    )
+    monkeypatch.setattr(state.ctypes, "get_last_error", lambda: last_error, raising=False)
+    return SimpleNamespace(
+        advapi32=advapi32,
+        kernel32=kernel32,
+        free_calls=free_calls,
+        sid_buffers=sid_buffers,
+    )
+
+
+def test_windows_dacl_accepts_one_allowed_ace_for_current_sid_and_sets_win32_signatures(
+    tmp_path, monkeypatch
+):
     target = tmp_path / "master.key"
-    target.write_bytes(b"x" * 32)
+    fake = _install_fake_win32_acl(monkeypatch)
+
+    assert state._verify_windows_file_dacl(target, "S-1-5-21-100-200-300-1001")
+    assert fake.advapi32.GetNamedSecurityInfoW.argtypes[0] is ctypes.c_wchar_p
+    assert fake.advapi32.GetNamedSecurityInfoW.argtypes[-1] == ctypes.POINTER(ctypes.c_void_p)
+    assert fake.advapi32.GetNamedSecurityInfoW.restype is ctypes.c_uint32
+    assert fake.advapi32.GetAclInformation.restype is ctypes.c_int
+    assert fake.advapi32.GetAce.restype is ctypes.c_int
+    assert fake.advapi32.ConvertSidToStringSidW.argtypes[-1] == ctypes.POINTER(ctypes.c_wchar_p)
+    assert fake.advapi32.ConvertSidToStringSidW.restype is ctypes.c_int
+    assert fake.kernel32.LocalFree.argtypes == [ctypes.c_void_p]
+    assert fake.kernel32.LocalFree.restype is ctypes.c_void_p
+    assert len(fake.free_calls) == 2
+
+
+def test_windows_dacl_rejects_access_denied_ace(tmp_path, monkeypatch, capfd):
+    fake = _install_fake_win32_acl(monkeypatch, ace_type=1)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    assert "AceType=1" in capfd.readouterr().err
+    assert fake.free_calls == [0x2222]
+
+
+def test_windows_dacl_rejects_inherited_ace(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, ace_flags=0x10)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    assert "상속 플래그" in capfd.readouterr().err
+
+
+def test_windows_dacl_rejects_multiple_aces_and_logs_count(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, ace_count=2)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    assert "AceCount=2" in capfd.readouterr().err
+
+
+def test_windows_dacl_rejects_excess_write_dac_permission(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, ace_mask=state._WINDOWS_RW_ACL_MASK | state._WRITE_DAC)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    error = capfd.readouterr().err
+    assert "Mask=0x" in error
+    assert "WRITE_DAC" in error
+
+
+def test_windows_dacl_rejects_excess_write_owner_permission(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, ace_mask=state._WINDOWS_RW_ACL_MASK | state._WRITE_OWNER)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    error = capfd.readouterr().err
+    assert "Mask=0x" in error
+    assert "WRITE_OWNER" in error
+
+
+def test_windows_dacl_rejects_different_sid_and_logs_both_values(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, actual_sid="S-1-5-21-999-888-777-1001")
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    error = capfd.readouterr().err
+    assert "SID 불일치" in error
+    assert "예상=S-1-5-21-100-200-300-1001" in error
+    assert "실제=S-1-5-21-999-888-777-1001" in error
+
+
+def test_windows_dacl_logs_get_acl_information_last_error(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, get_acl_info_result=0, last_error=1234)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    error = capfd.readouterr().err
+    assert "GetAclInformation 실패" in error
+    assert "GetLastError=1234" in error
+
+
+def test_windows_dacl_logs_security_api_return_code_without_stale_last_error(
+    tmp_path, monkeypatch, capfd
+):
+    _install_fake_win32_acl(monkeypatch, security_status=5, last_error=1234)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    error = capfd.readouterr().err
+    assert "GetNamedSecurityInfoW 실패: 반환 코드=5" in error
+    assert "GetLastError=1234" not in error
+
+
+def test_windows_protect_private_file_runs_icacls_once_then_checks_native_dacl(
+    tmp_path, monkeypatch
+):
+    target = tmp_path / "master.key"
     calls = []
     current_sid = "S-1-5-21-100-200-300-1001"
 
     def fake_run(args, **kwargs):
         calls.append((args, kwargs))
-        if len(calls) == 1:
-            return SimpleNamespace(returncode=0, stdout=f'"DOMAIN\\한글 사용자","{current_sid}"\n', stderr="")
-        if len(calls) == 2:
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
-        return SimpleNamespace(returncode=0, stdout=f"{target} DOMAIN\\한글 사용자:(R,W)\n", stderr="")
-
-    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={"USERNAME": "wrong-display-name"}))
-    monkeypatch.setattr(state.subprocess, "run", fake_run)
-    monkeypatch.setattr(state, "_account_sid", lambda account: current_sid if account == "DOMAIN\\한글 사용자" else None)
-    assert state.protect_private_file(target)
-    assert calls[0][0] == ["whoami", "/user", "/fo", "csv", "/nh"]
-    assert calls[0][1]["encoding"] == "oem"
-    assert calls[1][0] == ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{current_sid}:(R,W)"]
-    assert calls[1][1]["check"] is False
-    assert calls[1][1]["encoding"] == "oem"
-    assert calls[1][1]["errors"] == "replace"
-    assert calls[2][0] == ["icacls", str(target)]
-    assert calls[2][1]["encoding"] == "oem"
-
-
-def test_windows_icacls_path_prefix_comparison_ignores_case(tmp_path, monkeypatch):
-    target = tmp_path / "master.key"
-    target.write_bytes(b"x" * 32)
-    calls = 0
-    current_sid = "S-1-5-21-100-200-300-1001"
-
-    def fake_run(_args, **_kwargs):
-        nonlocal calls
-        calls += 1
-        if calls == 1:
-            return SimpleNamespace(returncode=0, stdout=f'"DOMAIN\\test-user","{current_sid}"\n', stderr="")
-        if calls == 2:
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
-        return SimpleNamespace(
-            returncode=0,
-            stdout=f"{str(target).swapcase()} DOMAIN\\test-user:(R,W)\n",
-            stderr="",
-        )
-
-    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={"USERNAME": "test-user"}))
-    monkeypatch.setattr(state.subprocess, "run", fake_run)
-    monkeypatch.setattr(state, "_account_sid", lambda account: current_sid if account == "DOMAIN\\test-user" else None)
-    assert state.protect_private_file(target)
-
-
-def test_windows_icacls_rejects_unexpected_acl_entries(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-
-    target = tmp_path / "master.key"
-    target.write_bytes(b"x" * 32)
-    calls = 0
-    current_sid = "S-1-5-21-100-200-300-1001"
-
-    def fake_run(args, **kwargs):
-        nonlocal calls
-        calls += 1
-        if calls == 1:
-            return SimpleNamespace(returncode=0, stdout=f'"DOMAIN\\test-user","{current_sid}"\n', stderr="")
-        if calls == 2:
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
-        return SimpleNamespace(
-            returncode=0,
-            stdout=f"{target}\n    DOMAIN\\test-user:(R,W)\n    Everyone:(R)\n",
-            stderr="",
-        )
-
-    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={"USERNAME": "test-user"}))
-    monkeypatch.setattr(state.subprocess, "run", fake_run)
-    monkeypatch.setattr(state, "_account_sid", lambda account: current_sid if account == "DOMAIN\\test-user" else "S-1-1-0")
-    assert not state.protect_private_file(target)
-
-
-def test_windows_icacls_rejects_same_name_with_different_sid(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-
-    target = tmp_path / "master.key"
-    target.write_bytes(b"x" * 32)
-    calls = 0
-    current_sid = "S-1-5-21-100-200-300-1001"
-
-    def fake_run(_args, **_kwargs):
-        nonlocal calls
-        calls += 1
-        if calls == 1:
-            return SimpleNamespace(returncode=0, stdout=f'"DOMAIN\\한글 사용자","{current_sid}"\n', stderr="")
-        if calls == 2:
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
-        return SimpleNamespace(returncode=0, stdout=f"{target}\n    DOMAIN\\한글 사용자:(R,W)\n", stderr="")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={}))
+    monkeypatch.setattr(state, "_current_windows_sid", lambda: current_sid)
     monkeypatch.setattr(state.subprocess, "run", fake_run)
-    monkeypatch.setattr(state, "_account_sid", lambda _account: "S-1-5-21-999-888-777-1001")
+    monkeypatch.setattr(state, "_verify_windows_file_dacl", lambda path, sid: path == target and sid == current_sid)
+
+    assert state.protect_private_file(target)
+    assert len(calls) == 1
+    assert calls[0][0] == ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{current_sid}:(R,W)"]
+    assert calls[0][1]["encoding"] == "oem"
+
+
+def test_windows_protect_private_file_fails_when_native_dacl_verification_fails(
+    tmp_path, monkeypatch
+):
+    target = tmp_path / "master.key"
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={}))
+    monkeypatch.setattr(state, "_current_windows_sid", lambda: "S-1-5-21-100-200-300-1001")
+    monkeypatch.setattr(
+        state.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(returncode=0, stdout="", stderr=""),
+    )
+    monkeypatch.setattr(state, "_verify_windows_file_dacl", lambda *_args: False)
+
     assert not state.protect_private_file(target)
+
+
+def test_windows_protect_private_file_logs_icacls_exit_and_stderr(tmp_path, monkeypatch, capfd):
+    target = tmp_path / "master.key"
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={}))
+    monkeypatch.setattr(state, "_current_windows_sid", lambda: "S-1-5-21-1-2-3-1001")
+    monkeypatch.setattr(
+        state.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(returncode=5, stdout="", stderr="Access denied\n"),
+    )
+
+    assert not state.protect_private_file(target)
+    error = capfd.readouterr().err
+    assert "returncode=5" in error
+    assert "stderr=Access denied" in error
 
 
 def test_forget_removes_only_state_not_signing_key(tmp_path, monkeypatch):
