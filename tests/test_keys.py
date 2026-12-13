@@ -20,6 +20,7 @@ from c2a.keys.hkdf import (
     certificate_serial,
     derive_private_key,
     ensure_keystore,
+    rotate_key_and_ensure_keystore,
 )
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -208,6 +209,43 @@ def test_rotate_key_cli_warns_twice_and_records_a_new_certificate(
     assert "새 certSha256" in stdout.getvalue()
 
 
+def test_rotation_and_replacement_keystore_share_one_package_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _home(monkeypatch, tmp_path)
+    ensure_keystore(PKG)
+    real_lock = state.package_lock
+    real_rotate = state._rotate_key_locked
+    held = False
+
+    @contextlib.contextmanager
+    def observed_lock(pkg: str):
+        nonlocal held
+        with real_lock(pkg):
+            held = True
+            try:
+                yield
+            finally:
+                held = False
+
+    def checked_rotate(pkg: str) -> bool:
+        assert held
+        return real_rotate(pkg)
+
+    def checked_ensure(pkg: str):
+        assert held
+        return ensure_keystore(pkg)
+
+    monkeypatch.setattr(state, "package_lock", observed_lock)
+    monkeypatch.setattr(state, "_rotate_key_locked", checked_rotate)
+    monkeypatch.setattr("c2a.keys.hkdf.ensure_keystore", checked_ensure)
+
+    rotated = rotate_key_and_ensure_keystore(PKG)
+
+    assert rotated.path.is_file()
+    assert state.load(PKG)["keyGeneration"] == 1
+
+
 def test_version_code_progression_and_non_increment_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -272,3 +310,13 @@ def test_persistent_certificate_survives_two_real_zipalign_and_apksigner_runs(
         fingerprints.extend(verification.certificate_sha256)
 
     assert fingerprints == [keystore.certificate_sha256, keystore.certificate_sha256]
+
+
+def test_generation_zero_signing_scalar_is_the_legacy_contract_and_rotation_differs() -> None:
+    master = bytes(range(32))
+    generation_zero = derive_private_key(master, PKG, generation=0)
+    generation_one = derive_private_key(master, PKG, generation=1)
+    assert generation_zero.private_numbers().private_value == int(
+        "d47291306ecd14f46c2b5ef19f48663f19615a4a32f990ae5b98befe967fc35c", 16
+    )
+    assert generation_one.private_numbers().private_value != generation_zero.private_numbers().private_value

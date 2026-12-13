@@ -30,7 +30,9 @@ internal class AssetClient(
 
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
-        val trusted = url?.let { Uri.parse(it).host } == "appassets.androidplatform.net"
+        val trusted = url?.let {
+            runCatching { C2ABridge.isTrustedAssetUrl(Uri.parse(it)) }.getOrDefault(false)
+        } ?: false
         onTrustedChanged(trusted)
         bridge.trusted = trusted
     }
@@ -46,21 +48,26 @@ internal class AssetClient(
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val uri = request.url
+        if (!request.isForMainFrame) return true
         return when (uri.scheme) {
             "http", "https" -> {
-                if (uri.host == "appassets.androidplatform.net") {
+                if (C2ABridge.isTrustedAssetUrl(uri)) {
                     false
-                } else {
+                } else if (C2ABridge.mayLaunchExternalRequest(request.isForMainFrame, request.hasGesture())) {
                     act.openCustomTab(uri) // P0-4 compile-time stub.
                     true
-                }
+                } else true
             }
             "intent" -> {
-                act.tryStartIntent(uri) // P0-4 compile-time stub.
+                if (C2ABridge.mayLaunchExternalRequest(request.isForMainFrame, request.hasGesture())) {
+                    act.tryStartIntent(uri) // P0-4 compile-time stub.
+                }
                 true
             }
             "tel", "mailto", "sms" -> {
-                runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                if (C2ABridge.mayLaunchExternalRequest(request.isForMainFrame, request.hasGesture())) {
+                    runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                }
                 true
             }
             else -> false

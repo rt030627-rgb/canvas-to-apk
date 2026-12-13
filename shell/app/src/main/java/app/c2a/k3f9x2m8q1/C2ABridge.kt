@@ -16,7 +16,7 @@ class C2ABridge(
     private val act: MainActivity,
     private val web: WebView,
     private val downloads: Downloads,
-    @Volatile var trusted: Boolean = true
+    @Volatile var trusted: Boolean = false
 ) {
     private fun guard(block: () -> Unit) {
         if (trusted) act.runOnUiThread(block)
@@ -85,6 +85,8 @@ class C2ABridge(
         internal const val MAX_CHUNK_BASE64_CHARS = 64 * 1024
         internal const val MAX_COPY_BYTES = 100 * 1024
         internal const val INTERNAL_ASSET_HOST = "appassets.androidplatform.net"
+        internal const val INTERNAL_ASSET_SCHEME = "https"
+        internal const val INTERNAL_ASSET_PATH_PREFIX = "/assets/"
         private const val FORBIDDEN_FILE_NAME_CHARS = "/\\:*?\"<>|\u0000"
 
         internal fun isValidTransferId(value: String): Boolean = TX_ID.matches(value)
@@ -100,5 +102,19 @@ class C2ABridge(
             return normalizedScheme in setOf("http", "https") && !host.isNullOrBlank() &&
                 !host.equals(INTERNAL_ASSET_HOST, ignoreCase = true)
         }
+
+        internal fun isTrustedAssetUrl(uri: Uri): Boolean = isTrustedAssetOrigin(
+            uri.scheme, uri.host, uri.port, uri.userInfo, uri.path
+        )
+
+        internal fun isTrustedAssetOrigin(
+            scheme: String?, host: String?, port: Int, userInfo: String?, path: String?
+        ): Boolean =
+            scheme.equals(INTERNAL_ASSET_SCHEME, ignoreCase = true) &&
+                host.equals(INTERNAL_ASSET_HOST, ignoreCase = true) &&
+                port == -1 && userInfo == null && path?.startsWith(INTERNAL_ASSET_PATH_PREFIX) == true
+
+        internal fun mayLaunchExternalRequest(isForMainFrame: Boolean, hasGesture: Boolean): Boolean =
+            isForMainFrame && hasGesture
     }
 }

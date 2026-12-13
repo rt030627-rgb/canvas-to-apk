@@ -28,7 +28,7 @@ from .paths import managed_tools_root
 BUILD_TOOLS_VERSION = "36.0.0"
 GOOGLE_REPOSITORY_URL = "https://dl.google.com/android/repository/repository2-1.xml"
 ADOPTIUM_DOCS_URL = "https://adoptium.net/installation/ci-scripts/"
-_USER_AGENT = "c2a-managed-toolchain/0.1.0"
+_USER_AGENT = "c2a-managed-toolchain/0.1.1"
 _PROGRESS = Callable[[dict[str, Any]], None]
 
 
@@ -372,7 +372,10 @@ def _run_direct(command: list[str]) -> tuple[int, str, str]:
     import subprocess
 
     try:
-        result = subprocess.run(command, check=False, capture_output=True, text=True, timeout=20)
+        result = subprocess.run(
+            command, check=False, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=20,
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         raise C2AError("E0001", f"설치할 도구를 실행하지 못했습니다: {Path(command[0]).name}: {exc}", "호스트 플랫폼과 공식 도구 아키텍처를 확인하세요") from exc
     return result.returncode, result.stdout, result.stderr

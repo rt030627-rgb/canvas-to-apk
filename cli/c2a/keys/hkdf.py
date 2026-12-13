@@ -46,16 +46,19 @@ def validate_package(pkg: str) -> str:
     return pkg
 
 
-def derive_private_key(master: bytes, pkg: str) -> ec.EllipticCurvePrivateKey:
-    """Derive the package's P-256 key using the fixed c2a-sign-v1 HKDF context."""
+def derive_private_key(master: bytes, pkg: str, generation: int = 0) -> ec.EllipticCurvePrivateKey:
+    """Derive a package key; generation 0 retains the exact legacy context."""
     package = _package_bytes(pkg)
     if not isinstance(master, bytes) or len(master) != 32:
         raise ValueError("master key는 정확히 32바이트여야 합니다")
+    if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
+        raise ValueError("key generation은 0 이상의 정수여야 합니다")
+    info = f"c2a-sign-v{generation + 1}|".encode("ascii") + package
     seed = HKDF(
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
-        info=b"c2a-sign-v1|" + package,
+        info=info,
     ).derive(master)
     scalar = int.from_bytes(seed, "big") % _P256_ORDER
     return ec.derive_private_key(scalar or 1, ec.SECP256R1())
@@ -157,9 +160,23 @@ def ensure_keystore(pkg: str) -> Keystore:
     path = state.keys_dir() / f"{pkg}.p12"
     password = f"c2a-{pkg}"
     saved, recorded_hash = _expected_saved_hash(pkg)
+    generation = saved.get("keyGeneration", 0)
+    if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
+        raise C2AError("E0504", f"state의 keyGeneration 값이 올바르지 않습니다: {pkg}", "상태 파일의 키 세대를 확인하세요")
 
     if path.is_file():
+        if not state.protect_private_file(path):
+            raise C2AError(
+                "E0501",
+                f"PKCS#12 파일 권한을 재검증하지 못했습니다: {path}",
+                "C2A_HOME/keys 권한을 확인하세요",
+            )
         certificate = _read_keystore(path, password, pkg)
+        if generation > 0:
+            expected = derive_private_key(state.master_key(), pkg, generation).public_key().public_numbers()
+            actual = certificate.public_key().public_numbers()
+            if actual != expected:
+                raise C2AError("E0504", f"PKCS#12 키 세대가 state와 다릅니다: {pkg}", "키 회전을 다시 완료하거나 키 저장소를 복구하세요")
         certificate_hash = certificate.fingerprint(hashes.SHA256()).hex()
         if recorded_hash is not None and recorded_hash != certificate_hash:
             raise C2AError(
@@ -180,7 +197,7 @@ def ensure_keystore(pkg: str) -> Keystore:
         )
 
     try:
-        private_key = derive_private_key(state.master_key(), pkg)
+        private_key = derive_private_key(state.master_key(), pkg, generation)
         certificate = create_certificate(private_key, pkg)
         data = pkcs12.serialize_key_and_certificates(
             name=b"c2a",
@@ -211,3 +228,11 @@ def ensure_keystore(pkg: str) -> Keystore:
             f"PKCS#12 서명 키를 생성하거나 저장하지 못했습니다: {pkg}: {exc}",
             "$C2A_HOME/keys 디렉터리 권한과 cryptography 설치를 확인하세요",
         ) from exc
+
+
+def rotate_key_and_ensure_keystore(pkg: str) -> Keystore:
+    """Rotate one package and persist its replacement certificate under one lock."""
+    _package_bytes(pkg)
+    with state.package_lock(pkg):
+        state._rotate_key_locked(pkg)
+        return ensure_keystore(pkg)

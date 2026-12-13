@@ -6,6 +6,7 @@ import multiprocessing
 import os
 import shutil
 import signal
+import subprocess
 import threading
 import time
 import uuid
@@ -223,6 +224,8 @@ def _run_in_pool(
     build_callable: Callable[..., Any] | None,
 ) -> dict[str, Any]:
     """Pool supervisor: one task per disposable child, so a killed build is isolated."""
+    if os.name != "nt":
+        os.setsid()
     job_dir = Path(job_dir_text)
     child = multiprocessing.get_context("spawn").Process(
         target=_job_build_process,
@@ -239,6 +242,10 @@ def _run_in_pool(
         ),
         name=f"c2a-build-{job_dir.name[:8]}",
     )
+    if os.name != "nt":
+        # The disposable build child owns all subprocesses created by the
+        # build pipeline; kill its process group on timeout.
+        child.daemon = False
     child.start()
     _atomic_json(job_dir / "worker.json", {"pid": child.pid, "started_at": time.time()})
     child.join()
@@ -564,8 +571,12 @@ class JobManager:
             for job in self._jobs.values():
                 if job.status in {"queued", "running"}:
                     self._fail_locked(job, "E0001", "서버 종료로 작업을 중단했습니다")
-            for directory in self.storage_root.iterdir():
-                if directory.is_dir() and len(directory.name) == 32 and all(ch in _JOB_ID_CHARS for ch in directory.name):
+            # Never delete arbitrary valid-looking directories in the storage
+            # root: only paths belonging to this manager's own job index are
+            # eligible for shutdown cleanup.
+            owned = {job.directory.resolve() for job in self._jobs.values()}
+            for directory in owned:
+                if directory.parent == self.storage_root and directory.is_dir():
                     shutil.rmtree(directory, ignore_errors=True)
             self._jobs.clear()
             self._queue.clear()
@@ -596,8 +607,34 @@ class JobManager:
 
 
 def _kill_process(pid: int) -> None:
+    if pid <= 0:
+        return
     try:
-        os.kill(pid, signal.SIGKILL if os.name != "nt" else signal.SIGTERM)
+        if os.name == "nt":
+            # taskkill /T reaches grandchildren when a build tool spawned its
+            # own compiler or Java process. CREATE_NO_WINDOW avoids a console
+            # flash on desktop Windows.
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/T", "/F"],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        else:
+            try:
+                # The marker records the disposable child PID.  Its process
+                # group is created by the pool supervisor, so do not assume
+                # pid == pgid.
+                pgid = os.getpgid(pid)
+                if pgid > 1 and pgid != os.getpgrp():
+                    os.killpg(pgid, signal.SIGKILL)
+                else:
+                    os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError:
+                os.kill(pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError, OSError):
         pass
 

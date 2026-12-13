@@ -11,7 +11,7 @@ from .axml import read_manifest_values
 from .tools import find_tool, run_tool
 
 _PACKAGE_RE = re.compile(
-    r"^package:\s+name='([^']+)'\s+versionCode='([^']*)'\s+versionName='([^']*)'",
+    r"^package:\s+name='([^']+)'\s+versionCode='([^']*)'\s+versionName='(.*?)'(?=\s+(?:platformBuildVersionName|platformBuildVersionCode|compileSdkVersion|compileSdkVersionCodename)=|$)",
     re.MULTILINE,
 )
 _PERMISSION_RE = re.compile(

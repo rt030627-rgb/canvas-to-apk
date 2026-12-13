@@ -90,21 +90,23 @@ def transpile_jsx(
         try:
             completed = subprocess.run(
                 command,
-                input=body.encode("utf-8"),
+                input=body,
                 capture_output=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
             failures.append({"block": str(number), "stderr": f"esbuild timeout ({exc.timeout}s)"})
             continue
-        stderr = completed.stderr.decode("utf-8", errors="replace").strip()
+        stderr = completed.stderr.strip()
         if stderr:
             stderr_messages.append(f"block{number}.jsx: {stderr[:400]}")
         if completed.returncode != 0:
             failures.append({"block": str(number), "stderr": stderr[:400] or f"esbuild exit {completed.returncode}"})
             continue
-        output = completed.stdout.decode("utf-8", errors="strict")
+        output = completed.stdout
         if re.search(r"</script\b", output, re.IGNORECASE):
             failures.append({"block": str(number), "stderr": "트랜스파일 결과에 닫는 </script 태그가 포함됨"})
             continue
@@ -133,7 +135,7 @@ def transpile_jsx(
         warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "전체 문서를 원본 JSX와 Babel 런타임으로 폴백했습니다"})
         return source, {
             "mode": "runtime",
-            "tool": f"esbuild {subprocess.run([binary, '--version'], capture_output=True, text=True, check=False).stdout.strip()}",
+            "tool": f"esbuild {subprocess.run([binary, '--version'], capture_output=True, text=True, encoding='utf-8', errors='replace', check=False).stdout.strip()}",
             "blocks": len(blocks),
             "removedBabelBytes": 0,
             "failures": failures,
@@ -143,7 +145,7 @@ def transpile_jsx(
     transformed = apply_edits(source, edits)
     return transformed, {
         "mode": "pre",
-        "tool": f"esbuild {subprocess.run([binary, '--version'], capture_output=True, text=True, check=False).stdout.strip()}",
+        "tool": f"esbuild {subprocess.run([binary, '--version'], capture_output=True, text=True, encoding='utf-8', errors='replace', check=False).stdout.strip()}",
         "blocks": len(blocks),
         "removedBabelBytes": 0,
         "stderr": stderr_messages,

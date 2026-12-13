@@ -1,9 +1,12 @@
 """FastAPI app for c2a's local web UI and authenticated API."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import secrets
 import socket
+import struct
+import sys
 import tempfile
 import threading
 import zipfile
@@ -30,6 +33,8 @@ SESSION_COOKIE = "c2a_sess"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_ICON_BYTES = 8 * 1024 * 1024
 MAX_REQUEST_BYTES = MAX_HTML_BYTES + MAX_ICON_BYTES + 1024 * 1024
+
+
 _ALLOWED_OPTIONS = {
     "slug",
     "fresh_package",
@@ -60,17 +65,64 @@ _ALLOWED_OPTIONS = {
 
 
 def lan_ips() -> set[str]:
-    ips: set[str] = set()
+    candidates: set[str] = set()
     try:
-        ips.update(socket.gethostbyname_ex(socket.gethostname())[2])
+        candidates.update(socket.gethostbyname_ex(socket.gethostname())[2])
     except OSError:
         pass
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, type=socket.SOCK_STREAM):
-            ips.add(info[4][0].split("%", 1)[0])
+            candidates.add(info[4][0].split("%", 1)[0])
     except OSError:
         pass
-    return {ip for ip in ips if not ip.startswith("127.") and ip != "::1"}
+    if sys.platform.startswith("linux"):
+        try:
+            import fcntl
+
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                for _index, interface in socket.if_nameindex():
+                    request = struct.pack("256s", interface.encode("utf-8")[:15])
+                    response = fcntl.ioctl(probe.fileno(), 0x8915, request)
+                    candidates.add(socket.inet_ntoa(response[20:24]))
+            interface_file = Path("/proc/net/if_inet6")
+            if interface_file.is_file():
+                for line in interface_file.read_text(encoding="ascii").splitlines():
+                    address_hex, _index, _prefix, scope, _flags, _interface = line.split()
+                    address = ipaddress.IPv6Address(bytes.fromhex(address_hex))
+                    if scope in {"00", "20"}:
+                        candidates.add(str(address))
+        except (OSError, ValueError, ImportError):
+            pass
+    # A UDP route probe discovers the active local address on systems whose
+    # hostname does not enumerate all adapters. Binding below rejects DNS-only
+    # answers that do not actually belong to this machine.
+    for family, destination in (
+        (socket.AF_INET, ("198.51.100.1", 9)),
+        (socket.AF_INET6, ("2001:db8::1", 9)),
+    ):
+        try:
+            with socket.socket(family, socket.SOCK_DGRAM) as probe:
+                probe.connect(destination)
+                candidates.add(probe.getsockname()[0].split("%", 1)[0])
+        except OSError:
+            pass
+    ips: set[str] = set()
+    for candidate in candidates:
+        try:
+            address = ipaddress.ip_address(candidate.split("%", 1)[0])
+        except ValueError:
+            continue
+        if address.is_loopback or address.is_unspecified or address.is_link_local or address.is_multicast:
+            continue
+        family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
+        bind_address = (str(address), 0, 0, 0) if family == socket.AF_INET6 else (str(address), 0)
+        try:
+            with socket.socket(family, socket.SOCK_STREAM) as probe:
+                probe.bind(bind_address)
+        except OSError:
+            continue
+        ips.add(str(address))
+    return ips
 
 
 def build_allowed_hosts(host: str, port: int) -> set[str]:
@@ -114,6 +166,208 @@ def _validate_icon_sources(options: dict[str, Any], *, icon_uploaded: bool) -> N
             "아이콘 입력은 파일, 이모지, 글리프 중 하나만 선택할 수 있습니다",
             "아이콘 파일·이모지·글리프 중 하나만 지정하세요",
         )
+
+
+class _HTMLBodyTooLarge(Exception):
+    pass
+
+
+class _JSONHTMLSizeGuard:
+    """Count decoded UTF-8 bytes in the top-level JSON `html` string as it streams."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.size = 0
+        self.depth = 0
+        self.root_kind: str | None = None
+        self.expect_key = False
+        self.pending_html_key = False
+        self.html_value = False
+        self.in_string = False
+        self.string_role = ""
+        self.key_raw = bytearray()
+        self.escape = False
+        self.unicode_left = 0
+        self.unicode_value = 0
+        self.pending_high_surrogate = False
+
+    def _add(self, size: int) -> None:
+        self.size += size
+        if self.size > self.limit:
+            raise _HTMLBodyTooLarge
+
+    def _add_codepoint(self, value: int) -> None:
+        if 0xD800 <= value <= 0xDBFF:
+            self.pending_high_surrogate = True
+        elif 0xDC00 <= value <= 0xDFFF:
+            if self.pending_high_surrogate:
+                self._add(4)
+                self.pending_high_surrogate = False
+        else:
+            self.pending_high_surrogate = False
+            self._add(1 if value <= 0x7F else 2 if value <= 0x7FF else 3)
+
+    def feed(self, chunk: bytes) -> None:
+        for byte in chunk:
+            if self.in_string:
+                if byte == 0x22 and not self.escape and self.unicode_left == 0:
+                    role = self.string_role
+                    self.in_string = False
+                    self.string_role = ""
+                    if role == "key":
+                        try:
+                            key = json.loads(b'"' + bytes(self.key_raw) + b'"')
+                        except (UnicodeDecodeError, json.JSONDecodeError):
+                            key = None
+                        self.pending_html_key = key == "html"
+                        self.key_raw.clear()
+                    continue
+                if self.string_role == "key" and len(self.key_raw) < 256:
+                    self.key_raw.append(byte)
+                if self.unicode_left:
+                    digit = chr(byte)
+                    if digit not in "0123456789abcdefABCDEF":
+                        self.unicode_left = 0
+                        self.pending_high_surrogate = False
+                        continue
+                    self.unicode_value = (self.unicode_value << 4) | int(digit, 16)
+                    self.unicode_left -= 1
+                    if self.unicode_left == 0 and self.string_role == "html":
+                        self._add_codepoint(self.unicode_value)
+                    continue
+                if self.escape:
+                    self.escape = False
+                    if byte == 0x75:
+                        self.unicode_left = 4
+                        self.unicode_value = 0
+                    elif self.string_role == "html":
+                        self._add(1)
+                    continue
+                if byte == 0x5C:
+                    self.escape = True
+                elif self.string_role == "html":
+                    self._add(1)
+                continue
+
+            if byte in (0x20, 0x09, 0x0A, 0x0D):
+                continue
+            if self.depth == 0 and self.root_kind is None:
+                if byte == 0x7B:
+                    self.root_kind = "object"
+                    self.depth = 1
+                    self.expect_key = True
+                elif byte == 0x5B:
+                    self.root_kind = "array"
+                    self.depth = 1
+                continue
+            if byte == 0x22 and self.depth == 1 and self.root_kind == "object":
+                if self.expect_key:
+                    self.in_string = True
+                    self.string_role = "key"
+                    self.key_raw.clear()
+                    self.expect_key = False
+                elif self.html_value:
+                    self.in_string = True
+                    self.string_role = "html"
+                    self.html_value = False
+                    self.pending_high_surrogate = False
+                else:
+                    self.in_string = True
+                    self.string_role = "other"
+                continue
+            if byte in (0x7B, 0x5B):
+                if self.depth == 1:
+                    self.html_value = False
+                self.depth += 1
+            elif byte in (0x7D, 0x5D):
+                self.depth = max(0, self.depth - 1)
+                if self.depth == 1:
+                    self.html_value = False
+            elif self.depth == 1 and self.root_kind == "object" and byte == 0x3A:
+                self.html_value = self.pending_html_key
+                self.pending_html_key = False
+            elif self.depth == 1 and self.root_kind == "object" and byte == 0x2C:
+                self.expect_key = True
+                self.pending_html_key = False
+                self.html_value = False
+            elif self.depth == 1 and self.html_value:
+                self.html_value = False
+
+
+def _multipart_html_parser(content_type: str):
+    """Return a multipart parser that counts HTML form/file parts while streaming."""
+    try:
+        from python_multipart import MultipartParser
+        from python_multipart.exceptions import FormParserError
+        from python_multipart.multipart import parse_options_header
+
+        _media_type, params = parse_options_header(content_type)
+        boundary = params.get(b"boundary")
+        if not boundary:
+            return None
+    except ImportError:
+        return None
+    except (TypeError, ValueError):
+        return None
+
+    state: dict[str, object] = {
+        "header_name": bytearray(),
+        "header_value": bytearray(),
+        "headers": {},
+        "html_part": False,
+        "html_size": 0,
+    }
+
+    def on_part_begin() -> None:
+        state["headers"] = {}
+        state["html_part"] = False
+
+    def on_header_field(data: bytes, start: int, end: int) -> None:
+        name = state["header_name"]
+        assert isinstance(name, bytearray)
+        name.extend(data[start:end])
+
+    def on_header_value(data: bytes, start: int, end: int) -> None:
+        value = state["header_value"]
+        assert isinstance(value, bytearray)
+        value.extend(data[start:end])
+
+    def on_header_end() -> None:
+        name = state["header_name"]
+        value = state["header_value"]
+        headers = state["headers"]
+        assert isinstance(name, bytearray) and isinstance(value, bytearray) and isinstance(headers, dict)
+        if name:
+            headers[bytes(name).lower()] = bytes(value)
+        name.clear()
+        value.clear()
+
+    def on_headers_finished() -> None:
+        headers = state["headers"]
+        assert isinstance(headers, dict)
+        _disposition, options = parse_options_header(headers.get(b"content-disposition", b""))
+        field_name = options.get(b"name")
+        is_html_upload = field_name == b"file" and b"filename" in options
+        state["html_part"] = field_name == b"html" or is_html_upload
+
+    def on_part_data(data: bytes, start: int, end: int) -> None:
+        if state["html_part"]:
+            size = int(state["html_size"]) + end - start
+            state["html_size"] = size
+            if size > MAX_HTML_BYTES:
+                raise _HTMLBodyTooLarge
+
+    callbacks = {
+        "on_part_begin": on_part_begin,
+        "on_header_field": on_header_field,
+        "on_header_value": on_header_value,
+        "on_header_end": on_header_end,
+        "on_headers_finished": on_headers_finished,
+        "on_part_data": on_part_data,
+    }
+    parser = MultipartParser(boundary, callbacks, max_size=MAX_REQUEST_BYTES)
+    parser.body_error_type = FormParserError
+    return parser
 
 
 def _ui_csp(host: str, preview_port: int = 8788) -> str:
@@ -186,6 +440,35 @@ def create_app(
         cookie_ok = bool(cookie) and secrets.compare_digest(cookie, app.state.session_id)
         if not (cookie_ok or bearer_ok):
             return _error("E0008", "token", 401)
+        return await call_next(request)
+
+    @app.middleware("http")
+    async def bound_job_body(request: Request, call_next):
+        """Bound /api/jobs request bytes before the JSON or multipart parser reads them."""
+        if request.url.path != "/api/jobs" or request.method != "POST":
+            return await call_next(request)
+        content_type = request.headers.get("content-type", "")
+        json_guard = _JSONHTMLSizeGuard(MAX_HTML_BYTES) if content_type.startswith("application/json") else None
+        multipart_parser = _multipart_html_parser(content_type) if content_type.startswith("multipart/form-data") else None
+        multipart_error = getattr(multipart_parser, "body_error_type", ())
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > MAX_REQUEST_BYTES:
+                return _error("E0703", "request too large", 413)
+            if json_guard is not None:
+                try:
+                    json_guard.feed(chunk)
+                except _HTMLBodyTooLarge:
+                    return _error("E0703", "HTML이 30MB를 초과합니다", 413)
+            if multipart_parser is not None:
+                try:
+                    multipart_parser.write(chunk)
+                except _HTMLBodyTooLarge:
+                    return _error("E0703", "HTML이 30MB를 초과합니다", 413)
+                except multipart_error:
+                    multipart_parser = None
+            body.extend(chunk)
+        request._body = bytes(body)
         return await call_next(request)
 
     @app.get("/")

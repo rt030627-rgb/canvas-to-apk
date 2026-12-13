@@ -36,6 +36,30 @@ class P0_4ContractsTest {
     }
 
     @Test
+    fun trustedAssetOriginRequiresHttpsExactOriginAndAssetsPath() {
+        assertTrue(C2ABridge.isTrustedAssetOrigin("https", C2ABridge.INTERNAL_ASSET_HOST, -1, null, "/assets/index.html"))
+        assertFalse(C2ABridge.isTrustedAssetOrigin("http", C2ABridge.INTERNAL_ASSET_HOST, -1, null, "/assets/index.html"))
+        assertFalse(C2ABridge.isTrustedAssetOrigin("https", "appassets.androidplatform.net.evil", -1, null, "/assets/index.html"))
+        assertFalse(C2ABridge.isTrustedAssetOrigin("https", C2ABridge.INTERNAL_ASSET_HOST, -1, null, "/other/index.html"))
+        assertFalse(C2ABridge.isTrustedAssetOrigin("https", C2ABridge.INTERNAL_ASSET_HOST, 443, null, "/assets/index.html"))
+    }
+
+    @Test
+    fun externalRequestsRequireMainFrameUserGesture() {
+        assertTrue(C2ABridge.mayLaunchExternalRequest(true, true))
+        assertFalse(C2ABridge.mayLaunchExternalRequest(true, false))
+        assertFalse(C2ABridge.mayLaunchExternalRequest(false, true))
+    }
+
+    @Test
+    fun remoteCookiesAreAttachedOnlyForHttps() {
+        assertTrue(mayAttachRemoteCookies("https"))
+        assertTrue(mayAttachRemoteCookies("HTTPS"))
+        assertFalse(mayAttachRemoteCookies("http"))
+        assertFalse(mayAttachRemoteCookies(null))
+    }
+
+    @Test
     fun chunkLimitMatchesThe64KiBBase64BridgeContract() {
         assertTrue(C2ABridge.MAX_CHUNK_BASE64_CHARS == 64 * 1024)
         assertTrue(C2ABridge.MAX_COPY_BYTES == 100 * 1024)

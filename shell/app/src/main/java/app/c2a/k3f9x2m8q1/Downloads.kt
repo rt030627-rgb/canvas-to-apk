@@ -19,6 +19,9 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
+internal fun mayAttachRemoteCookies(scheme: String?): Boolean =
+    scheme.equals("https", ignoreCase = true)
+
 /** Serializes blob transfers off the WebView thread and publishes complete files only. */
 class Downloads(private val act: MainActivity) {
     private class Tx(val name: String, val mime: String, val file: File, val out: java.io.OutputStream) {
@@ -162,7 +165,9 @@ class Downloads(private val act: MainActivity) {
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             if (!mime.isNullOrBlank()) request.setMimeType(mime.take(C2ABridge.MAX_MIME_LENGTH))
             if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
-            CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+            if (mayAttachRemoteCookies(uri.scheme)) {
+                CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+            }
             manager.enqueue(request)
             toast("다운로드 시작: $name")
         } catch (e: Exception) {

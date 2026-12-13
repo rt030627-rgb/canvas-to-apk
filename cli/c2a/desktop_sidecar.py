@@ -79,6 +79,44 @@ def _preview_port(host: str, requested: int, excluded: set[int]) -> int:
     raise OSError("기본 serve 포트를 피하는 프리뷰 임시 포트를 선택하지 못했습니다")
 
 
+def _watch_windows_parent(stop_requested: threading.Event) -> threading.Thread | None:
+    """Signal shutdown when the Windows desktop process that launched us exits."""
+    if sys.platform not in {"win32", "nt"}:
+        return None
+
+    import ctypes
+
+    parent_pid = os.getppid()
+    if parent_pid <= 0:
+        return None
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    open_process = kernel32.OpenProcess
+    open_process.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+    open_process.restype = ctypes.c_void_p
+    wait_for_single_object = kernel32.WaitForSingleObject
+    wait_for_single_object.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    wait_for_single_object.restype = ctypes.c_uint32
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = [ctypes.c_void_p]
+    close_handle.restype = ctypes.c_int
+
+    # SYNCHRONIZE and INFINITE from WinBase.h.
+    process_handle = open_process(0x00100000, 0, parent_pid)
+    if not process_handle:
+        return None
+
+    def wait_for_parent() -> None:
+        try:
+            if wait_for_single_object(process_handle, 0xFFFFFFFF) == 0:
+                stop_requested.set()
+        finally:
+            close_handle(process_handle)
+
+    watcher = threading.Thread(target=wait_for_parent, name="c2a-windows-parent-watch", daemon=True)
+    watcher.start()
+    return watcher
+
+
 def _wait_until_healthy(
     *,
     server: Any,
@@ -138,7 +176,14 @@ def run_sidecar(
     )
     ui_origin = ui_origin_from_host("127.0.0.1", api_port)
     selected_preview_port = _preview_port("127.0.0.1", preview_port, {api_port, 8787, 8788})
-    preview = PreviewServer("127.0.0.1", selected_preview_port, app.state.storage_root, ui_origin)
+    preview = PreviewServer(
+        "127.0.0.1",
+        selected_preview_port,
+        app.state.storage_root,
+        ui_origin,
+        allowed_hosts=app.state.allowed_hosts,
+        session_id=app.state.session_id,
+    )
     actual_preview_port = int(preview.httpd.server_address[1])
     app.state.preview_port = actual_preview_port
 
@@ -154,6 +199,7 @@ def run_sidecar(
         daemon=True,
     )
     stop_requested = threading.Event()
+    _watch_windows_parent(stop_requested)
 
     def request_stop(_signum: int, _frame: Any) -> None:
         stop_requested.set()

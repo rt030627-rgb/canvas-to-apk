@@ -22,6 +22,7 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "local-test-token"
 BASE = "http://127.0.0.1:9000"
+PREVIEW_SESSION = "test-preview-session"
 
 
 def _headers(**extra: str) -> dict[str, str]:
@@ -311,6 +312,7 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert "preview-live" in html and "schedulePreview(180)" in html and "await file.text()" in html
         assert 'id="htmlBrowseButton"' in html and 'id="iconBrowseButton"' in html
         assert "apk.versionCode" in html and "apk.versionName" in html
+        assert "for(const warning of report.warnings||[])" in html
         assert "Browse…" not in html and "No file selected." not in html
         assert 'id="glyph"' in html
         assert "grid-template-columns:minmax(0,1fr)" in html
@@ -419,22 +421,35 @@ def test_preview_server_returns_html_as_static_text_with_dynamic_csp(tmp_path: P
     preview.mkdir(parents=True)
     payload = b"<html><script>parent.document.title</script></html>"
     (preview / "index.html").write_bytes(payload)
-    server = PreviewServer("127.0.0.1", 0, tmp_path, "http://127.0.0.1:9000")
+    server = PreviewServer(
+        "127.0.0.1", 0, tmp_path, "http://127.0.0.1:9000",
+        allowed_hosts={"127.0.0.1:9000"}, session_id=PREVIEW_SESSION,
+    )
     server.start()
     try:
         port = server.httpd.server_address[1]
-        with urlopen(f"http://127.0.0.1:{port}/preview/{job_id}/") as response:
+        url = f"http://127.0.0.1:{port}/preview/{job_id}/"
+        with urlopen(Request(url, headers={"Cookie": f"c2a_sess={PREVIEW_SESSION}"})) as response:
             assert response.read() == payload
             csp = response.headers["Content-Security-Policy"]
             assert "frame-ancestors http://127.0.0.1:9000" in csp
             assert response.headers["Content-Type"].startswith("text/html")
+
+        for headers in ({}, {"Cookie": "c2a_sess=other-session"},
+                        {"Cookie": f"c2a_sess={PREVIEW_SESSION}", "Host": f"evil.example:{port}"}):
+            with pytest.raises(HTTPError) as denied:
+                urlopen(Request(url, headers=headers))
+            assert denied.value.code == 403
     finally:
         server.close()
 
 
 def test_preview_server_accepts_live_html_only_from_ui_origin(tmp_path: Path) -> None:
     ui_origin = "http://127.0.0.1:9000"
-    server = PreviewServer("127.0.0.1", 0, tmp_path, ui_origin)
+    server = PreviewServer(
+        "127.0.0.1", 0, tmp_path, ui_origin,
+        allowed_hosts={"127.0.0.1:9000"}, session_id=PREVIEW_SESSION,
+    )
     server.start()
     try:
         port = server.httpd.server_address[1]
@@ -443,7 +458,11 @@ def test_preview_server_accepts_live_html_only_from_ui_origin(tmp_path: Path) ->
         request = Request(
             url,
             data=payload,
-            headers={"Origin": ui_origin, "Content-Type": "text/plain;charset=UTF-8"},
+            headers={
+                "Origin": ui_origin,
+                "Content-Type": "text/plain;charset=UTF-8",
+                "Cookie": f"c2a_sess={PREVIEW_SESSION}",
+            },
             method="POST",
         )
         with urlopen(request) as response:
@@ -461,12 +480,25 @@ def test_preview_server_accepts_live_html_only_from_ui_origin(tmp_path: Path) ->
         forged = Request(
             url,
             data=payload,
-            headers={"Origin": "http://evil.example", "Content-Type": "text/plain"},
+            headers={
+                "Origin": "http://evil.example",
+                "Content-Type": "text/plain",
+                "Cookie": f"c2a_sess={PREVIEW_SESSION}",
+            },
             method="POST",
         )
         with pytest.raises(HTTPError) as denied:
             urlopen(forged)
         assert denied.value.code == 403
+
+        for cookie in (None, "c2a_sess=other-session"):
+            headers = {"Origin": ui_origin, "Content-Type": "text/plain"}
+            if cookie is not None:
+                headers["Cookie"] = cookie
+            missing_or_wrong_session = Request(url, data=payload, headers=headers, method="POST")
+            with pytest.raises(HTTPError) as denied_session:
+                urlopen(missing_or_wrong_session)
+            assert denied_session.value.code == 403
     finally:
         server.close()
 
@@ -619,3 +651,65 @@ def test_html_upload_limit_accepts_30mb_paste_and_rejects_over_limit(tmp_path: P
         )
         assert oversized_upload.status_code == 413
         assert oversized_upload.json()["error"] == "E0703"
+
+
+def test_chunked_jobs_body_over_limit_is_rejected_during_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("c2a.web.server.MAX_REQUEST_BYTES", 64)
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, job_manager=manager)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        response = client.post(
+            "/api/jobs",
+            headers={
+                "Origin": BASE,
+                "Sec-Fetch-Site": "same-origin",
+                "Content-Type": "application/json",
+                "Transfer-Encoding": "chunked",
+            },
+            content=iter((b'{"html":"', b"x" * 128, b'","name":"large"}')),
+        )
+
+        assert response.status_code == 413
+        assert response.json()["error"] == "E0703"
+
+
+def test_chunked_json_and_multipart_html_limits_are_enforced_during_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("c2a.web.server.MAX_HTML_BYTES", 64)
+    monkeypatch.setattr("c2a.web.server.MAX_REQUEST_BYTES", 256)
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, job_manager=manager)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        shared_headers = {"Origin": BASE, "Sec-Fetch-Site": "same-origin", "Transfer-Encoding": "chunked"}
+
+        json_response = client.post(
+            "/api/jobs",
+            headers={**shared_headers, "Content-Type": "application/json"},
+            content=iter((b'{"html":"', b"x" * 65, b'","name":"large"}')),
+        )
+        assert json_response.status_code == 413
+        assert json_response.json()["error"] == "E0703"
+
+        prefix = b'--b\r\nContent-Disposition: form-data; name="file"; filename="large.html"\r\n\r\n'
+        suffix = b"\r\n--b--\r\n"
+        multipart_response = client.post(
+            "/api/jobs",
+            headers={**shared_headers, "Content-Type": "multipart/form-data; boundary=b"},
+            content=iter((prefix, b"x" * 32, b"x" * 33, suffix)),
+        )
+        assert multipart_response.status_code == 413
+        assert multipart_response.json()["error"] == "E0703"
+
+        paste_prefix = b'--b\r\nContent-Disposition: form-data; name="html"\r\n\r\n'
+        paste_response = client.post(
+            "/api/jobs",
+            headers={**shared_headers, "Content-Type": "multipart/form-data; boundary=b"},
+            content=iter((paste_prefix, b"x" * 65, suffix)),
+        )
+        assert paste_response.status_code == 413
+        assert paste_response.json()["error"] == "E0703"

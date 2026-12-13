@@ -13,7 +13,7 @@ from . import doctor as doctor_module
 from . import state as state_module
 from . import toolchain as toolchain_module
 from .errors import C2AError
-from .keys.hkdf import ensure_keystore, validate_package
+from .keys.hkdf import rotate_key_and_ensure_keystore, validate_package
 from .report import CheckResult, print_error, print_ndjson, print_table
 
 
@@ -127,8 +127,7 @@ def _state_command(args: argparse.Namespace) -> int:
         if not args.yes and not _confirm_twice(pkg, "서명 키 회전", warning_detail=warning):
             print("취소했습니다.", file=sys.stderr)
             return 1
-        state_module.rotate_key(pkg)
-        keystore = ensure_keystore(pkg)
+        keystore = rotate_key_and_ensure_keystore(pkg)
         print(
             f"{pkg}: 새 certSha256={keystore.certificate_sha256}; "
             "기존 설치본은 업데이트할 수 없습니다."
@@ -291,7 +290,14 @@ def _serve_command(args: argparse.Namespace) -> int:
     else:
         advertised_host = args.host
     ui_origin = ui_origin_from_host(advertised_host, args.port)
-    preview = PreviewServer(args.host, args.preview_port, app.state.storage_root, ui_origin)
+    preview = PreviewServer(
+        args.host,
+        args.preview_port,
+        app.state.storage_root,
+        ui_origin,
+        allowed_hosts=app.state.allowed_hosts,
+        session_id=app.state.session_id,
+    )
     try:
         preview_httpd = getattr(preview, "httpd", None)
         preview_address = getattr(preview_httpd, "server_address", None)

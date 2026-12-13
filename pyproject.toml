@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "c2a"
-version = "0.1.0"
+version = "0.1.1"
 description = "Convert standalone HTML apps into Android APKs with c2a."
 requires-python = ">=3.11"
 license = "MIT"

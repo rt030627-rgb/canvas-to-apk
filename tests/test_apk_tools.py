@@ -4,8 +4,10 @@ import shutil
 import subprocess
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import c2a.apk.sign as sign_module
+import c2a.apk.tools as apk_tools
 import pytest
 from c2a.apk.align import verify_alignment
 from c2a.apk.arsc import patch_splash_color
@@ -132,3 +134,46 @@ def test_rewritten_apk_align_sign_and_verify_with_sdk_tools(tmp_path: Path, monk
     assert resources_dump.returncode == 0, resources_dump.stderr
     assert "color/c2a_splash" in resources_dump.stdout
     assert "#ff2468ac" in resources_dump.stdout.lower()
+
+
+def test_windows_bat_fallback_preserves_metacharacter_argument(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    launcher = tmp_path / "SDK & 100%" / "apksigner.bat"
+    launcher.parent.mkdir(parents=True)
+    launcher.write_text("@echo off\n", encoding="utf-8")
+    env = {}
+    prepared = apk_tools._prepare_command(
+        [str(launcher), "sign", "out & report %PATH%.apk"], is_windows=True, env=env
+    )
+    assert prepared[:4] == ["cmd.exe", "/d", "/s", "/c"]
+    assert prepared[4].startswith('""%C2A_BATCH_TARGET%"') and prepared[4].endswith('""')
+    assert "out & report %PATH%.apk" not in prepared[4]
+    assert env["C2A_BATCH_TARGET"] == str(launcher)
+    assert env["C2A_BATCH_ARG_000"] == "sign"
+    assert env["C2A_BATCH_ARG_001"] == "out & report %PATH%.apk"
+
+
+def test_direct_apksigner_jar_is_invoked_through_java(monkeypatch: pytest.MonkeyPatch) -> None:
+    java = r"C:\Program Files\Java\bin\java.exe"
+    jar = r"C:\Android SDK\build-tools\36.0.0\lib\apksigner.jar"
+    monkeypatch.setattr(apk_tools, "find_java", lambda: java)
+    prepared = apk_tools._prepare_command([jar, "verify", "signed.apk"])
+    assert prepared == [java, "-jar", jar, "verify", "signed.apk"]
+
+
+def test_sign_failure_removes_partial_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = tmp_path / "unsigned.apk"
+    key = tmp_path / "key.p12"
+    target = tmp_path / "signed.apk"
+    source.write_bytes(b"unsigned")
+    key.write_bytes(b"key")
+    monkeypatch.setattr(sign_module, "find_tool", lambda *_args: "apksigner")
+
+    def fail_after_partial_output(_command: list[str], *, timeout: int = 120):
+        target.write_bytes(b"partial signature")
+        return SimpleNamespace(returncode=1, stdout="", stderr="simulated failure")
+
+    monkeypatch.setattr(sign_module, "run_tool", fail_after_partial_output)
+    with pytest.raises(C2AError, match="apksigner 서명 실패"):
+        sign_apk(source, target, key, "password")
+
+    assert not target.exists()

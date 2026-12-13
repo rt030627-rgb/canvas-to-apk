@@ -3,20 +3,49 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import struct
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from c2a import build as build_module
 from c2a import state
 from c2a.apk import verify_alignment, verify_apk
 from c2a.apk.metadata import parse_badging
 from c2a.apk.tools import find_tool
+from c2a.apk.verify import _PACKAGE_RE as VERIFY_PACKAGE_RE
 from c2a.build import _version_code, package_for_name
 from c2a.cli import _parser, main
 from c2a.errors import C2AError
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "fixtures" / "02-react-jsx-babel.html"
+
+
+def _refresh_template_manifest(apk_path: Path, manifest_path: Path) -> None:
+    with zipfile.ZipFile(apk_path) as archive:
+        entries = [
+            {
+                "name": info.filename,
+                "method": "stored" if info.compress_type == zipfile.ZIP_STORED else "deflate",
+                "size": info.file_size,
+                "csize": info.compress_size,
+            }
+            for info in archive.infolist()
+        ]
+    manifest = json.loads((ROOT / "template" / "manifest.json").read_text(encoding="utf-8"))
+    manifest.update(
+        sha256=hashlib.sha256(apk_path.read_bytes()).hexdigest(),
+        bytes=apk_path.stat().st_size,
+        entries=entries,
+    )
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def _point_template_at(apk_path: Path, manifest_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(build_module, "template_apk", lambda: apk_path)
+    monkeypatch.setattr(build_module, "template_manifest", lambda: manifest_path)
 
 
 def test_package_name_derivation_is_stable_and_salt_changes_it() -> None:
@@ -57,6 +86,56 @@ uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='
         },
         {"name": "android.permission.READ_EXTERNAL_STORAGE", "maxSdkVersion": 28},
     ]
+
+
+def test_badging_version_name_keeps_apostrophe_and_excludes_sdk_suffix() -> None:
+    output = (
+        "package: name='app.c2a.example123' versionCode='7' "
+        "versionName='owner's choice' platformBuildVersionName='16' "
+        "platformBuildVersionCode='36' compileSdkVersion='36' "
+        "compileSdkVersionCodename='16'"
+    )
+
+    assert parse_badging(output)["versionName"] == "owner's choice"
+    match = VERIFY_PACKAGE_RE.search(output)
+    assert match is not None
+    assert match.group(3) == "owner's choice"
+
+
+@pytest.mark.parametrize("signature_entry", ["META-INF/MANIFEST.MF", "META-INF/CERT.SF", "META-INF/CERT.RSA"])
+def test_validate_template_rejects_v1_signature_metadata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, signature_entry: str
+) -> None:
+    apk_path = tmp_path / "signed-template.apk"
+    manifest_path = tmp_path / "manifest.json"
+    shutil.copy2(ROOT / "template" / "template.apk", apk_path)
+    with zipfile.ZipFile(apk_path, "a") as archive:
+        archive.writestr(signature_entry, b"Signature-Version: 1.0\n")
+    _refresh_template_manifest(apk_path, manifest_path)
+    _point_template_at(apk_path, manifest_path, monkeypatch)
+
+    with pytest.raises(C2AError, match="서명 흔적"):
+        build_module._validate_template()
+
+
+def test_validate_template_rejects_v2_signature_block(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    apk_path = tmp_path / "v2-signed-template.apk"
+    manifest_path = tmp_path / "manifest.json"
+    shutil.copy2(ROOT / "template" / "template.apk", apk_path)
+    with zipfile.ZipFile(apk_path) as archive:
+        central_directory = archive.start_dir
+    contents = bytearray(apk_path.read_bytes())
+    eocd = contents.rfind(b"PK\x05\x06")
+    old_offset = struct.unpack_from("<I", contents, eocd + 16)[0]
+    signature_footer = b"\0" * 8 + b"APK Sig Block 42"
+    contents[central_directory:central_directory] = signature_footer
+    struct.pack_into("<I", contents, eocd + len(signature_footer) + 16, old_offset + len(signature_footer))
+    apk_path.write_bytes(contents)
+    _refresh_template_manifest(apk_path, manifest_path)
+    _point_template_at(apk_path, manifest_path, monkeypatch)
+
+    with pytest.raises(C2AError, match="APK v2/v3 서명 블록"):
+        build_module._validate_template()
 
 
 def test_build_parser_exposes_canonical_command_and_defaults() -> None:
@@ -103,6 +182,87 @@ def test_dry_run_writes_schema_two_report_without_apk(tmp_path: Path, monkeypatc
     assert report["build"]["durMs"]["sign"] is None
     assert not list(out.glob("*.apk"))
     assert not state.list_pkgs()
+
+
+def test_dry_run_report_includes_explicit_slug_change_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    out = tmp_path / "out"
+
+    assert main(
+        [
+            "build", str(FIXTURE), "--name", "Slug Name", "--slug", "separate-package",
+            "--dry-run", "--out", str(out),
+        ]
+    ) == 0
+
+    report = json.loads(next(out.glob("*.report.json")).read_text(encoding="utf-8"))
+    warning = next(item for item in report["warnings"] if item["code"] == "PACKAGE_SLUG_CHANGED")
+    assert warning["severity"] == "warn"
+    assert "separatepackage" in warning["detail"]
+
+
+def test_publish_transaction_restores_existing_artifacts_when_state_save_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    package = "app.c2a.publish123"
+    state_path = state_dir / f"{package}.json"
+    state_backup = state_dir / f"{package}.json.bak"
+    output = tmp_path / "out"
+    output.mkdir()
+    apk_path = output / "app.apk"
+    latest_path = output / "latest.apk"
+    report_path = output / "app.report.json"
+    previous = {
+        state_path: b"old-state",
+        state_backup: b"old-backup",
+        apk_path: b"old-apk",
+        latest_path: b"old-latest",
+        report_path: b"old-report",
+    }
+    for path, content in previous.items():
+        path.write_bytes(content)
+    signed_apk = tmp_path / "signed.apk"
+    signed_apk.write_bytes(b"new-apk")
+    monkeypatch.setattr(build_module.state, "state_dir", lambda: state_dir)
+
+    def fail_after_partial_save(_package: str, _saved_state: dict[str, object]) -> None:
+        state_path.write_bytes(b"partial-new-state")
+        raise OSError("simulated state save failure")
+
+    monkeypatch.setattr(build_module.state, "save", fail_after_partial_save)
+    with pytest.raises(OSError, match="simulated state save failure"):
+        build_module._publish_transaction(
+            package=package,
+            saved_state={"versionCode": 2},
+            signed_apk=signed_apk,
+            apk_path=apk_path,
+            latest_path=latest_path,
+            report_path=report_path,
+            report={"build": {"versionCode": 2}},
+        )
+
+    assert {path: path.read_bytes() for path in previous} == previous
+
+
+def test_zipalign_failure_removes_partial_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = tmp_path / "unsigned.apk"
+    target = tmp_path / "aligned.apk"
+    source.write_bytes(b"unsigned")
+    monkeypatch.setattr(build_module, "find_tool", lambda _name: "zipalign")
+
+    def fail_after_partial_output(_command: list[str], *, timeout: int = 120):
+        target.write_bytes(b"partial alignment")
+        return SimpleNamespace(returncode=1, stdout="", stderr="simulated failure")
+
+    monkeypatch.setattr(build_module, "run_tool", fail_after_partial_output)
+    with pytest.raises(C2AError, match="zipalign -p -f 4 실패"):
+        build_module._run_zipalign(source, target)
+
+    assert not target.exists()
 
 
 def test_cli_builds_fixture_to_aligned_signed_apk(
@@ -180,7 +340,13 @@ def test_serve_lan_warns_and_prints_generated_token_url_once(
 
     jobs = SimpleNamespace(storage_root=tmp_path, close=lambda: None)
     app = SimpleNamespace(
-        state=SimpleNamespace(token="generated-once", storage_root=tmp_path, jobs=jobs)
+        state=SimpleNamespace(
+            token="generated-once",
+            storage_root=tmp_path,
+            jobs=jobs,
+            allowed_hosts={"localhost", "127.0.0.1", "192.168.1.12"},
+            session_id="test-session",
+        )
     )
 
     def create_app_stub(*, host: str, port: int, token: str | None, storage_root: Path):

@@ -21,6 +21,8 @@ from .emoji_font import emoji_font_path, render_emoji
 from .glyph import _font_path as glyph_font_path
 from .glyph import render_glyph
 
+Image.MAX_IMAGE_PIXELS = 25_000_000
+
 ADAPTIVE_SIZES = (108, 162, 216, 324, 432)
 LEGACY_SIZES = (48, 72, 96, 144, 192)
 DENSITIES = ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
@@ -92,6 +94,8 @@ def _auto_foreground(background: tuple[int, int, int]) -> tuple[int, int, int]:
 def _open_icon(source: str | Path | Image.Image) -> tuple[Image.Image, bytes]:
     try:
         if isinstance(source, Image.Image):
+            if source.width < 1 or source.height < 1 or source.width * source.height > 25_000_000:
+                raise ValueError(f"이미지가 너무 큽니다: {source.width}×{source.height}")
             image = source.copy()
             buffer = io.BytesIO()
             image.save(buffer, format="PNG", optimize=False, compress_level=9)
@@ -99,22 +103,30 @@ def _open_icon(source: str | Path | Image.Image) -> tuple[Image.Image, bytes]:
         else:
             raw = Path(source).expanduser().read_bytes()
             image = Image.open(io.BytesIO(raw))
+            if image.width < 1 or image.height < 1 or image.width * image.height > 25_000_000:
+                raise ValueError(f"이미지가 너무 큽니다: {image.width}×{image.height}")
             image.load()
         if image.width < 1 or image.height < 1:
             raise ValueError("이미지 크기가 비었습니다")
+        if image.width * image.height > 25_000_000:
+            raise ValueError(f"이미지가 너무 큽니다: {image.width}×{image.height}")
         return image.convert("RGBA"), raw
     except Exception as exc:
         raise C2AError("E0301", f"아이콘 이미지 디코드 실패: {exc}", "다른 PNG/JPEG 파일을 선택하세요") from exc
 
 
 def _cover(source: Image.Image, size: int) -> Image.Image:
-    ratio = max(size / source.width, size / source.height)
-    width = max(size, math.ceil(source.width * ratio))
-    height = max(size, math.ceil(source.height * ratio))
-    resized = source.resize((width, height), Image.Resampling.LANCZOS)
-    left = (width - size) // 2
-    top = (height - size) // 2
-    return resized.crop((left, top, left + size, top + size))
+    # Crop in source coordinates first; resizing an extreme aspect ratio can
+    # otherwise allocate hundreds of millions of intermediate pixels.
+    if source.width > source.height:
+        crop_width = source.height
+        left = (source.width - crop_width) // 2
+        cropped = source.crop((left, 0, left + crop_width, source.height))
+    else:
+        crop_height = source.width
+        top = (source.height - crop_height) // 2
+        cropped = source.crop((0, top, source.width, top + crop_height))
+    return cropped.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def _contain(source: Image.Image, size: int) -> Image.Image:

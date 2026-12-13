@@ -295,10 +295,17 @@ def _validate_template() -> tuple[Path, dict[str, Any]]:
             signature_files = [
                 name for name in actual_names
                 if name.upper().startswith("META-INF/")
-                and Path(name).suffix.upper() in {".SF", ".RSA", ".DSA", ".EC"}
+                and (Path(name).name.upper() == "MANIFEST.MF" or Path(name).suffix.upper() in {".SF", ".RSA", ".DSA", ".EC"})
             ]
             if signature_files:
                 raise C2AError("E0004", f"서명 흔적이 있는 템플릿입니다: {signature_files[0]}", "서명되지 않은 템플릿을 다시 베이킹하세요")
+            central_directory = archive.start_dir
+            if central_directory >= 24:
+                with apk_path.open("rb") as stream:
+                    stream.seek(central_directory - 24)
+                    signature_footer = stream.read(24)
+                if len(signature_footer) == 24 and signature_footer[8:] == b"APK Sig Block 42":
+                    raise C2AError("E0004", "템플릿 APK에 APK v2/v3 서명 블록이 있습니다", "서명되지 않은 템플릿을 다시 베이킹하세요")
             names = set(actual_names)
             required = {
                 "AndroidManifest.xml",
@@ -487,10 +494,14 @@ def _icon_replacements(files: dict[str, bytes] | Any) -> dict[str, tuple[bytes, 
 
 def _run_zipalign(source: Path, target: Path) -> None:
     executable = find_tool("zipalign")
-    result = run_tool([executable, "-p", "-f", "4", str(source), str(target)], timeout=120)
-    if result.returncode != 0 or not target.is_file():
-        detail = (result.stdout + "\n" + result.stderr).strip()
-        raise C2AError("E0407", f"zipalign -p -f 4 실패: {detail[-1600:]}", "Android Build Tools 36.0.0 경로를 확인하세요")
+    try:
+        result = run_tool([executable, "-p", "-f", "4", str(source), str(target)], timeout=120)
+        if result.returncode != 0 or not target.is_file():
+            detail = (result.stdout + "\n" + result.stderr).strip()
+            raise C2AError("E0407", f"zipalign -p -f 4 실패: {detail[-1600:]}", "Android Build Tools 36.0.0 경로를 확인하세요")
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
 
 
 def _ensure_valid_warnings(warnings: list[dict[str, str]], *, strict: bool) -> None:
@@ -504,6 +515,41 @@ def _ensure_valid_warnings(warnings: list[dict[str, str]], *, strict: bool) -> N
 def _write_report(path: Path, report: dict[str, Any]) -> None:
     encoded = (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     _atomic_write(path, encoded)
+
+
+def _restore_file(path: Path, snapshot: bytes | None) -> None:
+    if snapshot is None:
+        path.unlink(missing_ok=True)
+    else:
+        _atomic_write(path, snapshot)
+
+
+def _publish_transaction(
+    *,
+    package: str,
+    saved_state: dict[str, Any],
+    signed_apk: Path,
+    apk_path: Path,
+    latest_path: Path,
+    report_path: Path,
+    report: dict[str, Any],
+) -> None:
+    state_path = state.state_dir() / f"{package}.json"
+    state_backup_path = state_path.with_name(state_path.name + ".bak")
+    paths = (state_path, state_backup_path, apk_path, latest_path, report_path)
+    snapshots = {path: path.read_bytes() if path.is_file() else None for path in paths}
+    try:
+        state.save(package, saved_state)
+        _atomic_copy(signed_apk, apk_path)
+        _atomic_copy(signed_apk, latest_path)
+        _write_report(report_path, report)
+    except BaseException:
+        for path in paths:
+            try:
+                _restore_file(path, snapshots[path])
+            except OSError:
+                pass
+        raise
 
 
 def _build_apk_unlocked(
@@ -572,6 +618,19 @@ def _build_apk_unlocked(
             raise C2AError("E0108", "기존 앱 업데이트 확인이 취소됐습니다", "새 패키지를 원하면 --fresh-package를 사용하세요")
         notices.append(notice)
     version_code = _version_code(previous_state, options.version_code)
+    slug_warnings: list[dict[str, str]] = []
+    if options.slug is not None and _slug(options.slug) != _slug(options.name):
+        slug_warnings.append({
+            "code": "PACKAGE_SLUG_CHANGED",
+            "severity": "warn",
+            "detail": f"명시한 package slug {_slug(options.slug)!r}이 앱 이름 {_slug(options.name)!r}과 달라 package={package}를 사용합니다",
+        })
+    if isinstance(old_name, str) and old_name and old_name != app_name:
+        slug_warnings.append({
+            "code": "PACKAGE_SLUG_COLLISION",
+            "severity": "warn",
+            "detail": f"package={package}가 기존 앱 {old_name!r}에 사용 중이며 {app_name!r}으로 덮어씁니다",
+        })
 
     patch_options = PatchOptions(
         jsx=options.jsx,
@@ -624,6 +683,7 @@ def _build_apk_unlocked(
     emit_step(CheckResult("icon", "ok", "적응형 10장 + 레거시 5장 생성"))
 
     warnings = _merge_warnings(
+        slug_warnings,
         patched.report.get("warnings", []),
         tuple(icon_set.warnings),
     )
@@ -715,21 +775,29 @@ def _build_apk_unlocked(
         emit_step(CheckResult("zip", "ok", f"{len(replacements)}개 ZIP 엔트리 교체; resources.arsc=STORED"))
 
         align_started = time.perf_counter()
-        _run_zipalign(unsigned_apk, aligned_apk)
+        try:
+            _run_zipalign(unsigned_apk, aligned_apk)
+        except BaseException:
+            aligned_apk.unlink(missing_ok=True)
+            raise
         verify_alignment(aligned_apk, align=4)
         timings["align"] = round((time.perf_counter() - align_started) * 1000)
         emit_step(CheckResult("align", "ok", "zipalign -p -f 4 및 -c -v 4 통과"))
 
         keystore = ensure_keystore(package)
         sign_started = time.perf_counter()
-        sign_apk(
-            aligned_apk,
-            signed_apk,
-            keystore.path,
-            keystore.password,
-            alias=keystore.alias,
-            min_sdk=min_sdk or 24,
-        )
+        try:
+            sign_apk(
+                aligned_apk,
+                signed_apk,
+                keystore.path,
+                keystore.password,
+                alias=keystore.alias,
+                min_sdk=min_sdk or 24,
+            )
+        except BaseException:
+            signed_apk.unlink(missing_ok=True)
+            raise
         verification = verify_apk(signed_apk)
         badging_metadata = parse_badging(verification.badging_output)
         final_alignment = verify_alignment(signed_apk, align=4)
@@ -809,11 +877,6 @@ def _build_apk_unlocked(
             icon_info=icon_info,
             apk_info=apk_info,
         )
-        out_dir.mkdir(parents=True, exist_ok=True)
-        _atomic_copy(signed_apk, apk_path)
-        _atomic_copy(apk_path, out_dir / "latest.apk")
-        _write_report(report_path, report)
-
         saved_state = state.load(package)
         saved_state.update(
             {
@@ -823,7 +886,16 @@ def _build_apk_unlocked(
                 "lastBuild": build_id,
             }
         )
-        state.save(package, saved_state)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        _publish_transaction(
+            package=package,
+            saved_state=saved_state,
+            signed_apk=signed_apk,
+            apk_path=apk_path,
+            latest_path=out_dir / "latest.apk",
+            report_path=report_path,
+            report=report,
+        )
 
         emit_step(CheckResult("report", "ok", str(report_path)))
         return BuildResult(

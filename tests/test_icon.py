@@ -90,6 +90,27 @@ def test_contain_preserves_source_aspect_with_transparent_padding(tmp_path, monk
     assert bounds[2] <= 361 and bounds[3] <= 361
 
 
+def test_very_tall_png_is_bounded_for_all_fits(tmp_path, monkeypatch):
+    """A 1x3000 upload must downsample without an extreme intermediate allocation."""
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "home"))
+    source = tmp_path / "one-by-three-thousand.png"
+    Image.new("RGBA", (1, 3000), (10, 180, 230, 255)).save(source)
+
+    for fit in ("safe", "fullbleed", "contain"):
+        result = render_icon_set(icon=source, fit=fit)
+        _assert_15_exact_sizes(result)
+
+
+def test_png_over_25_megapixels_fails_as_e0301_without_rendering(tmp_path):
+    source = tmp_path / "over-limit.png"
+    # A highly compressible valid PNG keeps the fixture small while exercising
+    # Pillow's dimension guard after decode and the public E0301 boundary.
+    Image.new("RGBA", (1, 25_000_001), (0, 0, 0, 0)).save(source, optimize=True)
+    with pytest.raises(C2AError) as raised:
+        render_icon_set(icon=source, fit="contain")
+    assert raised.value.code == "E0301"
+
+
 def test_legacy_icons_have_transparent_rounded_corners_and_opaque_backgrounds(tmp_path, monkeypatch):
     monkeypatch.setenv("C2A_HOME", str(tmp_path / "home"))
     icon_set = render_icon_set(glyph="A", bg="#123456")

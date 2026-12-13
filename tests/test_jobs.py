@@ -3,6 +3,8 @@ from __future__ import annotations
 import gc
 import os
 import signal
+import subprocess
+import sys
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,6 +14,7 @@ from c2a import cli as cli_module
 from c2a import state
 from c2a.build import package_for_name
 from c2a.errors import C2AError
+from c2a.web import jobs as jobs_module
 from c2a.web.jobs import (
     JOB_TIMEOUT_SECONDS,
     JOB_TTL_SECONDS,
@@ -20,6 +23,7 @@ from c2a.web.jobs import (
     MAX_HTML_BYTES,
     SWEEP_INTERVAL_SECONDS,
     JobManager,
+    _kill_process,
 )
 from c2a.web.server import create_app
 from fastapi.testclient import TestClient
@@ -69,8 +73,17 @@ def test_cli_serve_uses_c2a_home_jobs_root_and_closes_resources(
     jobs = FakeJobs()
 
     class FakePreview:
-        def __init__(self, host: str, port: int, storage_root: Path, ui_origin: str) -> None:
-            captured["preview"] = (host, port, storage_root, ui_origin)
+        def __init__(
+            self,
+            host: str,
+            port: int,
+            storage_root: Path,
+            ui_origin: str,
+            *,
+            allowed_hosts: set[str],
+            session_id: str,
+        ) -> None:
+            captured["preview"] = (host, port, storage_root, ui_origin, allowed_hosts, session_id)
 
         def start(self) -> None:
             captured["preview_started"] = True
@@ -81,7 +94,13 @@ def test_cli_serve_uses_c2a_home_jobs_root_and_closes_resources(
     def fake_create_app(**kwargs):
         captured["app_args"] = kwargs
         return SimpleNamespace(
-            state=SimpleNamespace(storage_root=Path(kwargs["storage_root"]), token="test-token", jobs=jobs)
+            state=SimpleNamespace(
+                storage_root=Path(kwargs["storage_root"]),
+                token="test-token",
+                jobs=jobs,
+                allowed_hosts={"localhost:9000", "127.0.0.1:9000"},
+                session_id="test-session",
+            )
         )
 
     import c2a.web.preview as preview_module
@@ -319,6 +338,77 @@ def test_timeout_terminates_worker_and_returns_e0702(tmp_path: Path) -> None:
     finally:
         (root / "release").write_text("release", encoding="ascii")
         manager.close()
+
+
+def test_kill_process_terminates_a_child_in_the_same_process_group() -> None:
+    if os.name == "nt" or not Path("/proc").is_dir():
+        pytest.skip("POSIX process-group test requires /proc")
+    child_code = "import time; time.sleep(30)"
+    parent_code = (
+        "import subprocess,sys,time; "
+        "child=subprocess.Popen([sys.executable,'-c',sys.argv[1]]); "
+        "print(child.pid,flush=True); time.sleep(30)"
+    )
+    parent = subprocess.Popen(
+        [sys.executable, "-c", parent_code, child_code],
+        stdout=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        assert parent.stdout is not None
+        child_pid = int(parent.stdout.readline())
+        _kill_process(parent.pid)
+        parent.wait(timeout=5)
+
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                stat = Path(f"/proc/{child_pid}/stat").read_text(encoding="ascii")
+            except FileNotFoundError:
+                break
+            state_code = stat.rsplit(")", 1)[1].strip().split()[0]
+            if state_code == "Z":
+                break
+            time.sleep(0.05)
+        else:
+            raise AssertionError("child process survived process-group termination")
+    finally:
+        if parent.poll() is None:
+            _kill_process(parent.pid)
+            parent.wait(timeout=5)
+        if parent.stdout is not None:
+            parent.stdout.close()
+
+
+def test_windows_kill_uses_taskkill_tree_without_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+    monkeypatch.setattr(jobs_module.os, "name", "nt")
+    monkeypatch.setattr(jobs_module.subprocess, "CREATE_NO_WINDOW", 0x08000000, raising=False)
+    monkeypatch.setattr(
+        jobs_module.subprocess,
+        "run",
+        lambda command, **kwargs: captured.update(command=command, **kwargs),
+    )
+
+    _kill_process(4321)
+
+    assert captured["command"] == ["taskkill", "/PID", "4321", "/T", "/F"]
+    assert captured["creationflags"] == 0x08000000
+
+
+def test_close_removes_only_job_directories_owned_by_manager(tmp_path: Path) -> None:
+    root = tmp_path / "jobs"
+    manager = JobManager(root, max_workers=1, build_callable=_fake_build)
+    job = _wait(manager, _submit(manager, "owned job").id)
+    external = root / ("a" * 32)
+    external.mkdir()
+    (external / ".created_at").write_text(str(time.time()), encoding="ascii")
+
+    manager.close()
+
+    assert not job.directory.exists()
+    assert external.is_dir()
 
 
 def test_twenty_conversions_leave_no_directories_older_than_sixty_minutes(tmp_path: Path) -> None:

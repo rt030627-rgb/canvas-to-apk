@@ -9,7 +9,10 @@ from pathlib import Path
 from ..errors import C2AError
 from .tools import find_tool, run_tool
 
-_PACKAGE_RE = re.compile(r"package:\s+name='([^']+)'\s+versionCode='([^']*)'\s+versionName='([^']*)'")
+_PACKAGE_RE = re.compile(
+    r"^package:\s+name='([^']+)'\s+versionCode='([^']*)'\s+versionName='(.*?)'(?=\s+(?:platformBuildVersionName|platformBuildVersionCode|compileSdkVersion|compileSdkVersionCodename)=|$)",
+    re.MULTILINE,
+)
 _CERT_RE = re.compile(r"Signer #\d+ certificate SHA-256 digest:\s*([0-9a-fA-F]+)")
 _SCHEME_RE = re.compile(r"Verified using v([23]) scheme \(APK Signature Scheme v[23]\):\s*(true|false)", re.IGNORECASE)
 

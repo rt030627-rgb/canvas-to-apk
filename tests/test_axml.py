@@ -232,3 +232,20 @@ def test_documented_screen_orientation_values_only() -> None:
     with pytest.raises(C2AError) as error:
         patch_manifest(_manifest_bytes(), orientation=42)
     assert error.value.code == "E0108"
+
+
+def test_patching_shared_attribute_value_does_not_overwrite_attr_name_or_namespace() -> None:
+    document = BinaryXml(_manifest_bytes())
+    label = _attrs(document, "application", "label")[0]
+    raw = bytearray(document.chunks[label.chunk_index].data)
+    name_index = struct.unpack_from("<I", raw, label.offset + 4)[0]
+    struct.pack_into("<I", raw, label.offset + 16, name_index)
+    document.chunks[label.chunk_index] = type(document.chunks[label.chunk_index])(
+        document.chunks[label.chunk_index].kind, bytes(raw)
+    )
+    patched = patch_manifest(_rebuild(document), name="Shared-safe label")
+    after = BinaryXml(patched)
+    label_after = _attrs(after, "application", "label")[0]
+    assert label_after.name == "label"
+    assert label_after.namespace == ANDROID_NS
+    assert after.get_attribute(label_after) == "Shared-safe label"

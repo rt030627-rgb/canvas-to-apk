@@ -387,12 +387,12 @@ class BinaryXml:
                     count = _u16(raw, 28)
                     for ai in range(count):
                         off = start + ai * stride
-                        refs = {_u32(raw, off + 8)}
+                        refs = [(off, "attr_ns"), (off + 4, "attr_name"), (off + 8, "attr_raw")]
                         if raw[off + 15] == TYPE_STRING:
-                            refs.add(_u32(raw, off + 16))
-                        refs.discard(NO_INDEX)
-                        if wanted in refs:
-                            owners.add((ci, "attr", ai))
+                            refs.append((off + 16, "attr_value"))
+                        for pos, label in refs:
+                            if _u32(raw, pos) == wanted:
+                                owners.add((ci, label, ai))
             elif chunk.kind == RES_XML_CDATA and len(raw) >= 28:
                 refs = {_u32(raw, 16)}
                 if raw[23] == TYPE_STRING:

@@ -219,10 +219,46 @@ def protect_private_file(path: str | Path) -> bool:
                 check=False,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
             )
             if result.returncode != 0:
                 print(
                     f"경고: icacls로 {target.name} 접근 권한을 제한하지 못했습니다.",
+                    file=sys.stderr,
+                )
+                return False
+            verified = subprocess.run(
+                ["icacls", str(target)],
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            if verified.returncode != 0:
+                print(
+                    f"경고: icacls로 {target.name} 권한을 재검증하지 못했습니다.",
+                    file=sys.stderr,
+                )
+                return False
+            entries: list[tuple[str, set[str]]] = []
+            for line in ((verified.stdout or "") + "\n" + (verified.stderr or "")).splitlines():
+                if ":(" not in line:
+                    continue
+                principal, rights_text = line.strip().rsplit(":(", 1)
+                rights = {part.strip() for part in rights_text.rstrip(")").split(",")}
+                entries.append((principal, rights))
+            if len(entries) != 1:
+                print(
+                    f"경고: {target.name} ACL이 소유자 단독 권한과 일치하지 않습니다.",
+                    file=sys.stderr,
+                )
+                return False
+            principal, rights = entries[0]
+            if principal.rsplit("\\", 1)[-1].casefold() != username.casefold() or rights != {"R", "W"}:
+                print(
+                    f"경고: {target.name} ACL의 계정 또는 권한이 요청과 일치하지 않습니다.",
                     file=sys.stderr,
                 )
                 return False
@@ -363,19 +399,27 @@ def list_pkgs() -> list[str]:
 def forget(pkg: str) -> bool:
     """Remove just this package's state and state backup, never its signing key."""
     _safe_pkg(pkg)
-    _ensure_layout()
-    path = _state_path(pkg)
-    existed = path.exists() or path.with_name(path.name + ".bak").exists()
-    for candidate in (path, path.with_name(path.name + ".bak")):
-        try:
-            candidate.unlink()
-        except FileNotFoundError:
-            pass
-    return existed
+    with package_lock(pkg):
+        _ensure_layout()
+        path = _state_path(pkg)
+        existed = path.exists() or path.with_name(path.name + ".bak").exists()
+        for candidate in (path, path.with_name(path.name + ".bak")):
+            try:
+                candidate.unlink()
+            except FileNotFoundError:
+                pass
+        return existed
 
 
 def rotate_key(pkg: str) -> bool:
     """Remove this package's persistent PKCS#12 and clear its recorded cert hash."""
+    _safe_pkg(pkg)
+    with package_lock(pkg):
+        return _rotate_key_locked(pkg)
+
+
+def _rotate_key_locked(pkg: str) -> bool:
+    """Rotate a package key while the caller already owns its package lock."""
     _safe_pkg(pkg)
     _ensure_layout()
     key_path = keys_dir() / f"{pkg}.p12"
@@ -387,6 +431,10 @@ def rotate_key(pkg: str) -> bool:
     state_path = _state_path(pkg)
     if state_path.exists():
         st = load(pkg)
+        generation = st.get("keyGeneration", 0)
+        if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
+            raise C2AError("E0504", f"state의 keyGeneration 값이 올바르지 않습니다: {pkg}", "상태 파일의 키 세대를 확인하세요")
+        st["keyGeneration"] = generation + 1
         st.pop("certSha256", None)
         save(pkg, st)
     return existed

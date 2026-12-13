@@ -52,6 +52,8 @@ def find_java(*, include_managed: bool = True) -> str:
                 check=False,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=10,
             )
         except (OSError, subprocess.SubprocessError):
@@ -70,7 +72,12 @@ def find_java(*, include_managed: bool = True) -> str:
     )
 
 
-def _prepare_command(command: list[str], *, is_windows: bool | None = None) -> list[str]:
+def _prepare_command(
+    command: list[str],
+    *,
+    is_windows: bool | None = None,
+    env: dict[str, str] | None = None,
+) -> list[str]:
     if not command:
         raise ValueError("Android 도구 명령이 비어 있습니다")
     windows = os.name == "nt" if is_windows is None else is_windows
@@ -82,7 +89,18 @@ def _prepare_command(command: list[str], *, is_windows: bool | None = None) -> l
         jar = _apksigner_jar_near(target) if target.is_file() else None
         if jar is not None:
             return [find_java(), "-jar", str(jar), *command[1:]]
-        return ["cmd.exe", "/d", "/s", "/c", subprocess.list2cmdline(command)]
+        if env is None:
+            raise ValueError("Windows batch 실행에는 격리된 환경 변수가 필요합니다")
+        if any('"' in argument for argument in command):
+            raise ValueError("Windows batch 인자에는 큰따옴표를 사용할 수 없습니다")
+        env["C2A_BATCH_TARGET"] = str(target)
+        batch_parts = ['"%C2A_BATCH_TARGET%"']
+        for index, argument in enumerate(command[1:]):
+            variable = f"C2A_BATCH_ARG_{index:03d}"
+            env[variable] = argument
+            batch_parts.append(f'"%{variable}%"')
+        batch_command = " ".join(batch_parts)
+        return ["cmd.exe", "/d", "/s", "/c", f'"{batch_command}"']
     return list(command)
 
 
@@ -95,9 +113,14 @@ class ToolOutput:
 
 
 def run_tool(command: list[str], *, timeout: int = 120) -> ToolOutput:
-    prepared = _prepare_command(command)
+    child_env = os.environ.copy()
+    prepared = _prepare_command(command, env=child_env)
     try:
-        result = subprocess.run(prepared, check=False, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(
+            prepared, check=False, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout,
+            env=child_env if prepared[0].casefold() == "cmd.exe" else None,
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         raise C2AError(
             "E0001",

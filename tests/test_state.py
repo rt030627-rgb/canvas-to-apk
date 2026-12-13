@@ -91,13 +91,41 @@ def test_windows_icacls_grants_read_write_in_one_argument(tmp_path, monkeypatch)
 
     def fake_run(args, **kwargs):
         calls.append((args, kwargs))
-        return SimpleNamespace(returncode=0)
+        if len(calls) == 1:
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        return SimpleNamespace(returncode=0, stdout=f"{target}\n    TEST-USER:(R,W)\n", stderr="")
 
     monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={"USERNAME": "test-user"}))
     monkeypatch.setattr(state.subprocess, "run", fake_run)
     assert state.protect_private_file(target)
     assert calls[0][0] == ["icacls", str(target), "/inheritance:r", "/grant:r", "test-user:(R,W)"]
     assert calls[0][1]["check"] is False
+    assert calls[0][1]["encoding"] == "utf-8"
+    assert calls[0][1]["errors"] == "replace"
+    assert calls[1][0] == ["icacls", str(target)]
+
+
+def test_windows_icacls_rejects_unexpected_acl_entries(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    target = tmp_path / "master.key"
+    target.write_bytes(b"x" * 32)
+    calls = 0
+
+    def fake_run(args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        return SimpleNamespace(
+            returncode=0,
+            stdout=f"{target}\n    test-user:(R,W)\n    Everyone:(R)\n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={"USERNAME": "test-user"}))
+    monkeypatch.setattr(state.subprocess, "run", fake_run)
+    assert not state.protect_private_file(target)
 
 
 def test_forget_removes_only_state_not_signing_key(tmp_path, monkeypatch):
@@ -124,3 +152,56 @@ def test_c2a_home_inside_repository_is_rejected_without_creating_state(tmp_path,
     with pytest.raises(C2AError, match="C2A_HOME은 저장소 내부에 둘 수 없습니다"):
         state.home_dir()
     assert not forbidden.exists()
+
+
+def test_forget_and_rotate_wait_for_the_same_package_lock(tmp_path, monkeypatch):
+    import multiprocessing
+    import time
+
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    pkg = "app.c2a.lock1234567"
+    state.save(pkg, {"name": "locked", "versionCode": 1})
+    state.keys_dir().mkdir(parents=True, exist_ok=True)
+    (state.keys_dir() / f"{pkg}.p12").write_bytes(b"key")
+    ctx = multiprocessing.get_context("fork")
+    entered = ctx.Event()
+    release = ctx.Event()
+
+    def hold_lock():
+        with state.package_lock(pkg):
+            entered.set()
+            release.wait(5)
+
+    holder = ctx.Process(target=hold_lock)
+    holder.start()
+    assert entered.wait(5)
+    operation = ctx.Process(target=state.forget, args=(pkg,))
+    operation.start()
+    time.sleep(0.15)
+    assert operation.is_alive()
+    release.set()
+    operation.join(5)
+    holder.join(5)
+    assert operation.exitcode == 0
+    assert holder.exitcode == 0
+    assert not (state.state_dir() / f"{pkg}.json").exists()
+
+    state.save(pkg, {"name": "locked", "versionCode": 1})
+    (state.keys_dir() / f"{pkg}.p12").write_bytes(b"key")
+    entered.clear()
+    release.clear()
+    holder = ctx.Process(target=hold_lock)
+    holder.start()
+    assert entered.wait(5)
+    operation = ctx.Process(target=state.rotate_key, args=(pkg,))
+    operation.start()
+    time.sleep(0.15)
+    assert operation.is_alive()
+    release.set()
+    operation.join(5)
+    holder.join(5)
+    assert operation.exitcode == 0
+    assert holder.exitcode == 0
+    assert not (state.keys_dir() / f"{pkg}.p12").exists()
+    assert state.load(pkg)["keyGeneration"] == 1

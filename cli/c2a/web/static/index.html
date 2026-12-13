@@ -153,7 +153,7 @@ async function updatePreviewFromActive(revision){
  if(!html.trim()){showPreviewNotice(emptyPreviewMessage());return}
  if(new TextEncoder().encode(html).byteLength>MAX_HTML_BYTES){showPreviewNotice('HTML 입력은 30MB 이하로 줄여 주세요.');return}
  previewEmpty.textContent='미리보기 갱신 중…';previewEmpty.hidden=false;
- try{const response=await fetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:html});if(!response.ok)throw new Error('미리보기 서버 응답 오류');const payload=await response.json();if(revision!==previewRevision)return;showPreviewFrame(previewUrl(payload.id),revision)}catch{if(revision===previewRevision)showPreviewNotice('미리보기를 갱신하지 못했습니다.')}
+ try{const response=await fetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:html,credentials:'include'});if(!response.ok)throw new Error('미리보기 서버 응답 오류');const payload=await response.json();if(revision!==previewRevision)return;showPreviewFrame(previewUrl(payload.id),revision)}catch{if(revision===previewRevision)showPreviewNotice('미리보기를 갱신하지 못했습니다.')}
 }
 function schedulePreview(delay=0){clearTimeout(previewTimer);const revision=++previewRevision;if(delay>0){previewEmpty.textContent='입력 중…';previewEmpty.hidden=false;previewTimer=window.setTimeout(()=>updatePreviewFromActive(revision),delay)}else void updatePreviewFromActive(revision)}
 fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)});
