@@ -28,9 +28,18 @@ def test_fixture_analysis_matches_frozen_snapshot(number):
         ("04-mojibake.html", "E0102"),
     ],
 )
-def test_bad_fixtures_fail_with_distinct_input_codes(fixture, expected_code):
+def test_bad_fixtures_fail_with_distinct_input_codes(fixture, expected_code, tmp_path):
+    source = ROOT / "fixtures" / "bad" / fixture
+    if fixture == "03-huge.html":
+        source = tmp_path / fixture
+        target_size = 31 * 1024 * 1024
+        prefix = b"<!doctype html><html><body>"
+        suffix = b"</body></html>"
+        source.write_bytes(prefix + b"x" * (target_size - len(prefix) - len(suffix)) + suffix)
+        assert source.stat().st_size == target_size
+
     with pytest.raises(C2AError) as caught:
-        analyze_file(ROOT / "fixtures" / "bad" / fixture)
+        analyze_file(source)
     assert caught.value.code == expected_code
     assert caught.value.exit_code == 1
 

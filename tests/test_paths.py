@@ -29,6 +29,8 @@ def test_template_manifest_prefers_apk_sibling(tmp_path, monkeypatch):
 
 def test_paths_are_independent_of_current_working_directory(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    assert paths.repo_root().name == "c2a"
+    repo_root = paths.repo_root()
+    assert (repo_root / "pyproject.toml").is_file()
+    assert (repo_root / "template").is_dir()
     assert paths.pkg_root().name == "c2a"
     assert paths.resource("missing", "asset").parent == paths.pkg_root() / "missing"

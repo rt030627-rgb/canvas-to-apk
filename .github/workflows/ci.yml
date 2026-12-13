@@ -13,21 +13,16 @@ jobs:
   checks:
     name: Tests and static checks
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: c2a
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-        with:
-          path: c2a
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: c2a/pyproject.toml
+          cache-dependency-path: pyproject.toml
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -35,7 +30,7 @@ jobs:
           node-version: "20"
 
       - name: Install esbuild
-        run: npm install --global esbuild@0.28.2
+        run: npm install --global esbuild
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -81,8 +76,40 @@ jobs:
                   print(f"apksigner version: {run_tool([tool, 'version']).stdout.strip()}")
           PY
 
-      - name: Generate ignored malformed fixture
-        run: python tools/make_bad_fixtures.py
+      - name: Inspect pinned apksigner certificate output
+        run: |
+          set -euo pipefail
+          echo "which apksigner: $(which apksigner)"
+          apksigner --version
+          python - <<'PY'
+          from c2a.apk.tools import find_tool
+
+          print(f"verify.py selected apksigner: {find_tool('apksigner')}")
+          PY
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          keytool -genkeypair -keystore "$TMP_DIR/probe.p12" -storetype PKCS12 \
+            -storepass testpass -keypass testpass -alias c2a -keyalg RSA -keysize 2048 \
+            -validity 3650 -dname 'CN=CI apksigner probe' >/dev/null 2>&1
+          zipalign -p 4 template/template.apk "$TMP_DIR/aligned.apk"
+          apksigner sign --ks "$TMP_DIR/probe.p12" --ks-type PKCS12 --ks-key-alias c2a \
+            --ks-pass pass:testpass --key-pass pass:testpass --v1-signing-enabled false \
+            --v2-signing-enabled true --v3-signing-enabled true --min-sdk-version 24 \
+            --out "$TMP_DIR/signed.apk" "$TMP_DIR/aligned.apk"
+          echo 'apksigner verify --print-certs -v output:'
+          apksigner verify --print-certs -v "$TMP_DIR/signed.apk" | tee "$TMP_DIR/verify.txt"
+          export C2A_APKSIGNER_PROBE="$TMP_DIR/signed.apk"
+          python - <<'PY'
+          import os
+          import re
+
+          from c2a.apk.verify import verify_apk
+
+          result = verify_apk(os.environ['C2A_APKSIGNER_PROBE'])
+          assert len(result.certificate_sha256) == 1
+          assert re.fullmatch(r'[0-9a-f]{64}', result.certificate_sha256[0])
+          print(f'verify.py parsed certificate SHA-256: {result.certificate_sha256[0]}')
+          PY
 
       - name: Run pytest
         run: python -m pytest -q
