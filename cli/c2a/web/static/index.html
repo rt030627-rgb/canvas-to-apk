@@ -20,6 +20,12 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 @media(max-width:850px){header{padding:0 16px}.subtle{display:none}main{margin:14px auto;padding:0 12px}.layout{grid-template-columns:minmax(0,1fr)}.layout>*{min-width:0}.preview-card{position:static}.options{grid-template-columns:1fr 1fr}.card{padding:16px}}
 @media(max-width:420px){.phone-wrap{justify-content:center}.preview-controls{gap:6px}.preview-rotate{padding:8px 9px}}
 </style>
+<style>
+.preview-card{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;align-self:start}
+.download-toast{position:fixed;right:24px;bottom:24px;z-index:5;max-width:min(420px,calc(100vw - 32px));padding:13px 17px;border:1px solid #b8c0f5;border-radius:12px;background:#263178;color:#fff;box-shadow:0 12px 32px #15203b33;font-size:13px;font-weight:700;line-height:1.5}
+.download-toast[hidden]{display:none}
+@media(max-width:850px){.preview-card{position:static;top:auto;max-height:none;overflow:visible}}
+</style>
 </head>
 <body>
 <header><div class="brand">c<span>2</span>a <span class="subtle">Canvas HTML → Android APK</span></div><div class="subtle">로컬에서 처리 · 인증은 HttpOnly 세션 쿠키</div></header>
@@ -111,6 +117,7 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 </section>
 </div>
 </main>
+<div class="download-toast" id="downloadToast" role="status" aria-live="polite" hidden></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -185,7 +192,9 @@ toolchainButton.addEventListener('click',startToolchainSetup);refreshToolchainSt
 function makeOptions(hasIconFile=false){const options={orientation:$('orientation').value,safe:$('safe').value,zoom:$('zoom').value,selectable:$('selectable').value,jsx:$('jsx').value,icon_fit:$('iconFit').value,bg:$('bg').value};if(!hasIconFile){const emoji=emojiInput.value.trim();const glyph=glyphInput.value.trim();if(glyph)options.glyph=glyph;else if(emoji)options.emoji=emoji}return options}
 function reportCard(report){$('reportCard').hidden=false;const build=report.build||{};const apk=report.apk||{};const versionCode=apk.versionCode??build.versionCode;const versionName=apk.versionName??build.versionName;const version=[versionName?`v${versionName}`:null,versionCode!==undefined&&versionCode!==null?`versionCode ${versionCode}`:null].filter(Boolean).join(' · ')||'—';const fields=[['패키지',build.package||'—'],['버전',version],['입력 제목',report.title||'—'],['APK 크기',apk.bytes?`${(apk.bytes/1024/1024).toFixed(2)} MB`:'—'],['오프라인 호스트',(report.offline?.hosts||report.hosts||[]).join(', ')||'없음'],['아이콘',report.icon?.source||'기본']];const grid=$('reportGrid');grid.replaceChildren();for(const [label,value] of fields){const item=document.createElement('div');item.className='report-item';const strong=document.createElement('strong');strong.textContent=label;item.append(strong,document.createTextNode(String(value)));grid.append(item)}const list=$('warnings');list.replaceChildren();for(const warning of report.warnings||[]){const li=document.createElement('li');li.textContent=`${warning.code||'WARN'}: ${warning.detail||warning.message||''}`;list.append(li)}renderApkMetadata(apk);const link=$('downloadLink');link.href=`/api/jobs/${window.currentJobId}/apk`;link.classList.add('show')}
 let downloadAttempt=0;
-document.addEventListener('click',event=>{const link=event.target.closest('#downloadLink');if(!link||!window.currentJobId)return;const url=new URL(`/api/jobs/${window.currentJobId}/apk`,window.location.origin);url.searchParams.set('attempt',`${Date.now()}-${++downloadAttempt}`);link.href=url.pathname+url.search});
+let downloadToastTimer;
+function showDownloadToast(message){const toast=$('downloadToast');toast.textContent=message;toast.hidden=false;clearTimeout(downloadToastTimer);downloadToastTimer=setTimeout(()=>{toast.hidden=true},6000)}
+document.addEventListener('click',event=>{const link=event.target.closest('#downloadLink');if(!link||!window.currentJobId)return;const url=new URL(`/api/jobs/${window.currentJobId}/apk`,window.location.origin);url.searchParams.set('attempt',`${Date.now()}-${++downloadAttempt}`);link.href=url.pathname+url.search;showDownloadToast('APK 다운로드를 시작했어요. 다운로드 폴더를 확인하세요.')});
 const MAX_HTML_BYTES=30*1024*1024;
 async function build(){const button=$('buildButton');if(!toolchainReady){toolchainCard.hidden=false;return}buildBusy=true;updateBuildAvailability();$('reportCard').hidden=true;$('downloadLink').classList.remove('show');$('log').replaceChildren();$('progressBar').style.width='0%';$('statusText').textContent='요청 중';
 try{let response;const name=$('appName').value.trim()||'Canvas App';const selectedIcon=$('iconFile').files[0]||null;const file=filePanel.hidden?null:fileInput.files[0];if(!filePanel.hidden&&!file)throw new Error('HTML 파일을 선택하세요.');const htmlSize=file?file.size:new TextEncoder().encode($('htmlText').value).byteLength;if(htmlSize>MAX_HTML_BYTES)throw new Error('E0703: HTML 입력은 30MB를 초과합니다.');
