@@ -1,0 +1,6473 @@
+{
+  "schema": 1,
+  "builtAt": "2026-12-13T02:38:37+09:00",
+  "sha256": "d45056c25d01213fb9197a1482f38cd41da222f6766977e5197f1ad8bfe2e7cb",
+  "bytes": 2240082,
+  "packageTemplate": "app.c2a.k3f9x2m8q1",
+  "entries": [
+    {
+      "name": "META-INF/com/android/build/gradle/app-metadata.properties",
+      "method": "deflate",
+      "size": 56,
+      "csize": 52,
+      "offset": 87
+    },
+    {
+      "name": "META-INF/version-control-info.textproto",
+      "method": "deflate",
+      "size": 46,
+      "csize": 48,
+      "offset": 208
+    },
+    {
+      "name": "assets/dexopt/baseline.prof",
+      "method": "stored",
+      "size": 1347,
+      "csize": 1347,
+      "offset": 316
+    },
+    {
+      "name": "assets/dexopt/baseline.profm",
+      "method": "stored",
+      "size": 220,
+      "csize": 220,
+      "offset": 1724
+    },
+    {
+      "name": "classes.dex",
+      "method": "deflate",
+      "size": 1177696,
+      "csize": 570213,
+      "offset": 1985
+    },
+    {
+      "name": "assets/c2a_config.json",
+      "method": "deflate",
+      "size": 152,
+      "csize": 113,
+      "offset": 572250
+    },
+    {
+      "name": "assets/index.html",
+      "method": "deflate",
+      "size": 414,
+      "csize": 286,
+      "offset": 572410
+    },
+    {
+      "name": "AndroidManifest.xml",
+      "method": "deflate",
+      "size": 6656,
+      "csize": 1971,
+      "offset": 572745
+    },
+    {
+      "name": "res/anim-v21/fragment_fast_out_extra_slow_in.xml",
+      "method": "deflate",
+      "size": 364,
+      "csize": 218,
+      "offset": 574794
+    },
+    {
+      "name": "res/anim/abc_fade_in.xml",
+      "method": "deflate",
+      "size": 388,
+      "csize": 216,
+      "offset": 575066
+    },
+    {
+      "name": "res/anim/abc_fade_out.xml",
+      "method": "deflate",
+      "size": 388,
+      "csize": 218,
+      "offset": 575337
+    },
+    {
+      "name": "res/anim/abc_grow_fade_in_from_bottom.xml",
+      "method": "deflate",
+      "size": 852,
+      "csize": 376,
+      "offset": 575626
+    },
+    {
+      "name": "res/anim/abc_popup_enter.xml",
+      "method": "deflate",
+      "size": 508,
+      "csize": 258,
+      "offset": 576060
+    },
+    {
+      "name": "res/anim/abc_popup_exit.xml",
+      "method": "deflate",
+      "size": 508,
+      "csize": 259,
+      "offset": 576375
+    },
+    {
+      "name": "res/anim/abc_shrink_fade_out_from_bottom.xml",
+      "method": "deflate",
+      "size": 852,
+      "csize": 377,
+      "offset": 576708
+    },
+    {
+      "name": "res/anim/abc_slide_in_bottom.xml",
+      "method": "deflate",
+      "size": 396,
+      "csize": 228,
+      "offset": 577147
+    },
+    {
+      "name": "res/anim/abc_slide_in_top.xml",
+      "method": "deflate",
+      "size": 396,
+      "csize": 229,
+      "offset": 577434
+    },
+    {
+      "name": "res/anim/abc_slide_out_bottom.xml",
+      "method": "deflate",
+      "size": 396,
+      "csize": 227,
+      "offset": 577726
+    },
+    {
+      "name": "res/anim/abc_slide_out_top.xml",
+      "method": "deflate",
+      "size": 396,
+      "csize": 228,
+      "offset": 578013
+    },
+    {
+      "name": "res/anim/abc_tooltip_enter.xml",
+      "method": "deflate",
+      "size": 388,
+      "csize": 217,
+      "offset": 578301
+    },
+    {
+      "name": "res/anim/abc_tooltip_exit.xml",
+      "method": "deflate",
+      "size": 388,
+      "csize": 217,
+      "offset": 578577
+    },
+    {
+      "name": "res/anim/btn_checkbox_to_checked_box_inner_merged_animation.xml",
+      "method": "deflate",
+      "size": 2124,
+      "csize": 640,
+      "offset": 578887
+    },
+    {
+      "name": "res/anim/btn_checkbox_to_checked_box_outer_merged_animation.xml",
+      "method": "deflate",
+      "size": 2780,
+      "csize": 742,
+      "offset": 579620
+    },
+    {
+      "name": "res/anim/btn_checkbox_to_checked_icon_null_animation.xml",
+      "method": "deflate",
+      "size": 1196,
+      "csize": 397,
+      "offset": 580448
+    },
+    {
+      "name": "res/anim/btn_checkbox_to_unchecked_box_inner_merged_animation.xml",
+      "method": "deflate",
+      "size": 2360,
+      "csize": 660,
+      "offset": 580940
+    },
+    {
+      "name": "res/anim/btn_checkbox_to_unchecked_check_path_merged_animation.xml",
+      "method": "deflate",
+      "size": 2520,
+      "csize": 731,
+      "offset": 581696
+    },
+    {
+      "name": "res/anim/btn_checkbox_to_unchecked_icon_null_animation.xml",
+      "method": "deflate",
+      "size": 1196,
+      "csize": 397,
+      "offset": 582515
+    },
+    {
+      "name": "res/anim/btn_radio_to_off_mtrl_dot_group_animation.xml",
+      "method": "deflate",
+      "size": 1656,
+      "csize": 431,
+      "offset": 582996
+    },
+    {
+      "name": "res/anim/btn_radio_to_off_mtrl_ring_outer_animation.xml",
+      "method": "deflate",
+      "size": 1656,
+      "csize": 433,
+      "offset": 583512
+    },
+    {
+      "name": "res/anim/btn_radio_to_off_mtrl_ring_outer_path_animation.xml",
+      "method": "deflate",
+      "size": 1028,
+      "csize": 373,
+      "offset": 584035
+    },
+    {
+      "name": "res/anim/btn_radio_to_on_mtrl_dot_group_animation.xml",
+      "method": "deflate",
+      "size": 1656,
+      "csize": 421,
+      "offset": 584491
+    },
+    {
+      "name": "res/anim/btn_radio_to_on_mtrl_ring_outer_animation.xml",
+      "method": "deflate",
+      "size": 1656,
+      "csize": 428,
+      "offset": 584996
+    },
+    {
+      "name": "res/anim/btn_radio_to_on_mtrl_ring_outer_path_animation.xml",
+      "method": "deflate",
+      "size": 1028,
+      "csize": 380,
+      "offset": 585513
+    },
+    {
+      "name": "res/anim/design_bottom_sheet_slide_in.xml",
+      "method": "deflate",
+      "size": 616,
+      "csize": 299,
+      "offset": 585964
+    },
+    {
+      "name": "res/anim/design_bottom_sheet_slide_out.xml",
+      "method": "deflate",
+      "size": 616,
+      "csize": 298,
+      "offset": 586335
+    },
+    {
+      "name": "res/anim/design_snackbar_in.xml",
+      "method": "deflate",
+      "size": 312,
+      "csize": 180,
+      "offset": 586694
+    },
+    {
+      "name": "res/anim/design_snackbar_out.xml",
+      "method": "deflate",
+      "size": 312,
+      "csize": 178,
+      "offset": 586936
+    },
+    {
+      "name": "res/anim/linear_indeterminate_line1_head_interpolator.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 214,
+      "offset": 587201
+    },
+    {
+      "name": "res/anim/linear_indeterminate_line1_tail_interpolator.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 587502
+    },
+    {
+      "name": "res/anim/linear_indeterminate_line2_head_interpolator.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 207,
+      "offset": 587800
+    },
+    {
+      "name": "res/anim/linear_indeterminate_line2_tail_interpolator.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 216,
+      "offset": 588094
+    },
+    {
+      "name": "res/anim/m3_bottom_sheet_slide_in.xml",
+      "method": "deflate",
+      "size": 616,
+      "csize": 300,
+      "offset": 588377
+    },
+    {
+      "name": "res/anim/m3_bottom_sheet_slide_out.xml",
+      "method": "deflate",
+      "size": 656,
+      "csize": 306,
+      "offset": 588745
+    },
+    {
+      "name": "res/anim/m3_motion_fade_enter.xml",
+      "method": "deflate",
+      "size": 812,
+      "csize": 373,
+      "offset": 589114
+    },
+    {
+      "name": "res/anim/m3_motion_fade_exit.xml",
+      "method": "deflate",
+      "size": 508,
+      "csize": 262,
+      "offset": 589549
+    },
+    {
+      "name": "res/anim/m3_side_sheet_enter_from_left.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 245,
+      "offset": 589883
+    },
+    {
+      "name": "res/anim/m3_side_sheet_enter_from_right.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 245,
+      "offset": 590201
+    },
+    {
+      "name": "res/anim/m3_side_sheet_exit_to_left.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 244,
+      "offset": 590515
+    },
+    {
+      "name": "res/anim/m3_side_sheet_exit_to_right.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 245,
+      "offset": 590829
+    },
+    {
+      "name": "res/anim/mtrl_bottom_sheet_slide_in.xml",
+      "method": "deflate",
+      "size": 616,
+      "csize": 299,
+      "offset": 591143
+    },
+    {
+      "name": "res/anim/mtrl_bottom_sheet_slide_out.xml",
+      "method": "deflate",
+      "size": 616,
+      "csize": 296,
+      "offset": 591512
+    },
+    {
+      "name": "res/anim/mtrl_card_lowers_interpolator.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 216,
+      "offset": 591880
+    },
+    {
+      "name": "res/animator/chevron_checked_unchecked.xml",
+      "method": "deflate",
+      "size": 444,
+      "csize": 245,
+      "offset": 592168
+    },
+    {
+      "name": "res/animator/chevron_unchecked_checked.xml",
+      "method": "deflate",
+      "size": 444,
+      "csize": 245,
+      "offset": 592485
+    },
+    {
+      "name": "res/animator/design_appbar_state_list_animator.xml",
+      "method": "deflate",
+      "size": 1216,
+      "csize": 444,
+      "offset": 592810
+    },
+    {
+      "name": "res/animator/design_fab_hide_motion_spec.xml",
+      "method": "deflate",
+      "size": 796,
+      "csize": 330,
+      "offset": 593328
+    },
+    {
+      "name": "res/animator/design_fab_show_motion_spec.xml",
+      "method": "deflate",
+      "size": 796,
+      "csize": 327,
+      "offset": 593732
+    },
+    {
+      "name": "res/animator/fragment_close_enter.xml",
+      "method": "deflate",
+      "size": 1128,
+      "csize": 395,
+      "offset": 594126
+    },
+    {
+      "name": "res/animator/fragment_close_exit.xml",
+      "method": "deflate",
+      "size": 1128,
+      "csize": 395,
+      "offset": 594587
+    },
+    {
+      "name": "res/animator/fragment_fade_enter.xml",
+      "method": "deflate",
+      "size": 452,
+      "csize": 265,
+      "offset": 595048
+    },
+    {
+      "name": "res/animator/fragment_fade_exit.xml",
+      "method": "deflate",
+      "size": 452,
+      "csize": 265,
+      "offset": 595378
+    },
+    {
+      "name": "res/animator/fragment_open_enter.xml",
+      "method": "deflate",
+      "size": 1128,
+      "csize": 389,
+      "offset": 595709
+    },
+    {
+      "name": "res/animator/fragment_open_exit.xml",
+      "method": "deflate",
+      "size": 1128,
+      "csize": 392,
+      "offset": 596163
+    },
+    {
+      "name": "res/animator/m3_appbar_state_list_animator.xml",
+      "method": "deflate",
+      "size": 1216,
+      "csize": 438,
+      "offset": 596631
+    },
+    {
+      "name": "res/animator/m3_btn_elevated_btn_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1796,
+      "csize": 519,
+      "offset": 597151
+    },
+    {
+      "name": "res/animator/m3_btn_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1796,
+      "csize": 519,
+      "offset": 597739
+    },
+    {
+      "name": "res/animator/m3_card_elevated_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1632,
+      "csize": 537,
+      "offset": 598337
+    },
+    {
+      "name": "res/animator/m3_card_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1584,
+      "csize": 529,
+      "offset": 598944
+    },
+    {
+      "name": "res/animator/m3_chip_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1180,
+      "csize": 418,
+      "offset": 599543
+    },
+    {
+      "name": "res/animator/m3_elevated_chip_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1072,
+      "csize": 398,
+      "offset": 600040
+    },
+    {
+      "name": "res/animator/m3_extended_fab_change_size_collapse_motion_spec.xml",
+      "method": "deflate",
+      "size": 1116,
+      "csize": 381,
+      "offset": 600533
+    },
+    {
+      "name": "res/animator/m3_extended_fab_change_size_expand_motion_spec.xml",
+      "method": "deflate",
+      "size": 1116,
+      "csize": 382,
+      "offset": 601007
+    },
+    {
+      "name": "res/animator/m3_extended_fab_hide_motion_spec.xml",
+      "method": "deflate",
+      "size": 820,
+      "csize": 360,
+      "offset": 601468
+    },
+    {
+      "name": "res/animator/m3_extended_fab_show_motion_spec.xml",
+      "method": "deflate",
+      "size": 820,
+      "csize": 356,
+      "offset": 601907
+    },
+    {
+      "name": "res/animator/m3_extended_fab_state_list_animator.xml",
+      "method": "deflate",
+      "size": 2724,
+      "csize": 616,
+      "offset": 602345
+    },
+    {
+      "name": "res/animator/m3_fab_state_list_animator.xml",
+      "method": "deflate",
+      "size": 2724,
+      "csize": 616,
+      "offset": 603034
+    },
+    {
+      "name": "res/animator/m3_split_button_chevron_overshoot_interpolator.xml",
+      "method": "deflate",
+      "size": 284,
+      "csize": 168,
+      "offset": 603743
+    },
+    {
+      "name": "res/animator/m3_split_button_chevron_reverse_rotation.xml",
+      "method": "deflate",
+      "size": 604,
+      "csize": 318,
+      "offset": 603998
+    },
+    {
+      "name": "res/animator/m3_split_button_chevron_rotation.xml",
+      "method": "deflate",
+      "size": 604,
+      "csize": 318,
+      "offset": 604395
+    },
+    {
+      "name": "res/animator/mtrl_btn_state_list_anim.xml",
+      "method": "deflate",
+      "size": 2664,
+      "csize": 609,
+      "offset": 604784
+    },
+    {
+      "name": "res/animator/mtrl_btn_unelevated_state_list_anim.xml",
+      "method": "deflate",
+      "size": 120,
+      "csize": 66,
+      "offset": 605475
+    },
+    {
+      "name": "res/animator/mtrl_card_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1208,
+      "csize": 487,
+      "offset": 605613
+    },
+    {
+      "name": "res/animator/mtrl_chip_state_list_anim.xml",
+      "method": "deflate",
+      "size": 1072,
+      "csize": 390,
+      "offset": 606172
+    },
+    {
+      "name": "res/animator/mtrl_extended_fab_change_size_collapse_motion_spec.xml",
+      "method": "deflate",
+      "size": 1116,
+      "csize": 378,
+      "offset": 606659
+    },
+    {
+      "name": "res/animator/mtrl_extended_fab_change_size_expand_motion_spec.xml",
+      "method": "deflate",
+      "size": 1116,
+      "csize": 379,
+      "offset": 607132
+    },
+    {
+      "name": "res/animator/mtrl_extended_fab_hide_motion_spec.xml",
+      "method": "deflate",
+      "size": 608,
+      "csize": 322,
+      "offset": 607592
+    },
+    {
+      "name": "res/animator/mtrl_extended_fab_show_motion_spec.xml",
+      "method": "deflate",
+      "size": 820,
+      "csize": 361,
+      "offset": 607995
+    },
+    {
+      "name": "res/animator/mtrl_extended_fab_state_list_animator.xml",
+      "method": "deflate",
+      "size": 2724,
+      "csize": 615,
+      "offset": 608440
+    },
+    {
+      "name": "res/animator/mtrl_fab_hide_motion_spec.xml",
+      "method": "deflate",
+      "size": 796,
+      "csize": 333,
+      "offset": 609127
+    },
+    {
+      "name": "res/animator/mtrl_fab_show_motion_spec.xml",
+      "method": "deflate",
+      "size": 796,
+      "csize": 338,
+      "offset": 609532
+    },
+    {
+      "name": "res/animator/mtrl_fab_transformation_sheet_collapse_spec.xml",
+      "method": "deflate",
+      "size": 1888,
+      "csize": 512,
+      "offset": 609960
+    },
+    {
+      "name": "res/animator/mtrl_fab_transformation_sheet_expand_spec.xml",
+      "method": "deflate",
+      "size": 1888,
+      "csize": 510,
+      "offset": 610560
+    },
+    {
+      "name": "res/color-night-v8/material_timepicker_button_stroke.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 206,
+      "offset": 611156
+    },
+    {
+      "name": "res/color-night-v8/material_timepicker_clockface.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 206,
+      "offset": 611444
+    },
+    {
+      "name": "res/color-night-v8/material_timepicker_modebutton_tint.xml",
+      "method": "deflate",
+      "size": 340,
+      "csize": 180,
+      "offset": 611738
+    },
+    {
+      "name": "res/color-v23/abc_btn_colored_borderless_text_material.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 612006
+    },
+    {
+      "name": "res/color-v23/abc_btn_colored_text_material.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 612325
+    },
+    {
+      "name": "res/color-v23/abc_color_highlight_material.xml",
+      "method": "deflate",
+      "size": 544,
+      "csize": 258,
+      "offset": 612643
+    },
+    {
+      "name": "res/color-v23/abc_tint_btn_checkable.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 272,
+      "offset": 612971
+    },
+    {
+      "name": "res/color-v23/abc_tint_default.xml",
+      "method": "deflate",
+      "size": 1120,
+      "csize": 368,
+      "offset": 613307
+    },
+    {
+      "name": "res/color-v23/abc_tint_edittext.xml",
+      "method": "deflate",
+      "size": 668,
+      "csize": 281,
+      "offset": 613740
+    },
+    {
+      "name": "res/color-v23/abc_tint_seek_thumb.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 241,
+      "offset": 614088
+    },
+    {
+      "name": "res/color-v23/abc_tint_spinner.xml",
+      "method": "deflate",
+      "size": 668,
+      "csize": 281,
+      "offset": 614393
+    },
+    {
+      "name": "res/color-v23/abc_tint_switch_track.xml",
+      "method": "deflate",
+      "size": 664,
+      "csize": 281,
+      "offset": 614743
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_dark_default_color_primary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 615114
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_dark_default_color_secondary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 615446
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_dark_highlighted_text.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 615768
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_dark_hint_foreground.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 259,
+      "offset": 616048
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_dark_primary_text_disable_only.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 616396
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_default_color_primary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 241,
+      "offset": 616721
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_default_color_secondary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 243,
+      "offset": 617049
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_highlighted_text.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 617367
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_hint_foreground.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 259,
+      "offset": 617643
+    },
+    {
+      "name": "res/color-v31/m3_dynamic_primary_text_disable_only.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 241,
+      "offset": 617986
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral12.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 618307
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral17.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 618588
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral22.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 618869
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral24.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 619151
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral4.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 200,
+      "offset": 619432
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral6.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 619711
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral87.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 619993
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral92.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 620275
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral94.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 620557
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral96.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 620839
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral98.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 621121
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant12.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 621411
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant17.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 621700
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant22.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 621989
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant24.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 622278
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant4.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 200,
+      "offset": 622567
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant6.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 622854
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant87.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 623144
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant92.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 623433
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant94.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 623723
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant96.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 624013
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant98.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 624303
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_primary98.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 203,
+      "offset": 624585
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_secondary98.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 624870
+    },
+    {
+      "name": "res/color-v31/m3_ref_palette_dynamic_tertiary98.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 625153
+    },
+    {
+      "name": "res/color/abc_background_cache_hint_selector_material_dark.xml",
+      "method": "deflate",
+      "size": 468,
+      "csize": 231,
+      "offset": 625447
+    },
+    {
+      "name": "res/color/abc_background_cache_hint_selector_material_light.xml",
+      "method": "deflate",
+      "size": 468,
+      "csize": 231,
+      "offset": 625771
+    },
+    {
+      "name": "res/color/abc_hint_foreground_material_dark.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 260,
+      "offset": 626079
+    },
+    {
+      "name": "res/color/abc_hint_foreground_material_light.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 259,
+      "offset": 626417
+    },
+    {
+      "name": "res/color/abc_primary_text_disable_only_material_dark.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 626763
+    },
+    {
+      "name": "res/color/abc_primary_text_disable_only_material_light.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 627079
+    },
+    {
+      "name": "res/color/abc_primary_text_material_dark.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 627381
+    },
+    {
+      "name": "res/color/abc_primary_text_material_light.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 627684
+    },
+    {
+      "name": "res/color/abc_search_url_text.xml",
+      "method": "deflate",
+      "size": 588,
+      "csize": 250,
+      "offset": 627975
+    },
+    {
+      "name": "res/color/abc_secondary_text_material_dark.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 229,
+      "offset": 628301
+    },
+    {
+      "name": "res/color/abc_secondary_text_material_light.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 229,
+      "offset": 628607
+    },
+    {
+      "name": "res/color/design_box_stroke_color.xml",
+      "method": "deflate",
+      "size": 712,
+      "csize": 284,
+      "offset": 628903
+    },
+    {
+      "name": "res/color/design_error.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 229,
+      "offset": 629243
+    },
+    {
+      "name": "res/color/design_icon_tint.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 207,
+      "offset": 629532
+    },
+    {
+      "name": "res/color/m3_appbar_overlay_color.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 207,
+      "offset": 629806
+    },
+    {
+      "name": "res/color/m3_assist_chip_icon_tint_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 243,
+      "offset": 630087
+    },
+    {
+      "name": "res/color/m3_assist_chip_stroke_color.xml",
+      "method": "deflate",
+      "size": 872,
+      "csize": 331,
+      "offset": 630401
+    },
+    {
+      "name": "res/color/m3_bottom_sheet_drag_handle_color.xml",
+      "method": "deflate",
+      "size": 340,
+      "csize": 179,
+      "offset": 630809
+    },
+    {
+      "name": "res/color/m3_button_background_color_selector.xml",
+      "method": "deflate",
+      "size": 748,
+      "csize": 303,
+      "offset": 631067
+    },
+    {
+      "name": "res/color/m3_button_foreground_color_selector.xml",
+      "method": "deflate",
+      "size": 768,
+      "csize": 305,
+      "offset": 631449
+    },
+    {
+      "name": "res/color/m3_button_outline_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 249,
+      "offset": 631830
+    },
+    {
+      "name": "res/color/m3_button_ripple_color.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 300,
+      "offset": 632145
+    },
+    {
+      "name": "res/color/m3_button_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 1936,
+      "csize": 442,
+      "offset": 632520
+    },
+    {
+      "name": "res/color/m3_calendar_item_disabled_text.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 205,
+      "offset": 633036
+    },
+    {
+      "name": "res/color/m3_calendar_item_stroke_color.xml",
+      "method": "deflate",
+      "size": 712,
+      "csize": 282,
+      "offset": 633314
+    },
+    {
+      "name": "res/color/m3_card_foreground_color.xml",
+      "method": "deflate",
+      "size": 768,
+      "csize": 314,
+      "offset": 633664
+    },
+    {
+      "name": "res/color/m3_card_ripple_color.xml",
+      "method": "deflate",
+      "size": 1556,
+      "csize": 403,
+      "offset": 634042
+    },
+    {
+      "name": "res/color/m3_card_stroke_color.xml",
+      "method": "deflate",
+      "size": 1224,
+      "csize": 407,
+      "offset": 634509
+    },
+    {
+      "name": "res/color/m3_checkbox_button_icon_tint.xml",
+      "method": "deflate",
+      "size": 964,
+      "csize": 343,
+      "offset": 634988
+    },
+    {
+      "name": "res/color/m3_checkbox_button_tint.xml",
+      "method": "deflate",
+      "size": 1000,
+      "csize": 366,
+      "offset": 635398
+    },
+    {
+      "name": "res/color/m3_chip_assist_text_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 635833
+    },
+    {
+      "name": "res/color/m3_chip_background_color.xml",
+      "method": "deflate",
+      "size": 712,
+      "csize": 279,
+      "offset": 636141
+    },
+    {
+      "name": "res/color/m3_chip_ripple_color.xml",
+      "method": "deflate",
+      "size": 1556,
+      "csize": 407,
+      "offset": 636484
+    },
+    {
+      "name": "res/color/m3_chip_stroke_color.xml",
+      "method": "deflate",
+      "size": 872,
+      "csize": 332,
+      "offset": 636955
+    },
+    {
+      "name": "res/color/m3_chip_text_color.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 274,
+      "offset": 637349
+    },
+    {
+      "name": "res/color/m3_dark_default_color_primary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 637701
+    },
+    {
+      "name": "res/color/m3_dark_default_color_secondary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 638021
+    },
+    {
+      "name": "res/color/m3_dark_highlighted_text.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 638331
+    },
+    {
+      "name": "res/color/m3_dark_hint_foreground.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 259,
+      "offset": 638599
+    },
+    {
+      "name": "res/color/m3_dark_primary_text_disable_only.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 239,
+      "offset": 638935
+    },
+    {
+      "name": "res/color/m3_default_color_primary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 639247
+    },
+    {
+      "name": "res/color/m3_default_color_secondary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 243,
+      "offset": 639562
+    },
+    {
+      "name": "res/color/m3_efab_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 302,
+      "offset": 639878
+    },
+    {
+      "name": "res/color/m3_elevated_chip_background_color.xml",
+      "method": "deflate",
+      "size": 748,
+      "csize": 302,
+      "offset": 640257
+    },
+    {
+      "name": "res/color/m3_fab_efab_background_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 640640
+    },
+    {
+      "name": "res/color/m3_fab_efab_foreground_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 241,
+      "offset": 640963
+    },
+    {
+      "name": "res/color/m3_fab_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 302,
+      "offset": 641276
+    },
+    {
+      "name": "res/color/m3_filled_icon_button_container_color_selector.xml",
+      "method": "deflate",
+      "size": 668,
+      "csize": 290,
+      "offset": 641668
+    },
+    {
+      "name": "res/color/m3_floating_toolbar_vibrant_icon_button_container_color_selector.xml",
+      "method": "deflate",
+      "size": 668,
+      "csize": 292,
+      "offset": 642066
+    },
+    {
+      "name": "res/color/m3_floating_toolbar_vibrant_icon_button_text_color_selector.xml",
+      "method": "deflate",
+      "size": 668,
+      "csize": 289,
+      "offset": 642461
+    },
+    {
+      "name": "res/color/m3_highlighted_text.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 642813
+    },
+    {
+      "name": "res/color/m3_hint_foreground.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 259,
+      "offset": 643077
+    },
+    {
+      "name": "res/color/m3_icon_button_icon_color_selector.xml",
+      "method": "deflate",
+      "size": 668,
+      "csize": 289,
+      "offset": 643414
+    },
+    {
+      "name": "res/color/m3_navigation_bar_item_with_indicator_icon_tint.xml",
+      "method": "deflate",
+      "size": 1196,
+      "csize": 342,
+      "offset": 643794
+    },
+    {
+      "name": "res/color/m3_navigation_bar_item_with_indicator_label_tint.xml",
+      "method": "deflate",
+      "size": 1196,
+      "csize": 335,
+      "offset": 644228
+    },
+    {
+      "name": "res/color/m3_navigation_bar_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 1232,
+      "csize": 359,
+      "offset": 644646
+    },
+    {
+      "name": "res/color/m3_navigation_item_background_color.xml",
+      "method": "deflate",
+      "size": 588,
+      "csize": 255,
+      "offset": 645084
+    },
+    {
+      "name": "res/color/m3_navigation_item_icon_tint.xml",
+      "method": "deflate",
+      "size": 1356,
+      "csize": 384,
+      "offset": 645411
+    },
+    {
+      "name": "res/color/m3_navigation_item_ripple_color.xml",
+      "method": "deflate",
+      "size": 1372,
+      "csize": 381,
+      "offset": 645870
+    },
+    {
+      "name": "res/color/m3_navigation_item_text_color.xml",
+      "method": "deflate",
+      "size": 1356,
+      "csize": 384,
+      "offset": 646324
+    },
+    {
+      "name": "res/color/m3_navigation_rail_item_with_indicator_icon_tint.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 227,
+      "offset": 646800
+    },
+    {
+      "name": "res/color/m3_navigation_rail_item_with_indicator_label_tint.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 227,
+      "offset": 647120
+    },
+    {
+      "name": "res/color/m3_navigation_rail_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 1232,
+      "csize": 362,
+      "offset": 647431
+    },
+    {
+      "name": "res/color/m3_popupmenu_overlay_color.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 207,
+      "offset": 647863
+    },
+    {
+      "name": "res/color/m3_primary_text_disable_only.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 648142
+    },
+    {
+      "name": "res/color/m3_radiobutton_button_tint.xml",
+      "method": "deflate",
+      "size": 1576,
+      "csize": 403,
+      "offset": 648452
+    },
+    {
+      "name": "res/color/m3_radiobutton_ripple_tint.xml",
+      "method": "deflate",
+      "size": 1372,
+      "csize": 381,
+      "offset": 648925
+    },
+    {
+      "name": "res/color/m3_selection_control_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 1372,
+      "csize": 377,
+      "offset": 649392
+    },
+    {
+      "name": "res/color/m3_simple_item_ripple_color.xml",
+      "method": "deflate",
+      "size": 748,
+      "csize": 299,
+      "offset": 649840
+    },
+    {
+      "name": "res/color/m3_slider_active_tick_marks_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 244,
+      "offset": 650216
+    },
+    {
+      "name": "res/color/m3_slider_active_track_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 241,
+      "offset": 650532
+    },
+    {
+      "name": "res/color/m3_slider_active_track_color_legacy.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 248,
+      "offset": 650852
+    },
+    {
+      "name": "res/color/m3_slider_halo_color_legacy.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 251,
+      "offset": 651171
+    },
+    {
+      "name": "res/color/m3_slider_inactive_tick_marks_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 244,
+      "offset": 651501
+    },
+    {
+      "name": "res/color/m3_slider_inactive_track_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 651819
+    },
+    {
+      "name": "res/color/m3_slider_inactive_track_color_legacy.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 248,
+      "offset": 652142
+    },
+    {
+      "name": "res/color/m3_slider_thumb_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 243,
+      "offset": 652455
+    },
+    {
+      "name": "res/color/m3_slider_thumb_color_legacy.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 249,
+      "offset": 652770
+    },
+    {
+      "name": "res/color/m3_standard_toolbar_button_text_color_selector.xml",
+      "method": "deflate",
+      "size": 1460,
+      "csize": 414,
+      "offset": 653109
+    },
+    {
+      "name": "res/color/m3_standard_toolbar_icon_button_container_color_selector.xml",
+      "method": "deflate",
+      "size": 632,
+      "csize": 271,
+      "offset": 653623
+    },
+    {
+      "name": "res/color/m3_standard_toolbar_icon_button_icon_color_selector.xml",
+      "method": "deflate",
+      "size": 1460,
+      "csize": 414,
+      "offset": 653989
+    },
+    {
+      "name": "res/color/m3_standard_toolbar_icon_button_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 1336,
+      "csize": 384,
+      "offset": 654500
+    },
+    {
+      "name": "res/color/m3_switch_thumb_tint.xml",
+      "method": "deflate",
+      "size": 588,
+      "csize": 254,
+      "offset": 654948
+    },
+    {
+      "name": "res/color/m3_switch_track_tint.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 273,
+      "offset": 655266
+    },
+    {
+      "name": "res/color/m3_tabs_icon_color.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 274,
+      "offset": 655601
+    },
+    {
+      "name": "res/color/m3_tabs_icon_color_secondary.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 271,
+      "offset": 655947
+    },
+    {
+      "name": "res/color/m3_tabs_ripple_color.xml",
+      "method": "deflate",
+      "size": 1372,
+      "csize": 383,
+      "offset": 656282
+    },
+    {
+      "name": "res/color/m3_tabs_ripple_color_secondary.xml",
+      "method": "deflate",
+      "size": 1372,
+      "csize": 373,
+      "offset": 656739
+    },
+    {
+      "name": "res/color/m3_tabs_text_color.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 274,
+      "offset": 657174
+    },
+    {
+      "name": "res/color/m3_tabs_text_color_secondary.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 271,
+      "offset": 657520
+    },
+    {
+      "name": "res/color/m3_text_button_background_color_selector.xml",
+      "method": "deflate",
+      "size": 508,
+      "csize": 240,
+      "offset": 657875
+    },
+    {
+      "name": "res/color/m3_text_button_foreground_color_selector.xml",
+      "method": "deflate",
+      "size": 748,
+      "csize": 303,
+      "offset": 658199
+    },
+    {
+      "name": "res/color/m3_text_button_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 1936,
+      "csize": 446,
+      "offset": 658582
+    },
+    {
+      "name": "res/color/m3_textfield_filled_background_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 244,
+      "offset": 659108
+    },
+    {
+      "name": "res/color/m3_textfield_indicator_text_color.xml",
+      "method": "deflate",
+      "size": 872,
+      "csize": 341,
+      "offset": 659429
+    },
+    {
+      "name": "res/color/m3_textfield_input_text_color.xml",
+      "method": "deflate",
+      "size": 748,
+      "csize": 302,
+      "offset": 659843
+    },
+    {
+      "name": "res/color/m3_textfield_label_color.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 278,
+      "offset": 660213
+    },
+    {
+      "name": "res/color/m3_textfield_stroke_color.xml",
+      "method": "deflate",
+      "size": 748,
+      "csize": 305,
+      "offset": 660560
+    },
+    {
+      "name": "res/color/m3_timepicker_button_background_color.xml",
+      "method": "deflate",
+      "size": 528,
+      "csize": 247,
+      "offset": 660946
+    },
+    {
+      "name": "res/color/m3_timepicker_button_ripple_color.xml",
+      "method": "deflate",
+      "size": 1536,
+      "csize": 396,
+      "offset": 661270
+    },
+    {
+      "name": "res/color/m3_timepicker_button_text_color.xml",
+      "method": "deflate",
+      "size": 768,
+      "csize": 302,
+      "offset": 661741
+    },
+    {
+      "name": "res/color/m3_timepicker_clock_text_color.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 227,
+      "offset": 662117
+    },
+    {
+      "name": "res/color/m3_timepicker_display_background_color.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 662426
+    },
+    {
+      "name": "res/color/m3_timepicker_display_ripple_color.xml",
+      "method": "deflate",
+      "size": 1372,
+      "csize": 372,
+      "offset": 662732
+    },
+    {
+      "name": "res/color/m3_timepicker_display_text_color.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 274,
+      "offset": 663180
+    },
+    {
+      "name": "res/color/m3_timepicker_secondary_text_button_ripple_color.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 300,
+      "offset": 663546
+    },
+    {
+      "name": "res/color/m3_timepicker_secondary_text_button_text_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 248,
+      "offset": 663936
+    },
+    {
+      "name": "res/color/m3_timepicker_time_input_stroke_color.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 230,
+      "offset": 664265
+    },
+    {
+      "name": "res/color/m3_tonal_button_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 301,
+      "offset": 664576
+    },
+    {
+      "name": "res/color/m3_vibrant_toolbar_button_text_color_selector.xml",
+      "method": "deflate",
+      "size": 1460,
+      "csize": 413,
+      "offset": 664966
+    },
+    {
+      "name": "res/color/m3_vibrant_toolbar_icon_button_container_color_selector.xml",
+      "method": "deflate",
+      "size": 632,
+      "csize": 271,
+      "offset": 665478
+    },
+    {
+      "name": "res/color/m3_vibrant_toolbar_icon_button_icon_color_selector.xml",
+      "method": "deflate",
+      "size": 1460,
+      "csize": 413,
+      "offset": 665843
+    },
+    {
+      "name": "res/color/m3_vibrant_toolbar_icon_button_ripple_color_selector.xml",
+      "method": "deflate",
+      "size": 1336,
+      "csize": 385,
+      "offset": 666352
+    },
+    {
+      "name": "res/color/m3expressive_bottom_nav_item_icon_tint.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 666819
+    },
+    {
+      "name": "res/color/m3expressive_bottom_nav_item_label_tint.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 229,
+      "offset": 667130
+    },
+    {
+      "name": "res/color/m3expressive_bottom_nav_item_ripple_tint.xml",
+      "method": "deflate",
+      "size": 1232,
+      "csize": 362,
+      "offset": 667443
+    },
+    {
+      "name": "res/color/m3expressive_button_outline_color_selector.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 230,
+      "offset": 667891
+    },
+    {
+      "name": "res/color/m3expressive_button_outlined_background_color_selector.xml",
+      "method": "deflate",
+      "size": 768,
+      "csize": 303,
+      "offset": 668219
+    },
+    {
+      "name": "res/color/m3expressive_nav_rail_item_icon_tint.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 668602
+    },
+    {
+      "name": "res/color/m3expressive_nav_rail_item_label_tint.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 229,
+      "offset": 668911
+    },
+    {
+      "name": "res/color/m3expressive_nav_rail_item_ripple_tint.xml",
+      "method": "deflate",
+      "size": 1232,
+      "csize": 362,
+      "offset": 669222
+    },
+    {
+      "name": "res/color/material_cursor_color.xml",
+      "method": "deflate",
+      "size": 340,
+      "csize": 179,
+      "offset": 669649
+    },
+    {
+      "name": "res/color/material_divider_color.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 206,
+      "offset": 669894
+    },
+    {
+      "name": "res/color/material_on_background_disabled.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 670175
+    },
+    {
+      "name": "res/color/material_on_background_emphasis_high_type.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 670461
+    },
+    {
+      "name": "res/color/material_on_background_emphasis_medium.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 670744
+    },
+    {
+      "name": "res/color/material_on_primary_disabled.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 671017
+    },
+    {
+      "name": "res/color/material_on_primary_emphasis_high_type.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 671301
+    },
+    {
+      "name": "res/color/material_on_primary_emphasis_medium.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 202,
+      "offset": 671582
+    },
+    {
+      "name": "res/color/material_on_surface_disabled.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 671856
+    },
+    {
+      "name": "res/color/material_on_surface_emphasis_high_type.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 672139
+    },
+    {
+      "name": "res/color/material_on_surface_emphasis_medium.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 672419
+    },
+    {
+      "name": "res/color/material_on_surface_stroke.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 206,
+      "offset": 672690
+    },
+    {
+      "name": "res/color/material_personalized__highlighted_text.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 672979
+    },
+    {
+      "name": "res/color/material_personalized__highlighted_text_inverse.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 201,
+      "offset": 673271
+    },
+    {
+      "name": "res/color/material_personalized_color_primary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 673556
+    },
+    {
+      "name": "res/color/material_personalized_color_primary_text_inverse.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 241,
+      "offset": 673888
+    },
+    {
+      "name": "res/color/material_personalized_color_secondary_text.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 674215
+    },
+    {
+      "name": "res/color/material_personalized_color_secondary_text_inverse.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 674551
+    },
+    {
+      "name": "res/color/material_personalized_hint_foreground.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 259,
+      "offset": 674874
+    },
+    {
+      "name": "res/color/material_personalized_hint_foreground_inverse.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 260,
+      "offset": 675222
+    },
+    {
+      "name": "res/color/material_personalized_primary_inverse_text_disable_only.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 240,
+      "offset": 675581
+    },
+    {
+      "name": "res/color/material_personalized_primary_text_disable_only.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 239,
+      "offset": 675912
+    },
+    {
+      "name": "res/color/material_slider_active_tick_marks_color.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 254,
+      "offset": 676234
+    },
+    {
+      "name": "res/color/material_slider_active_track_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 246,
+      "offset": 676566
+    },
+    {
+      "name": "res/color/material_slider_halo_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 250,
+      "offset": 676882
+    },
+    {
+      "name": "res/color/material_slider_inactive_tick_marks_color.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 257,
+      "offset": 677217
+    },
+    {
+      "name": "res/color/material_slider_inactive_track_color.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 254,
+      "offset": 677554
+    },
+    {
+      "name": "res/color/material_slider_thumb_color.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 247,
+      "offset": 677879
+    },
+    {
+      "name": "res/color/material_timepicker_button_background.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 249,
+      "offset": 678207
+    },
+    {
+      "name": "res/color/material_timepicker_button_stroke.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 206,
+      "offset": 678533
+    },
+    {
+      "name": "res/color/material_timepicker_clock_text_color.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 227,
+      "offset": 678819
+    },
+    {
+      "name": "res/color/material_timepicker_clockface.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 204,
+      "offset": 679119
+    },
+    {
+      "name": "res/color/material_timepicker_modebutton_tint.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 203,
+      "offset": 679402
+    },
+    {
+      "name": "res/color/mtrl_btn_bg_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 247,
+      "offset": 679675
+    },
+    {
+      "name": "res/color/mtrl_btn_ripple_color.xml",
+      "method": "deflate",
+      "size": 948,
+      "csize": 322,
+      "offset": 679987
+    },
+    {
+      "name": "res/color/mtrl_btn_stroke_color_selector.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 251,
+      "offset": 680383
+    },
+    {
+      "name": "res/color/mtrl_btn_text_btn_bg_color_selector.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 249,
+      "offset": 680713
+    },
+    {
+      "name": "res/color/mtrl_btn_text_btn_ripple_color.xml",
+      "method": "deflate",
+      "size": 948,
+      "csize": 320,
+      "offset": 681036
+    },
+    {
+      "name": "res/color/mtrl_btn_text_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 247,
+      "offset": 681428
+    },
+    {
+      "name": "res/color/mtrl_calendar_item_stroke_color.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 316,
+      "offset": 681750
+    },
+    {
+      "name": "res/color/mtrl_calendar_selected_range.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 205,
+      "offset": 682138
+    },
+    {
+      "name": "res/color/mtrl_card_view_foreground.xml",
+      "method": "deflate",
+      "size": 788,
+      "csize": 311,
+      "offset": 682412
+    },
+    {
+      "name": "res/color/mtrl_card_view_ripple.xml",
+      "method": "deflate",
+      "size": 768,
+      "csize": 315,
+      "offset": 682788
+    },
+    {
+      "name": "res/color/mtrl_chip_background_color.xml",
+      "method": "deflate",
+      "size": 848,
+      "csize": 315,
+      "offset": 683173
+    },
+    {
+      "name": "res/color/mtrl_chip_close_icon_tint.xml",
+      "method": "deflate",
+      "size": 1092,
+      "csize": 349,
+      "offset": 683557
+    },
+    {
+      "name": "res/color/mtrl_chip_surface_color.xml",
+      "method": "deflate",
+      "size": 340,
+      "csize": 179,
+      "offset": 683973
+    },
+    {
+      "name": "res/color/mtrl_chip_text_color.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 256,
+      "offset": 684216
+    },
+    {
+      "name": "res/color/mtrl_choice_chip_background_color.xml",
+      "method": "deflate",
+      "size": 848,
+      "csize": 316,
+      "offset": 684549
+    },
+    {
+      "name": "res/color/mtrl_choice_chip_ripple_color.xml",
+      "method": "deflate",
+      "size": 948,
+      "csize": 324,
+      "offset": 684938
+    },
+    {
+      "name": "res/color/mtrl_choice_chip_text_color.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 309,
+      "offset": 685333
+    },
+    {
+      "name": "res/color/mtrl_error.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 685696
+    },
+    {
+      "name": "res/color/mtrl_fab_bg_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 247,
+      "offset": 685994
+    },
+    {
+      "name": "res/color/mtrl_fab_icon_text_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 247,
+      "offset": 686318
+    },
+    {
+      "name": "res/color/mtrl_fab_ripple_color.xml",
+      "method": "deflate",
+      "size": 948,
+      "csize": 322,
+      "offset": 686630
+    },
+    {
+      "name": "res/color/mtrl_filled_background_color.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 310,
+      "offset": 687024
+    },
+    {
+      "name": "res/color/mtrl_filled_icon_tint.xml",
+      "method": "deflate",
+      "size": 644,
+      "csize": 286,
+      "offset": 687399
+    },
+    {
+      "name": "res/color/mtrl_filled_stroke_color.xml",
+      "method": "deflate",
+      "size": 788,
+      "csize": 320,
+      "offset": 687753
+    },
+    {
+      "name": "res/color/mtrl_indicator_text_color.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 252,
+      "offset": 688142
+    },
+    {
+      "name": "res/color/mtrl_navigation_bar_colored_item_tint.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 247,
+      "offset": 688475
+    },
+    {
+      "name": "res/color/mtrl_navigation_bar_colored_ripple_color.xml",
+      "method": "deflate",
+      "size": 948,
+      "csize": 332,
+      "offset": 688806
+    },
+    {
+      "name": "res/color/mtrl_navigation_bar_item_tint.xml",
+      "method": "deflate",
+      "size": 520,
+      "csize": 250,
+      "offset": 689211
+    },
+    {
+      "name": "res/color/mtrl_navigation_bar_ripple_color.xml",
+      "method": "deflate",
+      "size": 1672,
+      "csize": 418,
+      "offset": 689537
+    },
+    {
+      "name": "res/color/mtrl_navigation_item_background_color.xml",
+      "method": "deflate",
+      "size": 644,
+      "csize": 277,
+      "offset": 690036
+    },
+    {
+      "name": "res/color/mtrl_navigation_item_icon_tint.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 280,
+      "offset": 690387
+    },
+    {
+      "name": "res/color/mtrl_navigation_item_text_color.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 280,
+      "offset": 690742
+    },
+    {
+      "name": "res/color/mtrl_on_primary_text_btn_text_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 243,
+      "offset": 691110
+    },
+    {
+      "name": "res/color/mtrl_on_surface_ripple_color.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 301,
+      "offset": 691425
+    },
+    {
+      "name": "res/color/mtrl_outlined_icon_tint.xml",
+      "method": "deflate",
+      "size": 644,
+      "csize": 286,
+      "offset": 691793
+    },
+    {
+      "name": "res/color/mtrl_outlined_stroke_color.xml",
+      "method": "deflate",
+      "size": 788,
+      "csize": 321,
+      "offset": 692149
+    },
+    {
+      "name": "res/color/mtrl_popupmenu_overlay_color.xml",
+      "method": "deflate",
+      "size": 376,
+      "csize": 207,
+      "offset": 692542
+    },
+    {
+      "name": "res/color/mtrl_switch_thumb_icon_tint.xml",
+      "method": "deflate",
+      "size": 1236,
+      "csize": 375,
+      "offset": 692820
+    },
+    {
+      "name": "res/color/mtrl_switch_thumb_tint.xml",
+      "method": "deflate",
+      "size": 1028,
+      "csize": 335,
+      "offset": 693261
+    },
+    {
+      "name": "res/color/mtrl_switch_track_decoration_tint.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 277,
+      "offset": 693673
+    },
+    {
+      "name": "res/color/mtrl_switch_track_tint.xml",
+      "method": "deflate",
+      "size": 1236,
+      "csize": 370,
+      "offset": 694016
+    },
+    {
+      "name": "res/color/mtrl_tabs_colored_ripple_color.xml",
+      "method": "deflate",
+      "size": 948,
+      "csize": 332,
+      "offset": 694460
+    },
+    {
+      "name": "res/color/mtrl_tabs_icon_color_selector.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 243,
+      "offset": 694865
+    },
+    {
+      "name": "res/color/mtrl_tabs_icon_color_selector_colored.xml",
+      "method": "deflate",
+      "size": 500,
+      "csize": 242,
+      "offset": 695189
+    },
+    {
+      "name": "res/color/mtrl_tabs_legacy_text_color_selector.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 228,
+      "offset": 695511
+    },
+    {
+      "name": "res/color/mtrl_tabs_ripple_color.xml",
+      "method": "deflate",
+      "size": 1672,
+      "csize": 418,
+      "offset": 695805
+    },
+    {
+      "name": "res/color/mtrl_text_btn_text_color_selector.xml",
+      "method": "deflate",
+      "size": 888,
+      "csize": 323,
+      "offset": 696300
+    },
+    {
+      "name": "res/color/switch_thumb_material_dark.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 230,
+      "offset": 696693
+    },
+    {
+      "name": "res/color/switch_thumb_material_light.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 230,
+      "offset": 696994
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 272,
+      "csize": 272,
+      "offset": 697312
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_btn_check_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 227,
+      "csize": 227,
+      "offset": 697668
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_btn_check_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 404,
+      "csize": 404,
+      "offset": 697980
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 464,
+      "csize": 464,
+      "offset": 698468
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 563,
+      "csize": 563,
+      "offset": 699016
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
+      "method": "stored",
+      "size": 1096,
+      "csize": 1096,
+      "offset": 699668
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
+      "method": "stored",
+      "size": 1243,
+      "csize": 1243,
+      "offset": 700852
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 226,
+      "csize": 226,
+      "offset": 702188
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
+      "method": "stored",
+      "size": 171,
+      "csize": 171,
+      "offset": 702504
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_list_divider_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 167,
+      "csize": 167,
+      "offset": 702760
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_list_focused_holo.9.png",
+      "method": "stored",
+      "size": 244,
+      "csize": 244,
+      "offset": 703008
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_list_longpressed_holo.9.png",
+      "method": "stored",
+      "size": 212,
+      "csize": 212,
+      "offset": 703336
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_list_pressed_holo_dark.9.png",
+      "method": "stored",
+      "size": 208,
+      "csize": 208,
+      "offset": 703632
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_list_pressed_holo_light.9.png",
+      "method": "stored",
+      "size": 208,
+      "csize": 208,
+      "offset": 703924
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
+      "method": "stored",
+      "size": 228,
+      "csize": 228,
+      "offset": 704228
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_list_selector_disabled_holo_light.9.png",
+      "method": "stored",
+      "size": 229,
+      "csize": 229,
+      "offset": 704552
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 738,
+      "csize": 738,
+      "offset": 704872
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_popup_background_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 1098,
+      "csize": 1098,
+      "offset": 705700
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
+      "method": "stored",
+      "size": 201,
+      "csize": 201,
+      "offset": 706888
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
+      "method": "stored",
+      "size": 196,
+      "csize": 196,
+      "offset": 707184
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
+      "method": "stored",
+      "size": 272,
+      "csize": 272,
+      "offset": 707476
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 205,
+      "csize": 205,
+      "offset": 707836
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 196,
+      "csize": 196,
+      "offset": 708128
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 345,
+      "csize": 345,
+      "offset": 708408
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_switch_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 484,
+      "csize": 484,
+      "offset": 708840
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 190,
+      "csize": 190,
+      "offset": 709412
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_text_select_handle_left_mtrl.png",
+      "method": "stored",
+      "size": 278,
+      "csize": 278,
+      "offset": 709692
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_text_select_handle_middle_mtrl.png",
+      "method": "stored",
+      "size": 396,
+      "csize": 396,
+      "offset": 710060
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_text_select_handle_right_mtrl.png",
+      "method": "stored",
+      "size": 262,
+      "csize": 262,
+      "offset": 710544
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 186,
+      "csize": 186,
+      "offset": 710900
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 192,
+      "csize": 192,
+      "offset": 711176
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 178,
+      "csize": 178,
+      "offset": 711468
+    },
+    {
+      "name": "res/drawable-hdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 178,
+      "csize": 178,
+      "offset": 711744
+    },
+    {
+      "name": "res/drawable-hdpi-v4/notification_bg_low_normal.9.png",
+      "method": "stored",
+      "size": 212,
+      "csize": 212,
+      "offset": 712008
+    },
+    {
+      "name": "res/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
+      "method": "stored",
+      "size": 225,
+      "csize": 225,
+      "offset": 712304
+    },
+    {
+      "name": "res/drawable-hdpi-v4/notification_bg_normal.9.png",
+      "method": "stored",
+      "size": 212,
+      "csize": 212,
+      "offset": 712608
+    },
+    {
+      "name": "res/drawable-hdpi-v4/notification_bg_normal_pressed.9.png",
+      "method": "stored",
+      "size": 225,
+      "csize": 225,
+      "offset": 712908
+    },
+    {
+      "name": "res/drawable-hdpi-v4/notification_oversize_large_icon_bg.png",
+      "method": "stored",
+      "size": 909,
+      "csize": 909,
+      "offset": 713224
+    },
+    {
+      "name": "res/drawable-hdpi-v4/notify_panel_notification_icon_bg.png",
+      "method": "stored",
+      "size": 107,
+      "csize": 107,
+      "offset": 714224
+    },
+    {
+      "name": "res/drawable-ldrtl-hdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 345,
+      "csize": 345,
+      "offset": 714420
+    },
+    {
+      "name": "res/drawable-ldrtl-mdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 318,
+      "csize": 318,
+      "offset": 714856
+    },
+    {
+      "name": "res/drawable-ldrtl-xhdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 417,
+      "csize": 417,
+      "offset": 715264
+    },
+    {
+      "name": "res/drawable-ldrtl-xxhdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 525,
+      "csize": 525,
+      "offset": 715772
+    },
+    {
+      "name": "res/drawable-ldrtl-xxxhdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 437,
+      "csize": 437,
+      "offset": 716392
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 267,
+      "csize": 267,
+      "offset": 716916
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_btn_check_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 214,
+      "csize": 214,
+      "offset": 717268
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_btn_check_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 321,
+      "csize": 321,
+      "offset": 717568
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 324,
+      "csize": 324,
+      "offset": 717972
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 356,
+      "csize": 356,
+      "offset": 718380
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
+      "method": "stored",
+      "size": 754,
+      "csize": 754,
+      "offset": 718824
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
+      "method": "stored",
+      "size": 825,
+      "csize": 825,
+      "offset": 719668
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 216,
+      "csize": 216,
+      "offset": 720584
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
+      "method": "stored",
+      "size": 173,
+      "csize": 173,
+      "offset": 720892
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_list_divider_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 167,
+      "csize": 167,
+      "offset": 721152
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_list_focused_holo.9.png",
+      "method": "stored",
+      "size": 222,
+      "csize": 222,
+      "offset": 721400
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_list_longpressed_holo.9.png",
+      "method": "stored",
+      "size": 211,
+      "csize": 211,
+      "offset": 721704
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_list_pressed_holo_dark.9.png",
+      "method": "stored",
+      "size": 207,
+      "csize": 207,
+      "offset": 722000
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_list_pressed_holo_light.9.png",
+      "method": "stored",
+      "size": 207,
+      "csize": 207,
+      "offset": 722292
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
+      "method": "stored",
+      "size": 217,
+      "csize": 217,
+      "offset": 722592
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_list_selector_disabled_holo_light.9.png",
+      "method": "stored",
+      "size": 217,
+      "csize": 217,
+      "offset": 722904
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 541,
+      "csize": 541,
+      "offset": 723212
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_popup_background_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 776,
+      "csize": 776,
+      "offset": 723840
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
+      "method": "stored",
+      "size": 159,
+      "csize": 159,
+      "offset": 724708
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
+      "method": "stored",
+      "size": 145,
+      "csize": 145,
+      "offset": 724964
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
+      "method": "stored",
+      "size": 197,
+      "csize": 197,
+      "offset": 725204
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 203,
+      "csize": 203,
+      "offset": 725492
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 194,
+      "csize": 194,
+      "offset": 725784
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 327,
+      "csize": 327,
+      "offset": 726060
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_switch_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 395,
+      "csize": 395,
+      "offset": 726472
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 186,
+      "csize": 186,
+      "offset": 726952
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_text_select_handle_left_mtrl.png",
+      "method": "stored",
+      "size": 203,
+      "csize": 203,
+      "offset": 727228
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_text_select_handle_middle_mtrl.png",
+      "method": "stored",
+      "size": 310,
+      "csize": 310,
+      "offset": 727520
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_text_select_handle_right_mtrl.png",
+      "method": "stored",
+      "size": 186,
+      "csize": 186,
+      "offset": 727920
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 181,
+      "csize": 181,
+      "offset": 728200
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 178,
+      "csize": 178,
+      "offset": 728472
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 178,
+      "csize": 178,
+      "offset": 728748
+    },
+    {
+      "name": "res/drawable-mdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 178,
+      "csize": 178,
+      "offset": 729024
+    },
+    {
+      "name": "res/drawable-mdpi-v4/notification_bg_low_normal.9.png",
+      "method": "stored",
+      "size": 215,
+      "csize": 215,
+      "offset": 729288
+    },
+    {
+      "name": "res/drawable-mdpi-v4/notification_bg_low_pressed.9.png",
+      "method": "stored",
+      "size": 223,
+      "csize": 223,
+      "offset": 729588
+    },
+    {
+      "name": "res/drawable-mdpi-v4/notification_bg_normal.9.png",
+      "method": "stored",
+      "size": 215,
+      "csize": 215,
+      "offset": 729892
+    },
+    {
+      "name": "res/drawable-mdpi-v4/notification_bg_normal_pressed.9.png",
+      "method": "stored",
+      "size": 223,
+      "csize": 223,
+      "offset": 730196
+    },
+    {
+      "name": "res/drawable-mdpi-v4/notify_panel_notification_icon_bg.png",
+      "method": "stored",
+      "size": 98,
+      "csize": 98,
+      "offset": 730508
+    },
+    {
+      "name": "res/drawable-v21/abc_action_bar_item_background_material.xml",
+      "method": "deflate",
+      "size": 264,
+      "csize": 152,
+      "offset": 730696
+    },
+    {
+      "name": "res/drawable-v21/abc_btn_colored_material.xml",
+      "method": "deflate",
+      "size": 1716,
+      "csize": 551,
+      "offset": 730923
+    },
+    {
+      "name": "res/drawable-v21/abc_dialog_material_background.xml",
+      "method": "deflate",
+      "size": 716,
+      "csize": 323,
+      "offset": 731555
+    },
+    {
+      "name": "res/drawable-v21/abc_edit_text_material.xml",
+      "method": "deflate",
+      "size": 1172,
+      "csize": 460,
+      "offset": 731951
+    },
+    {
+      "name": "res/drawable-v21/abc_list_divider_material.xml",
+      "method": "deflate",
+      "size": 516,
+      "csize": 246,
+      "offset": 732487
+    },
+    {
+      "name": "res/drawable-v21/notification_action_background.xml",
+      "method": "deflate",
+      "size": 1180,
+      "csize": 473,
+      "offset": 732814
+    },
+    {
+      "name": "res/drawable-v23/abc_control_background_material.xml",
+      "method": "deflate",
+      "size": 304,
+      "csize": 175,
+      "offset": 733369
+    },
+    {
+      "name": "res/drawable-v23/compat_splash_screen.xml",
+      "method": "deflate",
+      "size": 1216,
+      "csize": 410,
+      "offset": 733615
+    },
+    {
+      "name": "res/drawable-v23/compat_splash_screen_no_icon_background.xml",
+      "method": "deflate",
+      "size": 1076,
+      "csize": 393,
+      "offset": 734115
+    },
+    {
+      "name": "res/drawable-v23/m3_radiobutton_ripple.xml",
+      "method": "deflate",
+      "size": 304,
+      "csize": 175,
+      "offset": 734580
+    },
+    {
+      "name": "res/drawable-v23/m3_selection_control_ripple.xml",
+      "method": "deflate",
+      "size": 304,
+      "csize": 176,
+      "offset": 734833
+    },
+    {
+      "name": "res/drawable-v23/m3_tabs_background.xml",
+      "method": "deflate",
+      "size": 868,
+      "csize": 320,
+      "offset": 735078
+    },
+    {
+      "name": "res/drawable-v23/m3_tabs_transparent_background.xml",
+      "method": "deflate",
+      "size": 632,
+      "csize": 276,
+      "offset": 735479
+    },
+    {
+      "name": "res/drawable-v23/mtrl_popupmenu_background_overlay.xml",
+      "method": "deflate",
+      "size": 1228,
+      "csize": 413,
+      "offset": 735839
+    },
+    {
+      "name": "res/drawable-watch-v20/abc_dialog_material_background.xml",
+      "method": "deflate",
+      "size": 372,
+      "csize": 185,
+      "offset": 736339
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 280,
+      "csize": 280,
+      "offset": 736612
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_btn_check_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 281,
+      "csize": 281,
+      "offset": 736976
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_btn_check_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 432,
+      "csize": 432,
+      "offset": 737344
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 651,
+      "csize": 651,
+      "offset": 737860
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 785,
+      "csize": 785,
+      "offset": 738596
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
+      "method": "stored",
+      "size": 1526,
+      "csize": 1526,
+      "offset": 739472
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
+      "method": "stored",
+      "size": 1731,
+      "csize": 1731,
+      "offset": 741088
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 229,
+      "csize": 229,
+      "offset": 742912
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
+      "method": "stored",
+      "size": 228,
+      "csize": 228,
+      "offset": 743232
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_list_divider_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 167,
+      "csize": 167,
+      "offset": 743548
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_list_focused_holo.9.png",
+      "method": "stored",
+      "size": 244,
+      "csize": 244,
+      "offset": 743796
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_list_longpressed_holo.9.png",
+      "method": "stored",
+      "size": 214,
+      "csize": 214,
+      "offset": 744124
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_list_pressed_holo_dark.9.png",
+      "method": "stored",
+      "size": 209,
+      "csize": 209,
+      "offset": 744424
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_list_pressed_holo_light.9.png",
+      "method": "stored",
+      "size": 209,
+      "csize": 209,
+      "offset": 744720
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
+      "method": "stored",
+      "size": 236,
+      "csize": 236,
+      "offset": 745024
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_list_selector_disabled_holo_light.9.png",
+      "method": "stored",
+      "size": 235,
+      "csize": 235,
+      "offset": 745356
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 966,
+      "csize": 966,
+      "offset": 745684
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_popup_background_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 1544,
+      "csize": 1544,
+      "offset": 746740
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
+      "method": "stored",
+      "size": 267,
+      "csize": 267,
+      "offset": 748376
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
+      "method": "stored",
+      "size": 267,
+      "csize": 267,
+      "offset": 748740
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
+      "method": "stored",
+      "size": 391,
+      "csize": 391,
+      "offset": 749104
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 208,
+      "csize": 208,
+      "offset": 749584
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 198,
+      "csize": 198,
+      "offset": 749880
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 448,
+      "csize": 448,
+      "offset": 750164
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_switch_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 618,
+      "csize": 618,
+      "offset": 750700
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 194,
+      "csize": 194,
+      "offset": 751404
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_text_select_handle_left_mtrl.png",
+      "method": "stored",
+      "size": 335,
+      "csize": 335,
+      "offset": 751688
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_text_select_handle_middle_mtrl.png",
+      "method": "stored",
+      "size": 585,
+      "csize": 585,
+      "offset": 752116
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_text_select_handle_right_mtrl.png",
+      "method": "stored",
+      "size": 318,
+      "csize": 318,
+      "offset": 752792
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 189,
+      "csize": 189,
+      "offset": 753204
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 187,
+      "csize": 187,
+      "offset": 753484
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 184,
+      "csize": 184,
+      "offset": 753772
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 182,
+      "csize": 182,
+      "offset": 754056
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/notification_bg_low_normal.9.png",
+      "method": "stored",
+      "size": 221,
+      "csize": 221,
+      "offset": 754324
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/notification_bg_low_pressed.9.png",
+      "method": "stored",
+      "size": 252,
+      "csize": 252,
+      "offset": 754632
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/notification_bg_normal.9.png",
+      "method": "stored",
+      "size": 221,
+      "csize": 221,
+      "offset": 754964
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/notification_bg_normal_pressed.9.png",
+      "method": "stored",
+      "size": 247,
+      "csize": 247,
+      "offset": 755276
+    },
+    {
+      "name": "res/drawable-xhdpi-v4/notify_panel_notification_icon_bg.png",
+      "method": "stored",
+      "size": 138,
+      "csize": 138,
+      "offset": 755612
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 286,
+      "csize": 286,
+      "offset": 755840
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_btn_check_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 307,
+      "csize": 307,
+      "offset": 756212
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_btn_check_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 593,
+      "csize": 593,
+      "offset": 756604
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 984,
+      "csize": 984,
+      "offset": 757284
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 1208,
+      "csize": 1208,
+      "offset": 758356
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
+      "method": "stored",
+      "size": 2463,
+      "csize": 2463,
+      "offset": 759656
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
+      "method": "stored",
+      "size": 2834,
+      "csize": 2834,
+      "offset": 762212
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 237,
+      "csize": 237,
+      "offset": 765140
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
+      "method": "stored",
+      "size": 224,
+      "csize": 224,
+      "offset": 765472
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_list_divider_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 171,
+      "csize": 171,
+      "offset": 765784
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_list_focused_holo.9.png",
+      "method": "stored",
+      "size": 245,
+      "csize": 245,
+      "offset": 766036
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_list_longpressed_holo.9.png",
+      "method": "stored",
+      "size": 221,
+      "csize": 221,
+      "offset": 766368
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_list_pressed_holo_dark.9.png",
+      "method": "stored",
+      "size": 212,
+      "csize": 212,
+      "offset": 766676
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_list_pressed_holo_light.9.png",
+      "method": "stored",
+      "size": 212,
+      "csize": 212,
+      "offset": 766976
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
+      "method": "stored",
+      "size": 260,
+      "csize": 260,
+      "offset": 767284
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_list_selector_disabled_holo_light.9.png",
+      "method": "stored",
+      "size": 258,
+      "csize": 258,
+      "offset": 767640
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 1779,
+      "csize": 1779,
+      "offset": 767992
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_popup_background_mtrl_mult.9.png",
+      "method": "stored",
+      "size": 2305,
+      "csize": 2305,
+      "offset": 769860
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
+      "method": "stored",
+      "size": 322,
+      "csize": 322,
+      "offset": 772260
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
+      "method": "stored",
+      "size": 403,
+      "csize": 403,
+      "offset": 772680
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
+      "method": "stored",
+      "size": 595,
+      "csize": 595,
+      "offset": 773180
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 210,
+      "csize": 210,
+      "offset": 773868
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 207,
+      "csize": 207,
+      "offset": 774168
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 524,
+      "csize": 524,
+      "offset": 774460
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_switch_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 851,
+      "csize": 851,
+      "offset": 775072
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 204,
+      "csize": 204,
+      "offset": 776012
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_text_select_handle_left_mtrl.png",
+      "method": "stored",
+      "size": 420,
+      "csize": 420,
+      "offset": 776308
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_text_select_handle_middle_mtrl.png",
+      "method": "stored",
+      "size": 753,
+      "csize": 753,
+      "offset": 776820
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_text_select_handle_right_mtrl.png",
+      "method": "stored",
+      "size": 422,
+      "csize": 422,
+      "offset": 777664
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 199,
+      "csize": 199,
+      "offset": 778180
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 200,
+      "csize": 200,
+      "offset": 778472
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 187,
+      "csize": 187,
+      "offset": 778772
+    },
+    {
+      "name": "res/drawable-xxhdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 186,
+      "csize": 186,
+      "offset": 779060
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_btn_check_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 275,
+      "csize": 275,
+      "offset": 779332
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_btn_check_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 476,
+      "csize": 476,
+      "offset": 779696
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
+      "method": "stored",
+      "size": 785,
+      "csize": 785,
+      "offset": 780260
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
+      "method": "stored",
+      "size": 946,
+      "csize": 946,
+      "offset": 781132
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
+      "method": "stored",
+      "size": 2505,
+      "csize": 2505,
+      "offset": 782172
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
+      "method": "stored",
+      "size": 2816,
+      "csize": 2816,
+      "offset": 784768
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
+      "method": "stored",
+      "size": 415,
+      "csize": 415,
+      "offset": 787684
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
+      "method": "stored",
+      "size": 631,
+      "csize": 631,
+      "offset": 788200
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
+      "method": "stored",
+      "size": 430,
+      "csize": 430,
+      "offset": 788916
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_switch_track_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 813,
+      "csize": 813,
+      "offset": 789436
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
+      "method": "stored",
+      "size": 202,
+      "csize": 202,
+      "offset": 790340
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_text_select_handle_left_mtrl.png",
+      "method": "stored",
+      "size": 513,
+      "csize": 513,
+      "offset": 790632
+    },
+    {
+      "name": "res/drawable-xxxhdpi-v4/abc_text_select_handle_right_mtrl.png",
+      "method": "stored",
+      "size": 513,
+      "csize": 513,
+      "offset": 791236
+    },
+    {
+      "name": "res/drawable/$avd_hide_password__0.xml",
+      "method": "deflate",
+      "size": 1176,
+      "csize": 522,
+      "offset": 791817
+    },
+    {
+      "name": "res/drawable/$avd_hide_password__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 792407
+    },
+    {
+      "name": "res/drawable/$avd_hide_password__2.xml",
+      "method": "deflate",
+      "size": 556,
+      "csize": 294,
+      "offset": 792787
+    },
+    {
+      "name": "res/drawable/$avd_show_password__0.xml",
+      "method": "deflate",
+      "size": 1136,
+      "csize": 503,
+      "offset": 793149
+    },
+    {
+      "name": "res/drawable/$avd_show_password__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 793720
+    },
+    {
+      "name": "res/drawable/$avd_show_password__2.xml",
+      "method": "deflate",
+      "size": 556,
+      "csize": 295,
+      "offset": 794100
+    },
+    {
+      "name": "res/drawable/$m3_avd_hide_password__0.xml",
+      "method": "deflate",
+      "size": 1176,
+      "csize": 522,
+      "offset": 794466
+    },
+    {
+      "name": "res/drawable/$m3_avd_hide_password__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 311,
+      "offset": 795059
+    },
+    {
+      "name": "res/drawable/$m3_avd_hide_password__2.xml",
+      "method": "deflate",
+      "size": 556,
+      "csize": 293,
+      "offset": 795441
+    },
+    {
+      "name": "res/drawable/$m3_avd_show_password__0.xml",
+      "method": "deflate",
+      "size": 1136,
+      "csize": 503,
+      "offset": 795805
+    },
+    {
+      "name": "res/drawable/$m3_avd_show_password__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 796379
+    },
+    {
+      "name": "res/drawable/$m3_avd_show_password__2.xml",
+      "method": "deflate",
+      "size": 556,
+      "csize": 295,
+      "offset": 796762
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_checked_unchecked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 317,
+      "offset": 797146
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_checked_unchecked__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 316,
+      "offset": 797552
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_checked_unchecked__2.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 797957
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_checked_indeterminate__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 311,
+      "offset": 798367
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_checked_unchecked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 317,
+      "offset": 798772
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_checked_unchecked__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 316,
+      "offset": 799183
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_checked_unchecked__2.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 799593
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_checked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 311,
+      "offset": 800003
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 317,
+      "offset": 800414
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 316,
+      "offset": 800831
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__2.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 801247
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_checked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 317,
+      "offset": 801653
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_checked__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 316,
+      "offset": 802064
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_checked__2.xml",
+      "method": "deflate",
+      "size": 596,
+      "csize": 316,
+      "offset": 802474
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 317,
+      "offset": 802890
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 316,
+      "offset": 803307
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__2.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 803723
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_unchecked_checked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 317,
+      "offset": 804124
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_unchecked_checked__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 316,
+      "offset": 804530
+    },
+    {
+      "name": "res/drawable/$mtrl_checkbox_button_unchecked_checked__2.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 312,
+      "offset": 804935
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_checked_pressed__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 311,
+      "offset": 805331
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_checked_unchecked__0.xml",
+      "method": "deflate",
+      "size": 548,
+      "csize": 287,
+      "offset": 805728
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_checked_unchecked__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 314,
+      "offset": 806101
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_pressed_checked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 311,
+      "offset": 806499
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_pressed_unchecked__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 311,
+      "offset": 806896
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_unchecked_checked__0.xml",
+      "method": "deflate",
+      "size": 548,
+      "csize": 287,
+      "offset": 807293
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_unchecked_checked__1.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 314,
+      "offset": 807666
+    },
+    {
+      "name": "res/drawable/$mtrl_switch_thumb_unchecked_pressed__0.xml",
+      "method": "deflate",
+      "size": 592,
+      "csize": 311,
+      "offset": 808066
+    },
+    {
+      "name": "res/drawable/abc_btn_borderless_material.xml",
+      "method": "deflate",
+      "size": 588,
+      "csize": 252,
+      "offset": 808451
+    },
+    {
+      "name": "res/drawable/abc_btn_check_material.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 230,
+      "offset": 808772
+    },
+    {
+      "name": "res/drawable/abc_btn_check_material_anim.xml",
+      "method": "deflate",
+      "size": 816,
+      "csize": 342,
+      "offset": 809076
+    },
+    {
+      "name": "res/drawable/abc_btn_default_mtrl_shape.xml",
+      "method": "deflate",
+      "size": 932,
+      "csize": 394,
+      "offset": 809491
+    },
+    {
+      "name": "res/drawable/abc_btn_radio_material.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 231,
+      "offset": 809954
+    },
+    {
+      "name": "res/drawable/abc_btn_radio_material_anim.xml",
+      "method": "deflate",
+      "size": 816,
+      "csize": 338,
+      "offset": 810259
+    },
+    {
+      "name": "res/drawable/abc_cab_background_internal_bg.xml",
+      "method": "deflate",
+      "size": 372,
+      "csize": 185,
+      "offset": 810674
+    },
+    {
+      "name": "res/drawable/abc_cab_background_top_material.xml",
+      "method": "deflate",
+      "size": 336,
+      "csize": 174,
+      "offset": 810937
+    },
+    {
+      "name": "res/drawable/abc_ic_ab_back_material.xml",
+      "method": "deflate",
+      "size": 692,
+      "csize": 381,
+      "offset": 811181
+    },
+    {
+      "name": "res/drawable/abc_ic_arrow_drop_right_black_24dp.xml",
+      "method": "deflate",
+      "size": 1000,
+      "csize": 491,
+      "offset": 811643
+    },
+    {
+      "name": "res/drawable/abc_ic_clear_material.xml",
+      "method": "deflate",
+      "size": 684,
+      "csize": 359,
+      "offset": 812202
+    },
+    {
+      "name": "res/drawable/abc_ic_go_search_api_material.xml",
+      "method": "deflate",
+      "size": 640,
+      "csize": 339,
+      "offset": 812637
+    },
+    {
+      "name": "res/drawable/abc_ic_menu_copy_mtrl_am_alpha.xml",
+      "method": "deflate",
+      "size": 756,
+      "csize": 405,
+      "offset": 813053
+    },
+    {
+      "name": "res/drawable/abc_ic_menu_cut_mtrl_alpha.xml",
+      "method": "deflate",
+      "size": 1096,
+      "csize": 554,
+      "offset": 813531
+    },
+    {
+      "name": "res/drawable/abc_ic_menu_overflow_material.xml",
+      "method": "deflate",
+      "size": 792,
+      "csize": 387,
+      "offset": 814161
+    },
+    {
+      "name": "res/drawable/abc_ic_menu_paste_mtrl_am_alpha.xml",
+      "method": "deflate",
+      "size": 796,
+      "csize": 435,
+      "offset": 814626
+    },
+    {
+      "name": "res/drawable/abc_ic_menu_selectall_mtrl_alpha.xml",
+      "method": "deflate",
+      "size": 920,
+      "csize": 471,
+      "offset": 815140
+    },
+    {
+      "name": "res/drawable/abc_ic_menu_share_mtrl_alpha.xml",
+      "method": "deflate",
+      "size": 980,
+      "csize": 514,
+      "offset": 815686
+    },
+    {
+      "name": "res/drawable/abc_ic_search_api_material.xml",
+      "method": "deflate",
+      "size": 812,
+      "csize": 450,
+      "offset": 816273
+    },
+    {
+      "name": "res/drawable/abc_ic_voice_search_api_material.xml",
+      "method": "deflate",
+      "size": 828,
+      "csize": 454,
+      "offset": 816802
+    },
+    {
+      "name": "res/drawable/abc_item_background_holo_dark.xml",
+      "method": "deflate",
+      "size": 1012,
+      "csize": 320,
+      "offset": 817332
+    },
+    {
+      "name": "res/drawable/abc_item_background_holo_light.xml",
+      "method": "deflate",
+      "size": 1012,
+      "csize": 320,
+      "offset": 817729
+    },
+    {
+      "name": "res/drawable/abc_list_selector_background_transition_holo_dark.xml",
+      "method": "deflate",
+      "size": 424,
+      "csize": 200,
+      "offset": 818145
+    },
+    {
+      "name": "res/drawable/abc_list_selector_background_transition_holo_light.xml",
+      "method": "deflate",
+      "size": 424,
+      "csize": 200,
+      "offset": 818442
+    },
+    {
+      "name": "res/drawable/abc_list_selector_holo_dark.xml",
+      "method": "deflate",
+      "size": 1064,
+      "csize": 338,
+      "offset": 818716
+    },
+    {
+      "name": "res/drawable/abc_list_selector_holo_light.xml",
+      "method": "deflate",
+      "size": 1064,
+      "csize": 339,
+      "offset": 819129
+    },
+    {
+      "name": "res/drawable/abc_ratingbar_indicator_material.xml",
+      "method": "deflate",
+      "size": 124,
+      "csize": 68,
+      "offset": 819547
+    },
+    {
+      "name": "res/drawable/abc_ratingbar_material.xml",
+      "method": "deflate",
+      "size": 124,
+      "csize": 68,
+      "offset": 819684
+    },
+    {
+      "name": "res/drawable/abc_ratingbar_small_material.xml",
+      "method": "deflate",
+      "size": 124,
+      "csize": 68,
+      "offset": 819827
+    },
+    {
+      "name": "res/drawable/abc_seekbar_thumb_material.xml",
+      "method": "deflate",
+      "size": 1100,
+      "csize": 352,
+      "offset": 819968
+    },
+    {
+      "name": "res/drawable/abc_seekbar_tick_mark_material.xml",
+      "method": "deflate",
+      "size": 516,
+      "csize": 245,
+      "offset": 820397
+    },
+    {
+      "name": "res/drawable/abc_seekbar_track_material.xml",
+      "method": "deflate",
+      "size": 1408,
+      "csize": 423,
+      "offset": 820715
+    },
+    {
+      "name": "res/drawable/abc_spinner_textfield_background_material.xml",
+      "method": "deflate",
+      "size": 1160,
+      "csize": 407,
+      "offset": 821226
+    },
+    {
+      "name": "res/drawable/abc_star_black_48dp.xml",
+      "method": "deflate",
+      "size": 640,
+      "csize": 361,
+      "offset": 821699
+    },
+    {
+      "name": "res/drawable/abc_star_half_black_48dp.xml",
+      "method": "deflate",
+      "size": 600,
+      "csize": 331,
+      "offset": 822131
+    },
+    {
+      "name": "res/drawable/abc_switch_thumb_material.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 230,
+      "offset": 822534
+    },
+    {
+      "name": "res/drawable/abc_tab_indicator_material.xml",
+      "method": "deflate",
+      "size": 468,
+      "csize": 231,
+      "offset": 822837
+    },
+    {
+      "name": "res/drawable/abc_text_cursor_material.xml",
+      "method": "deflate",
+      "size": 516,
+      "csize": 241,
+      "offset": 823139
+    },
+    {
+      "name": "res/drawable/abc_textfield_search_material.xml",
+      "method": "deflate",
+      "size": 756,
+      "csize": 290,
+      "offset": 823456
+    },
+    {
+      "name": "res/drawable/abc_vector_test.xml",
+      "method": "deflate",
+      "size": 612,
+      "csize": 333,
+      "offset": 823808
+    },
+    {
+      "name": "res/drawable/avd_hide_password.xml",
+      "method": "deflate",
+      "size": 660,
+      "csize": 299,
+      "offset": 824205
+    },
+    {
+      "name": "res/drawable/avd_show_password.xml",
+      "method": "deflate",
+      "size": 660,
+      "csize": 301,
+      "offset": 824568
+    },
+    {
+      "name": "res/drawable/btn_checkbox_checked_mtrl.xml",
+      "method": "deflate",
+      "size": 2688,
+      "csize": 841,
+      "offset": 824941
+    },
+    {
+      "name": "res/drawable/btn_checkbox_checked_to_unchecked_mtrl_animation.xml",
+      "method": "deflate",
+      "size": 688,
+      "csize": 304,
+      "offset": 825877
+    },
+    {
+      "name": "res/drawable/btn_checkbox_unchecked_mtrl.xml",
+      "method": "deflate",
+      "size": 2660,
+      "csize": 831,
+      "offset": 826255
+    },
+    {
+      "name": "res/drawable/btn_checkbox_unchecked_to_checked_mtrl_animation.xml",
+      "method": "deflate",
+      "size": 688,
+      "csize": 301,
+      "offset": 827181
+    },
+    {
+      "name": "res/drawable/btn_radio_off_mtrl.xml",
+      "method": "deflate",
+      "size": 1728,
+      "csize": 703,
+      "offset": 827547
+    },
+    {
+      "name": "res/drawable/btn_radio_off_to_on_mtrl_animation.xml",
+      "method": "deflate",
+      "size": 680,
+      "csize": 301,
+      "offset": 828331
+    },
+    {
+      "name": "res/drawable/btn_radio_on_mtrl.xml",
+      "method": "deflate",
+      "size": 1656,
+      "csize": 678,
+      "offset": 828696
+    },
+    {
+      "name": "res/drawable/btn_radio_on_to_off_mtrl_animation.xml",
+      "method": "deflate",
+      "size": 680,
+      "csize": 300,
+      "offset": 829455
+    },
+    {
+      "name": "res/drawable/design_fab_background.xml",
+      "method": "deflate",
+      "size": 372,
+      "csize": 184,
+      "offset": 829823
+    },
+    {
+      "name": "res/drawable/design_ic_visibility.xml",
+      "method": "deflate",
+      "size": 540,
+      "csize": 280,
+      "offset": 830074
+    },
+    {
+      "name": "res/drawable/design_ic_visibility_off.xml",
+      "method": "deflate",
+      "size": 1144,
+      "csize": 624,
+      "offset": 830425
+    },
+    {
+      "name": "res/drawable/design_password_eye.xml",
+      "method": "deflate",
+      "size": 816,
+      "csize": 345,
+      "offset": 831115
+    },
+    {
+      "name": "res/drawable/design_snackbar_background.xml",
+      "method": "deflate",
+      "size": 484,
+      "csize": 225,
+      "offset": 831533
+    },
+    {
+      "name": "res/drawable/ic_arrow_back_black_24.xml",
+      "method": "deflate",
+      "size": 652,
+      "csize": 364,
+      "offset": 831827
+    },
+    {
+      "name": "res/drawable/ic_call_answer.xml",
+      "method": "deflate",
+      "size": 1356,
+      "csize": 663,
+      "offset": 832252
+    },
+    {
+      "name": "res/drawable/ic_call_answer_low.xml",
+      "method": "deflate",
+      "size": 1320,
+      "csize": 644,
+      "offset": 832980
+    },
+    {
+      "name": "res/drawable/ic_call_answer_video.xml",
+      "method": "deflate",
+      "size": 772,
+      "csize": 421,
+      "offset": 833691
+    },
+    {
+      "name": "res/drawable/ic_call_answer_video_low.xml",
+      "method": "deflate",
+      "size": 736,
+      "csize": 401,
+      "offset": 834183
+    },
+    {
+      "name": "res/drawable/ic_call_decline.xml",
+      "method": "deflate",
+      "size": 1528,
+      "csize": 734,
+      "offset": 834646
+    },
+    {
+      "name": "res/drawable/ic_call_decline_low.xml",
+      "method": "deflate",
+      "size": 1492,
+      "csize": 712,
+      "offset": 835446
+    },
+    {
+      "name": "res/drawable/ic_clear_black_24.xml",
+      "method": "deflate",
+      "size": 684,
+      "csize": 363,
+      "offset": 836222
+    },
+    {
+      "name": "res/drawable/ic_clock_black_24dp.xml",
+      "method": "deflate",
+      "size": 752,
+      "csize": 420,
+      "offset": 836651
+    },
+    {
+      "name": "res/drawable/ic_expand_less_22px.xml",
+      "method": "deflate",
+      "size": 840,
+      "csize": 438,
+      "offset": 837137
+    },
+    {
+      "name": "res/drawable/ic_expand_more_22px.xml",
+      "method": "deflate",
+      "size": 840,
+      "csize": 437,
+      "offset": 837641
+    },
+    {
+      "name": "res/drawable/ic_keyboard_black_24dp.xml",
+      "method": "deflate",
+      "size": 852,
+      "csize": 437,
+      "offset": 838147
+    },
+    {
+      "name": "res/drawable/ic_m3_chip_check.xml",
+      "method": "deflate",
+      "size": 704,
+      "csize": 362,
+      "offset": 838647
+    },
+    {
+      "name": "res/drawable/ic_m3_chip_checked_circle.xml",
+      "method": "deflate",
+      "size": 900,
+      "csize": 411,
+      "offset": 839081
+    },
+    {
+      "name": "res/drawable/ic_m3_chip_close.xml",
+      "method": "deflate",
+      "size": 648,
+      "csize": 343,
+      "offset": 839555
+    },
+    {
+      "name": "res/drawable/ic_mtrl_arrow_circle.xml",
+      "method": "deflate",
+      "size": 828,
+      "csize": 455,
+      "offset": 839965
+    },
+    {
+      "name": "res/drawable/ic_mtrl_checked_circle.xml",
+      "method": "deflate",
+      "size": 672,
+      "csize": 367,
+      "offset": 840489
+    },
+    {
+      "name": "res/drawable/ic_mtrl_chip_checked_black.xml",
+      "method": "deflate",
+      "size": 600,
+      "csize": 320,
+      "offset": 840929
+    },
+    {
+      "name": "res/drawable/ic_mtrl_chip_checked_circle.xml",
+      "method": "deflate",
+      "size": 940,
+      "csize": 448,
+      "offset": 841323
+    },
+    {
+      "name": "res/drawable/ic_mtrl_chip_close_circle.xml",
+      "method": "deflate",
+      "size": 808,
+      "csize": 405,
+      "offset": 841843
+    },
+    {
+      "name": "res/drawable/ic_search_black_24.xml",
+      "method": "deflate",
+      "size": 800,
+      "csize": 444,
+      "offset": 842313
+    },
+    {
+      "name": "res/drawable/icon_background.xml",
+      "method": "deflate",
+      "size": 372,
+      "csize": 182,
+      "offset": 842819
+    },
+    {
+      "name": "res/drawable/m3_avd_hide_password.xml",
+      "method": "deflate",
+      "size": 660,
+      "csize": 300,
+      "offset": 843068
+    },
+    {
+      "name": "res/drawable/m3_avd_show_password.xml",
+      "method": "deflate",
+      "size": 660,
+      "csize": 301,
+      "offset": 843435
+    },
+    {
+      "name": "res/drawable/m3_bottom_sheet_drag_handle.xml",
+      "method": "deflate",
+      "size": 628,
+      "csize": 285,
+      "offset": 843810
+    },
+    {
+      "name": "res/drawable/m3_password_eye.xml",
+      "method": "deflate",
+      "size": 816,
+      "csize": 345,
+      "offset": 844157
+    },
+    {
+      "name": "res/drawable/m3_popupmenu_background_overlay.xml",
+      "method": "deflate",
+      "size": 740,
+      "csize": 324,
+      "offset": 844580
+    },
+    {
+      "name": "res/drawable/m3_split_button_chevron_avd.xml",
+      "method": "deflate",
+      "size": 1136,
+      "csize": 453,
+      "offset": 844978
+    },
+    {
+      "name": "res/drawable/m3_tabs_line_indicator.xml",
+      "method": "deflate",
+      "size": 480,
+      "csize": 230,
+      "offset": 845500
+    },
+    {
+      "name": "res/drawable/m3_tabs_rounded_line_indicator.xml",
+      "method": "deflate",
+      "size": 956,
+      "csize": 402,
+      "offset": 845807
+    },
+    {
+      "name": "res/drawable/material_cursor_drawable.xml",
+      "method": "deflate",
+      "size": 588,
+      "csize": 270,
+      "offset": 846280
+    },
+    {
+      "name": "res/drawable/material_ic_calendar_black_24dp.xml",
+      "method": "deflate",
+      "size": 696,
+      "csize": 381,
+      "offset": 846628
+    },
+    {
+      "name": "res/drawable/material_ic_clear_black_24dp.xml",
+      "method": "deflate",
+      "size": 752,
+      "csize": 376,
+      "offset": 847084
+    },
+    {
+      "name": "res/drawable/material_ic_edit_black_24dp.xml",
+      "method": "deflate",
+      "size": 716,
+      "csize": 385,
+      "offset": 847534
+    },
+    {
+      "name": "res/drawable/material_ic_keyboard_arrow_left_black_24dp.xml",
+      "method": "deflate",
+      "size": 712,
+      "csize": 374,
+      "offset": 848008
+    },
+    {
+      "name": "res/drawable/material_ic_keyboard_arrow_right_black_24dp.xml",
+      "method": "deflate",
+      "size": 700,
+      "csize": 364,
+      "offset": 848472
+    },
+    {
+      "name": "res/drawable/material_ic_menu_arrow_down_black_24dp.xml",
+      "method": "deflate",
+      "size": 648,
+      "csize": 334,
+      "offset": 848921
+    },
+    {
+      "name": "res/drawable/material_ic_menu_arrow_up_black_24dp.xml",
+      "method": "deflate",
+      "size": 648,
+      "csize": 334,
+      "offset": 849338
+    },
+    {
+      "name": "res/drawable/mtrl_bottomsheet_drag_handle.xml",
+      "method": "deflate",
+      "size": 628,
+      "csize": 279,
+      "offset": 849747
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button.xml",
+      "method": "deflate",
+      "size": 1332,
+      "csize": 434,
+      "offset": 850093
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_checked_unchecked.xml",
+      "method": "deflate",
+      "size": 724,
+      "csize": 282,
+      "offset": 850612
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_icon.xml",
+      "method": "deflate",
+      "size": 1572,
+      "csize": 466,
+      "offset": 850966
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_icon_checked_indeterminate.xml",
+      "method": "deflate",
+      "size": 524,
+      "csize": 254,
+      "offset": 851526
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_icon_checked_unchecked.xml",
+      "method": "deflate",
+      "size": 724,
+      "csize": 281,
+      "offset": 851870
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_icon_indeterminate_checked.xml",
+      "method": "deflate",
+      "size": 524,
+      "csize": 254,
+      "offset": 852245
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_icon_indeterminate_unchecked.xml",
+      "method": "deflate",
+      "size": 724,
+      "csize": 281,
+      "offset": 852595
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_icon_unchecked_checked.xml",
+      "method": "deflate",
+      "size": 724,
+      "csize": 282,
+      "offset": 852966
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_icon_unchecked_indeterminate.xml",
+      "method": "deflate",
+      "size": 724,
+      "csize": 282,
+      "offset": 853344
+    },
+    {
+      "name": "res/drawable/mtrl_checkbox_button_unchecked_checked.xml",
+      "method": "deflate",
+      "size": 724,
+      "csize": 280,
+      "offset": 853711
+    },
+    {
+      "name": "res/drawable/mtrl_dialog_background.xml",
+      "method": "deflate",
+      "size": 716,
+      "csize": 327,
+      "offset": 854060
+    },
+    {
+      "name": "res/drawable/mtrl_dropdown_arrow.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 232,
+      "offset": 854453
+    },
+    {
+      "name": "res/drawable/mtrl_ic_arrow_drop_down.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 300,
+      "offset": 854755
+    },
+    {
+      "name": "res/drawable/mtrl_ic_arrow_drop_up.xml",
+      "method": "deflate",
+      "size": 564,
+      "csize": 299,
+      "offset": 855123
+    },
+    {
+      "name": "res/drawable/mtrl_ic_cancel.xml",
+      "method": "deflate",
+      "size": 724,
+      "csize": 379,
+      "offset": 855483
+    },
+    {
+      "name": "res/drawable/mtrl_ic_check_mark.xml",
+      "method": "deflate",
+      "size": 744,
+      "csize": 343,
+      "offset": 855927
+    },
+    {
+      "name": "res/drawable/mtrl_ic_checkbox_checked.xml",
+      "method": "deflate",
+      "size": 904,
+      "csize": 377,
+      "offset": 856341
+    },
+    {
+      "name": "res/drawable/mtrl_ic_checkbox_unchecked.xml",
+      "method": "deflate",
+      "size": 612,
+      "csize": 302,
+      "offset": 856791
+    },
+    {
+      "name": "res/drawable/mtrl_ic_error.xml",
+      "method": "deflate",
+      "size": 644,
+      "csize": 351,
+      "offset": 857153
+    },
+    {
+      "name": "res/drawable/mtrl_ic_indeterminate.xml",
+      "method": "deflate",
+      "size": 744,
+      "csize": 343,
+      "offset": 857572
+    },
+    {
+      "name": "res/drawable/mtrl_navigation_bar_item_background.xml",
+      "method": "deflate",
+      "size": 264,
+      "csize": 155,
+      "offset": 857997
+    },
+    {
+      "name": "res/drawable/mtrl_popupmenu_background.xml",
+      "method": "deflate",
+      "size": 740,
+      "csize": 324,
+      "offset": 858224
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb.xml",
+      "method": "deflate",
+      "size": 2004,
+      "csize": 558,
+      "offset": 858612
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_checked.xml",
+      "method": "deflate",
+      "size": 744,
+      "csize": 344,
+      "offset": 859242
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_checked_pressed.xml",
+      "method": "deflate",
+      "size": 524,
+      "csize": 254,
+      "offset": 859666
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_checked_unchecked.xml",
+      "method": "deflate",
+      "size": 784,
+      "csize": 333,
+      "offset": 860002
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_pressed.xml",
+      "method": "deflate",
+      "size": 744,
+      "csize": 344,
+      "offset": 860407
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_pressed_checked.xml",
+      "method": "deflate",
+      "size": 524,
+      "csize": 255,
+      "offset": 860831
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_pressed_unchecked.xml",
+      "method": "deflate",
+      "size": 524,
+      "csize": 255,
+      "offset": 861168
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_unchecked.xml",
+      "method": "deflate",
+      "size": 744,
+      "csize": 345,
+      "offset": 861497
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_unchecked_checked.xml",
+      "method": "deflate",
+      "size": 784,
+      "csize": 335,
+      "offset": 861924
+    },
+    {
+      "name": "res/drawable/mtrl_switch_thumb_unchecked_pressed.xml",
+      "method": "deflate",
+      "size": 524,
+      "csize": 254,
+      "offset": 862341
+    },
+    {
+      "name": "res/drawable/mtrl_switch_track.xml",
+      "method": "deflate",
+      "size": 588,
+      "csize": 309,
+      "offset": 862659
+    },
+    {
+      "name": "res/drawable/mtrl_switch_track_decoration.xml",
+      "method": "deflate",
+      "size": 636,
+      "csize": 320,
+      "offset": 863043
+    },
+    {
+      "name": "res/drawable/mtrl_tabs_default_indicator.xml",
+      "method": "deflate",
+      "size": 628,
+      "csize": 265,
+      "offset": 863437
+    },
+    {
+      "name": "res/drawable/navigation_empty_icon.xml",
+      "method": "deflate",
+      "size": 516,
+      "csize": 245,
+      "offset": 863770
+    },
+    {
+      "name": "res/drawable/notification_bg.xml",
+      "method": "deflate",
+      "size": 532,
+      "csize": 254,
+      "offset": 864077
+    },
+    {
+      "name": "res/drawable/notification_bg_low.xml",
+      "method": "deflate",
+      "size": 532,
+      "csize": 254,
+      "offset": 864397
+    },
+    {
+      "name": "res/drawable/notification_icon_background.xml",
+      "method": "deflate",
+      "size": 372,
+      "csize": 185,
+      "offset": 864726
+    },
+    {
+      "name": "res/drawable/notification_tile_bg.xml",
+      "method": "deflate",
+      "size": 304,
+      "csize": 174,
+      "offset": 864978
+    },
+    {
+      "name": "res/drawable/test_level_drawable.xml",
+      "method": "deflate",
+      "size": 448,
+      "csize": 218,
+      "offset": 865218
+    },
+    {
+      "name": "res/drawable/tooltip_frame_dark.xml",
+      "method": "deflate",
+      "size": 484,
+      "csize": 225,
+      "offset": 865501
+    },
+    {
+      "name": "res/drawable/tooltip_frame_light.xml",
+      "method": "deflate",
+      "size": 484,
+      "csize": 225,
+      "offset": 865792
+    },
+    {
+      "name": "res/interpolator/btn_checkbox_checked_mtrl_animation_interpolator_0.xml",
+      "method": "deflate",
+      "size": 316,
+      "csize": 187,
+      "offset": 866118
+    },
+    {
+      "name": "res/interpolator/btn_checkbox_checked_mtrl_animation_interpolator_1.xml",
+      "method": "deflate",
+      "size": 328,
+      "csize": 190,
+      "offset": 866406
+    },
+    {
+      "name": "res/interpolator/btn_checkbox_unchecked_mtrl_animation_interpolator_0.xml",
+      "method": "deflate",
+      "size": 316,
+      "csize": 187,
+      "offset": 866699
+    },
+    {
+      "name": "res/interpolator/btn_checkbox_unchecked_mtrl_animation_interpolator_1.xml",
+      "method": "deflate",
+      "size": 328,
+      "csize": 190,
+      "offset": 866989
+    },
+    {
+      "name": "res/interpolator/btn_radio_to_off_mtrl_animation_interpolator_0.xml",
+      "method": "deflate",
+      "size": 320,
+      "csize": 190,
+      "offset": 867276
+    },
+    {
+      "name": "res/interpolator/btn_radio_to_on_mtrl_animation_interpolator_0.xml",
+      "method": "deflate",
+      "size": 320,
+      "csize": 190,
+      "offset": 867562
+    },
+    {
+      "name": "res/interpolator/fast_out_slow_in.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 214,
+      "offset": 867819
+    },
+    {
+      "name": "res/interpolator/m3_sys_motion_easing_emphasized.xml",
+      "method": "deflate",
+      "size": 280,
+      "csize": 166,
+      "offset": 868115
+    },
+    {
+      "name": "res/interpolator/m3_sys_motion_easing_emphasized_accelerate.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 868374
+    },
+    {
+      "name": "res/interpolator/m3_sys_motion_easing_emphasized_decelerate.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 868678
+    },
+    {
+      "name": "res/interpolator/m3_sys_motion_easing_linear.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 868967
+    },
+    {
+      "name": "res/interpolator/m3_sys_motion_easing_standard.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 869258
+    },
+    {
+      "name": "res/interpolator/m3_sys_motion_easing_standard_accelerate.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 869560
+    },
+    {
+      "name": "res/interpolator/m3_sys_motion_easing_standard_decelerate.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 869862
+    },
+    {
+      "name": "res/interpolator/mtrl_fast_out_linear_in.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 870147
+    },
+    {
+      "name": "res/interpolator/mtrl_fast_out_slow_in.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 214,
+      "offset": 870430
+    },
+    {
+      "name": "res/interpolator/mtrl_linear.xml",
+      "method": "deflate",
+      "size": 132,
+      "csize": 75,
+      "offset": 870706
+    },
+    {
+      "name": "res/interpolator/mtrl_linear_out_slow_in.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 211,
+      "offset": 870855
+    },
+    {
+      "name": "res/layout-land/material_clock_period_toggle_land.xml",
+      "method": "deflate",
+      "size": 1232,
+      "csize": 521,
+      "offset": 871149
+    },
+    {
+      "name": "res/layout-land/material_timepicker.xml",
+      "method": "deflate",
+      "size": 1676,
+      "csize": 674,
+      "offset": 871739
+    },
+    {
+      "name": "res/layout-land/mtrl_picker_header_dialog.xml",
+      "method": "deflate",
+      "size": 1588,
+      "csize": 638,
+      "offset": 872488
+    },
+    {
+      "name": "res/layout-sw600dp-v13/design_layout_snackbar.xml",
+      "method": "deflate",
+      "size": 528,
+      "csize": 298,
+      "offset": 873205
+    },
+    {
+      "name": "res/layout-sw600dp-v13/mtrl_layout_snackbar.xml",
+      "method": "deflate",
+      "size": 492,
+      "csize": 280,
+      "offset": 873580
+    },
+    {
+      "name": "res/layout-v21/notification_action.xml",
+      "method": "deflate",
+      "size": 1052,
+      "csize": 487,
+      "offset": 873928
+    },
+    {
+      "name": "res/layout-v21/notification_action_tombstone.xml",
+      "method": "deflate",
+      "size": 1228,
+      "csize": 540,
+      "offset": 874493
+    },
+    {
+      "name": "res/layout-v21/notification_template_custom_big.xml",
+      "method": "deflate",
+      "size": 2456,
+      "csize": 789,
+      "offset": 875114
+    },
+    {
+      "name": "res/layout-v21/notification_template_icon_group.xml",
+      "method": "deflate",
+      "size": 988,
+      "csize": 422,
+      "offset": 875984
+    },
+    {
+      "name": "res/layout-v26/abc_screen_toolbar.xml",
+      "method": "deflate",
+      "size": 1560,
+      "csize": 652,
+      "offset": 876473
+    },
+    {
+      "name": "res/layout-v26/mtrl_calendar_month.xml",
+      "method": "deflate",
+      "size": 744,
+      "csize": 418,
+      "offset": 877193
+    },
+    {
+      "name": "res/layout-watch-v20/abc_alert_dialog_button_bar_material.xml",
+      "method": "deflate",
+      "size": 1208,
+      "csize": 471,
+      "offset": 877702
+    },
+    {
+      "name": "res/layout-watch-v20/abc_alert_dialog_title_material.xml",
+      "method": "deflate",
+      "size": 1352,
+      "csize": 550,
+      "offset": 878259
+    },
+    {
+      "name": "res/layout/abc_action_bar_title_item.xml",
+      "method": "deflate",
+      "size": 872,
+      "csize": 388,
+      "offset": 878879
+    },
+    {
+      "name": "res/layout/abc_action_bar_up_container.xml",
+      "method": "deflate",
+      "size": 440,
+      "csize": 251,
+      "offset": 879339
+    },
+    {
+      "name": "res/layout/abc_action_menu_item_layout.xml",
+      "method": "deflate",
+      "size": 768,
+      "csize": 394,
+      "offset": 879662
+    },
+    {
+      "name": "res/layout/abc_action_menu_layout.xml",
+      "method": "deflate",
+      "size": 576,
+      "csize": 298,
+      "offset": 880123
+    },
+    {
+      "name": "res/layout/abc_action_mode_bar.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 269,
+      "offset": 880485
+    },
+    {
+      "name": "res/layout/abc_action_mode_close_item_material.xml",
+      "method": "deflate",
+      "size": 840,
+      "csize": 430,
+      "offset": 880834
+    },
+    {
+      "name": "res/layout/abc_activity_chooser_view.xml",
+      "method": "deflate",
+      "size": 1684,
+      "csize": 596,
+      "offset": 881334
+    },
+    {
+      "name": "res/layout/abc_activity_chooser_view_list_item.xml",
+      "method": "deflate",
+      "size": 1304,
+      "csize": 569,
+      "offset": 882010
+    },
+    {
+      "name": "res/layout/abc_alert_dialog_button_bar_material.xml",
+      "method": "deflate",
+      "size": 1584,
+      "csize": 612,
+      "offset": 882660
+    },
+    {
+      "name": "res/layout/abc_alert_dialog_material.xml",
+      "method": "deflate",
+      "size": 2648,
+      "csize": 835,
+      "offset": 883342
+    },
+    {
+      "name": "res/layout/abc_alert_dialog_title_material.xml",
+      "method": "deflate",
+      "size": 1560,
+      "csize": 647,
+      "offset": 884253
+    },
+    {
+      "name": "res/layout/abc_cascading_menu_item_layout.xml",
+      "method": "deflate",
+      "size": 1868,
+      "csize": 714,
+      "offset": 884975
+    },
+    {
+      "name": "res/layout/abc_dialog_title_material.xml",
+      "method": "deflate",
+      "size": 1116,
+      "csize": 523,
+      "offset": 885759
+    },
+    {
+      "name": "res/layout/abc_expanded_menu_layout.xml",
+      "method": "deflate",
+      "size": 388,
+      "csize": 230,
+      "offset": 886351
+    },
+    {
+      "name": "res/layout/abc_list_menu_item_checkbox.xml",
+      "method": "deflate",
+      "size": 528,
+      "csize": 283,
+      "offset": 886653
+    },
+    {
+      "name": "res/layout/abc_list_menu_item_icon.xml",
+      "method": "deflate",
+      "size": 780,
+      "csize": 382,
+      "offset": 887004
+    },
+    {
+      "name": "res/layout/abc_list_menu_item_layout.xml",
+      "method": "deflate",
+      "size": 1396,
+      "csize": 596,
+      "offset": 887456
+    },
+    {
+      "name": "res/layout/abc_list_menu_item_radio.xml",
+      "method": "deflate",
+      "size": 532,
+      "csize": 287,
+      "offset": 888121
+    },
+    {
+      "name": "res/layout/abc_popup_menu_header_item_layout.xml",
+      "method": "deflate",
+      "size": 848,
+      "csize": 434,
+      "offset": 888486
+    },
+    {
+      "name": "res/layout/abc_popup_menu_item_layout.xml",
+      "method": "deflate",
+      "size": 2072,
+      "csize": 809,
+      "offset": 888991
+    },
+    {
+      "name": "res/layout/abc_screen_content_include.xml",
+      "method": "deflate",
+      "size": 548,
+      "csize": 297,
+      "offset": 889871
+    },
+    {
+      "name": "res/layout/abc_screen_simple.xml",
+      "method": "deflate",
+      "size": 832,
+      "csize": 394,
+      "offset": 890230
+    },
+    {
+      "name": "res/layout/abc_screen_simple_overlay_action_mode.xml",
+      "method": "deflate",
+      "size": 792,
+      "csize": 376,
+      "offset": 890706
+    },
+    {
+      "name": "res/layout/abc_screen_toolbar.xml",
+      "method": "deflate",
+      "size": 1504,
+      "csize": 626,
+      "offset": 891145
+    },
+    {
+      "name": "res/layout/abc_search_dropdown_item_icons_2line.xml",
+      "method": "deflate",
+      "size": 1916,
+      "csize": 668,
+      "offset": 891852
+    },
+    {
+      "name": "res/layout/abc_search_view.xml",
+      "method": "deflate",
+      "size": 3472,
+      "csize": 1104,
+      "offset": 892580
+    },
+    {
+      "name": "res/layout/abc_select_dialog_material.xml",
+      "method": "deflate",
+      "size": 1020,
+      "csize": 535,
+      "offset": 893755
+    },
+    {
+      "name": "res/layout/abc_tooltip.xml",
+      "method": "deflate",
+      "size": 1056,
+      "csize": 499,
+      "offset": 894346
+    },
+    {
+      "name": "res/layout/browser_actions_context_menu_page.xml",
+      "method": "deflate",
+      "size": 1660,
+      "csize": 693,
+      "offset": 894923
+    },
+    {
+      "name": "res/layout/browser_actions_context_menu_row.xml",
+      "method": "deflate",
+      "size": 1212,
+      "csize": 554,
+      "offset": 895693
+    },
+    {
+      "name": "res/layout/custom_dialog.xml",
+      "method": "deflate",
+      "size": 612,
+      "csize": 309,
+      "offset": 896305
+    },
+    {
+      "name": "res/layout/design_bottom_navigation_item.xml",
+      "method": "deflate",
+      "size": 2356,
+      "csize": 746,
+      "offset": 896688
+    },
+    {
+      "name": "res/layout/design_bottom_sheet_dialog.xml",
+      "method": "deflate",
+      "size": 1224,
+      "csize": 518,
+      "offset": 897505
+    },
+    {
+      "name": "res/layout/design_layout_snackbar.xml",
+      "method": "deflate",
+      "size": 528,
+      "csize": 299,
+      "offset": 898090
+    },
+    {
+      "name": "res/layout/design_layout_snackbar_include.xml",
+      "method": "deflate",
+      "size": 1444,
+      "csize": 666,
+      "offset": 898464
+    },
+    {
+      "name": "res/layout/design_layout_tab_icon.xml",
+      "method": "deflate",
+      "size": 408,
+      "csize": 242,
+      "offset": 899197
+    },
+    {
+      "name": "res/layout/design_layout_tab_text.xml",
+      "method": "deflate",
+      "size": 436,
+      "csize": 247,
+      "offset": 899506
+    },
+    {
+      "name": "res/layout/design_menu_item_action_area.xml",
+      "method": "deflate",
+      "size": 320,
+      "csize": 188,
+      "offset": 899826
+    },
+    {
+      "name": "res/layout/design_navigation_item.xml",
+      "method": "deflate",
+      "size": 632,
+      "csize": 351,
+      "offset": 900081
+    },
+    {
+      "name": "res/layout/design_navigation_item_header.xml",
+      "method": "deflate",
+      "size": 440,
+      "csize": 253,
+      "offset": 900506
+    },
+    {
+      "name": "res/layout/design_navigation_item_separator.xml",
+      "method": "deflate",
+      "size": 472,
+      "csize": 245,
+      "offset": 900836
+    },
+    {
+      "name": "res/layout/design_navigation_item_subheader.xml",
+      "method": "deflate",
+      "size": 608,
+      "csize": 338,
+      "offset": 901158
+    },
+    {
+      "name": "res/layout/design_navigation_menu.xml",
+      "method": "deflate",
+      "size": 528,
+      "csize": 304,
+      "offset": 901563
+    },
+    {
+      "name": "res/layout/design_navigation_menu_item.xml",
+      "method": "deflate",
+      "size": 908,
+      "csize": 461,
+      "offset": 901939
+    },
+    {
+      "name": "res/layout/design_text_input_end_icon.xml",
+      "method": "deflate",
+      "size": 656,
+      "csize": 368,
+      "offset": 902471
+    },
+    {
+      "name": "res/layout/design_text_input_start_icon.xml",
+      "method": "deflate",
+      "size": 652,
+      "csize": 363,
+      "offset": 902912
+    },
+    {
+      "name": "res/layout/ime_base_split_test_activity.xml",
+      "method": "deflate",
+      "size": 364,
+      "csize": 201,
+      "offset": 903348
+    },
+    {
+      "name": "res/layout/ime_secondary_split_test_activity.xml",
+      "method": "deflate",
+      "size": 876,
+      "csize": 418,
+      "offset": 903627
+    },
+    {
+      "name": "res/layout/m3_alert_dialog.xml",
+      "method": "deflate",
+      "size": 2760,
+      "csize": 875,
+      "offset": 904105
+    },
+    {
+      "name": "res/layout/m3_alert_dialog_actions.xml",
+      "method": "deflate",
+      "size": 1584,
+      "csize": 623,
+      "offset": 905048
+    },
+    {
+      "name": "res/layout/m3_alert_dialog_title.xml",
+      "method": "deflate",
+      "size": 956,
+      "csize": 412,
+      "offset": 905737
+    },
+    {
+      "name": "res/layout/m3_auto_complete_simple_item.xml",
+      "method": "deflate",
+      "size": 612,
+      "csize": 323,
+      "offset": 906222
+    },
+    {
+      "name": "res/layout/m3_navigation_menu_divider.xml",
+      "method": "deflate",
+      "size": 712,
+      "csize": 366,
+      "offset": 906616
+    },
+    {
+      "name": "res/layout/m3_navigation_menu_subheader.xml",
+      "method": "deflate",
+      "size": 884,
+      "csize": 458,
+      "offset": 907055
+    },
+    {
+      "name": "res/layout/m3_side_sheet_dialog.xml",
+      "method": "deflate",
+      "size": 1140,
+      "csize": 497,
+      "offset": 907578
+    },
+    {
+      "name": "res/layout/material_chip_input_combo.xml",
+      "method": "deflate",
+      "size": 372,
+      "csize": 225,
+      "offset": 908145
+    },
+    {
+      "name": "res/layout/material_clock_display.xml",
+      "method": "deflate",
+      "size": 796,
+      "csize": 353,
+      "offset": 908437
+    },
+    {
+      "name": "res/layout/material_clock_display_divider.xml",
+      "method": "deflate",
+      "size": 444,
+      "csize": 263,
+      "offset": 908865
+    },
+    {
+      "name": "res/layout/material_clock_period_toggle.xml",
+      "method": "deflate",
+      "size": 1220,
+      "csize": 540,
+      "offset": 909201
+    },
+    {
+      "name": "res/layout/material_clockface_textview.xml",
+      "method": "deflate",
+      "size": 476,
+      "csize": 273,
+      "offset": 909813
+    },
+    {
+      "name": "res/layout/material_clockface_view.xml",
+      "method": "deflate",
+      "size": 1012,
+      "csize": 471,
+      "offset": 910154
+    },
+    {
+      "name": "res/layout/material_radial_view_group.xml",
+      "method": "deflate",
+      "size": 768,
+      "csize": 353,
+      "offset": 910696
+    },
+    {
+      "name": "res/layout/material_textinput_timepicker.xml",
+      "method": "deflate",
+      "size": 720,
+      "csize": 351,
+      "offset": 911123
+    },
+    {
+      "name": "res/layout/material_time_chip.xml",
+      "method": "deflate",
+      "size": 380,
+      "csize": 230,
+      "offset": 911537
+    },
+    {
+      "name": "res/layout/material_time_input.xml",
+      "method": "deflate",
+      "size": 956,
+      "csize": 420,
+      "offset": 911831
+    },
+    {
+      "name": "res/layout/material_timepicker.xml",
+      "method": "deflate",
+      "size": 1608,
+      "csize": 664,
+      "offset": 912315
+    },
+    {
+      "name": "res/layout/material_timepicker_dialog.xml",
+      "method": "deflate",
+      "size": 2892,
+      "csize": 941,
+      "offset": 913050
+    },
+    {
+      "name": "res/layout/material_timepicker_textinput_display.xml",
+      "method": "deflate",
+      "size": 728,
+      "csize": 326,
+      "offset": 914073
+    },
+    {
+      "name": "res/layout/mtrl_alert_dialog.xml",
+      "method": "deflate",
+      "size": 2476,
+      "csize": 775,
+      "offset": 914461
+    },
+    {
+      "name": "res/layout/mtrl_alert_dialog_actions.xml",
+      "method": "deflate",
+      "size": 1764,
+      "csize": 686,
+      "offset": 915306
+    },
+    {
+      "name": "res/layout/mtrl_alert_dialog_title.xml",
+      "method": "deflate",
+      "size": 956,
+      "csize": 411,
+      "offset": 916060
+    },
+    {
+      "name": "res/layout/mtrl_alert_select_dialog_item.xml",
+      "method": "deflate",
+      "size": 588,
+      "csize": 317,
+      "offset": 916545
+    },
+    {
+      "name": "res/layout/mtrl_alert_select_dialog_multichoice.xml",
+      "method": "deflate",
+      "size": 940,
+      "csize": 469,
+      "offset": 916943
+    },
+    {
+      "name": "res/layout/mtrl_alert_select_dialog_singlechoice.xml",
+      "method": "deflate",
+      "size": 940,
+      "csize": 469,
+      "offset": 917494
+    },
+    {
+      "name": "res/layout/mtrl_auto_complete_simple_item.xml",
+      "method": "deflate",
+      "size": 612,
+      "csize": 324,
+      "offset": 918038
+    },
+    {
+      "name": "res/layout/mtrl_calendar_day.xml",
+      "method": "deflate",
+      "size": 352,
+      "csize": 206,
+      "offset": 918424
+    },
+    {
+      "name": "res/layout/mtrl_calendar_day_of_week.xml",
+      "method": "deflate",
+      "size": 352,
+      "csize": 206,
+      "offset": 918700
+    },
+    {
+      "name": "res/layout/mtrl_calendar_days_of_week.xml",
+      "method": "deflate",
+      "size": 436,
+      "csize": 256,
+      "offset": 918977
+    },
+    {
+      "name": "res/layout/mtrl_calendar_horizontal.xml",
+      "method": "deflate",
+      "size": 1176,
+      "csize": 444,
+      "offset": 919302
+    },
+    {
+      "name": "res/layout/mtrl_calendar_month.xml",
+      "method": "deflate",
+      "size": 688,
+      "csize": 392,
+      "offset": 919810
+    },
+    {
+      "name": "res/layout/mtrl_calendar_month_labeled.xml",
+      "method": "deflate",
+      "size": 728,
+      "csize": 366,
+      "offset": 920274
+    },
+    {
+      "name": "res/layout/mtrl_calendar_month_navigation.xml",
+      "method": "deflate",
+      "size": 1804,
+      "csize": 678,
+      "offset": 920715
+    },
+    {
+      "name": "res/layout/mtrl_calendar_months.xml",
+      "method": "deflate",
+      "size": 428,
+      "csize": 243,
+      "offset": 921458
+    },
+    {
+      "name": "res/layout/mtrl_calendar_vertical.xml",
+      "method": "deflate",
+      "size": 740,
+      "csize": 338,
+      "offset": 921768
+    },
+    {
+      "name": "res/layout/mtrl_calendar_year.xml",
+      "method": "deflate",
+      "size": 352,
+      "csize": 206,
+      "offset": 922169
+    },
+    {
+      "name": "res/layout/mtrl_layout_snackbar.xml",
+      "method": "deflate",
+      "size": 492,
+      "csize": 281,
+      "offset": 922440
+    },
+    {
+      "name": "res/layout/mtrl_layout_snackbar_include.xml",
+      "method": "deflate",
+      "size": 952,
+      "csize": 448,
+      "offset": 922794
+    },
+    {
+      "name": "res/layout/mtrl_navigation_rail_item.xml",
+      "method": "deflate",
+      "size": 2432,
+      "csize": 776,
+      "offset": 923312
+    },
+    {
+      "name": "res/layout/mtrl_picker_actions.xml",
+      "method": "deflate",
+      "size": 984,
+      "csize": 429,
+      "offset": 924152
+    },
+    {
+      "name": "res/layout/mtrl_picker_dialog.xml",
+      "method": "deflate",
+      "size": 1172,
+      "csize": 485,
+      "offset": 924644
+    },
+    {
+      "name": "res/layout/mtrl_picker_fullscreen.xml",
+      "method": "deflate",
+      "size": 880,
+      "csize": 418,
+      "offset": 925196
+    },
+    {
+      "name": "res/layout/mtrl_picker_header_dialog.xml",
+      "method": "deflate",
+      "size": 1548,
+      "csize": 628,
+      "offset": 925684
+    },
+    {
+      "name": "res/layout/mtrl_picker_header_fullscreen.xml",
+      "method": "deflate",
+      "size": 2812,
+      "csize": 1013,
+      "offset": 926386
+    },
+    {
+      "name": "res/layout/mtrl_picker_header_selection_text.xml",
+      "method": "deflate",
+      "size": 668,
+      "csize": 352,
+      "offset": 927477
+    },
+    {
+      "name": "res/layout/mtrl_picker_header_title_text.xml",
+      "method": "deflate",
+      "size": 624,
+      "csize": 317,
+      "offset": 927903
+    },
+    {
+      "name": "res/layout/mtrl_picker_header_toggle.xml",
+      "method": "deflate",
+      "size": 528,
+      "csize": 297,
+      "offset": 928290
+    },
+    {
+      "name": "res/layout/mtrl_picker_text_input_date.xml",
+      "method": "deflate",
+      "size": 1104,
+      "csize": 498,
+      "offset": 928659
+    },
+    {
+      "name": "res/layout/mtrl_picker_text_input_date_range.xml",
+      "method": "deflate",
+      "size": 1696,
+      "csize": 597,
+      "offset": 929235
+    },
+    {
+      "name": "res/layout/mtrl_search_bar.xml",
+      "method": "deflate",
+      "size": 844,
+      "csize": 356,
+      "offset": 929892
+    },
+    {
+      "name": "res/layout/mtrl_search_view.xml",
+      "method": "deflate",
+      "size": 3444,
+      "csize": 1132,
+      "offset": 930309
+    },
+    {
+      "name": "res/layout/notification_template_part_chronometer.xml",
+      "method": "deflate",
+      "size": 440,
+      "csize": 259,
+      "offset": 931524
+    },
+    {
+      "name": "res/layout/notification_template_part_time.xml",
+      "method": "deflate",
+      "size": 440,
+      "csize": 263,
+      "offset": 931859
+    },
+    {
+      "name": "res/layout/select_dialog_item_material.xml",
+      "method": "deflate",
+      "size": 640,
+      "csize": 351,
+      "offset": 932194
+    },
+    {
+      "name": "res/layout/select_dialog_multichoice_material.xml",
+      "method": "deflate",
+      "size": 864,
+      "csize": 445,
+      "offset": 932624
+    },
+    {
+      "name": "res/layout/select_dialog_singlechoice_material.xml",
+      "method": "deflate",
+      "size": 864,
+      "csize": 445,
+      "offset": 933149
+    },
+    {
+      "name": "res/layout/splash_screen_view.xml",
+      "method": "deflate",
+      "size": 616,
+      "csize": 312,
+      "offset": 933657
+    },
+    {
+      "name": "res/layout/support_simple_spinner_dropdown_item.xml",
+      "method": "deflate",
+      "size": 464,
+      "csize": 269,
+      "offset": 934050
+    },
+    {
+      "name": "res/mipmap-anydpi-v26/ic_launcher.xml",
+      "method": "deflate",
+      "size": 448,
+      "csize": 219,
+      "offset": 934386
+    },
+    {
+      "name": "res/mipmap-hdpi-v4/ic_launcher.png",
+      "method": "stored",
+      "size": 208,
+      "csize": 208,
+      "offset": 934672
+    },
+    {
+      "name": "res/mipmap-hdpi-v4/ic_launcher_background.png",
+      "method": "stored",
+      "size": 120,
+      "csize": 120,
+      "offset": 934956
+    },
+    {
+      "name": "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+      "method": "stored",
+      "size": 362,
+      "csize": 362,
+      "offset": 935152
+    },
+    {
+      "name": "res/mipmap-mdpi-v4/ic_launcher.png",
+      "method": "stored",
+      "size": 234,
+      "csize": 234,
+      "offset": 935580
+    },
+    {
+      "name": "res/mipmap-mdpi-v4/ic_launcher_background.png",
+      "method": "stored",
+      "size": 106,
+      "csize": 106,
+      "offset": 935892
+    },
+    {
+      "name": "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
+      "method": "stored",
+      "size": 258,
+      "csize": 258,
+      "offset": 936076
+    },
+    {
+      "name": "res/mipmap-xhdpi-v4/ic_launcher.png",
+      "method": "stored",
+      "size": 255,
+      "csize": 255,
+      "offset": 936400
+    },
+    {
+      "name": "res/mipmap-xhdpi-v4/ic_launcher_background.png",
+      "method": "stored",
+      "size": 140,
+      "csize": 140,
+      "offset": 936732
+    },
+    {
+      "name": "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
+      "method": "stored",
+      "size": 464,
+      "csize": 464,
+      "offset": 936948
+    },
+    {
+      "name": "res/mipmap-xxhdpi-v4/ic_launcher.png",
+      "method": "stored",
+      "size": 366,
+      "csize": 366,
+      "offset": 937480
+    },
+    {
+      "name": "res/mipmap-xxhdpi-v4/ic_launcher_background.png",
+      "method": "stored",
+      "size": 197,
+      "csize": 197,
+      "offset": 937924
+    },
+    {
+      "name": "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
+      "method": "stored",
+      "size": 693,
+      "csize": 693,
+      "offset": 938200
+    },
+    {
+      "name": "res/mipmap-xxxhdpi-v4/ic_launcher.png",
+      "method": "stored",
+      "size": 487,
+      "csize": 487,
+      "offset": 938960
+    },
+    {
+      "name": "res/mipmap-xxxhdpi-v4/ic_launcher_background.png",
+      "method": "stored",
+      "size": 275,
+      "csize": 275,
+      "offset": 939528
+    },
+    {
+      "name": "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png",
+      "method": "stored",
+      "size": 903,
+      "csize": 903,
+      "offset": 939884
+    },
+    {
+      "name": "res/xml/backup_rules.xml",
+      "method": "deflate",
+      "size": 1000,
+      "csize": 315,
+      "offset": 940841
+    },
+    {
+      "name": "res/xml/data_extraction_rules.xml",
+      "method": "deflate",
+      "size": 1760,
+      "csize": 406,
+      "offset": 941219
+    },
+    {
+      "name": "res/xml/file_paths.xml",
+      "method": "deflate",
+      "size": 400,
+      "csize": 204,
+      "offset": 941677
+    },
+    {
+      "name": "res/xml/image_share_filepaths.xml",
+      "method": "deflate",
+      "size": 308,
+      "csize": 163,
+      "offset": 941944
+    },
+    {
+      "name": "res/xml/m3_button_group_child_size_change.xml",
+      "method": "deflate",
+      "size": 572,
+      "csize": 268,
+      "offset": 942182
+    },
+    {
+      "name": "res/xml/m3_split_button_inner_corner_size_state_list.xml",
+      "method": "deflate",
+      "size": 740,
+      "csize": 312,
+      "offset": 942536
+    },
+    {
+      "name": "res/xml/m3expressive_button_shape_state_list.xml",
+      "method": "deflate",
+      "size": 700,
+      "csize": 293,
+      "offset": 942926
+    },
+    {
+      "name": "res/xml/m3expressive_connected_buttons_inner_corner_size_state_list.xml",
+      "method": "deflate",
+      "size": 740,
+      "csize": 315,
+      "offset": 943320
+    },
+    {
+      "name": "resources.arsc",
+      "method": "stored",
+      "size": 1191812,
+      "csize": 1191812,
+      "offset": 943680,
+      "align4": true
+    },
+    {
+      "name": "DebugProbesKt.bin",
+      "method": "deflate",
+      "size": 1738,
+      "csize": 782,
+      "offset": 2135539
+    },
+    {
+      "name": "META-INF/androidx.activity_activity-ktx.version",
+      "method": "deflate",
+      "size": 7,
+      "csize": 9,
+      "offset": 2136398
+    },
+    {
+      "name": "META-INF/androidx.activity_activity.version",
+      "method": "deflate",
+      "size": 7,
+      "csize": 9,
+      "offset": 2136480
+    },
+    {
+      "name": "META-INF/androidx.annotation_annotation-experimental.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2136579
+    },
+    {
+      "name": "META-INF/androidx.appcompat_appcompat-resources.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2136672
+    },
+    {
+      "name": "META-INF/androidx.appcompat_appcompat.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2136755
+    },
+    {
+      "name": "META-INF/androidx.arch.core_core-runtime.version",
+      "method": "deflate",
+      "size": 67,
+      "csize": 61,
+      "offset": 2136841
+    },
+    {
+      "name": "META-INF/androidx.browser_browser.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2136973
+    },
+    {
+      "name": "META-INF/androidx.cardview_cardview.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137054
+    },
+    {
+      "name": "META-INF/androidx.coordinatorlayout_coordinatorlayout.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137153
+    },
+    {
+      "name": "META-INF/androidx.core_core-ktx.version",
+      "method": "deflate",
+      "size": 7,
+      "csize": 9,
+      "offset": 2137230
+    },
+    {
+      "name": "META-INF/androidx.core_core-splashscreen.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137317
+    },
+    {
+      "name": "META-INF/androidx.core_core-viewtree.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137399
+    },
+    {
+      "name": "META-INF/androidx.core_core.version",
+      "method": "deflate",
+      "size": 7,
+      "csize": 9,
+      "offset": 2137472
+    },
+    {
+      "name": "META-INF/androidx.cursoradapter_cursoradapter.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137564
+    },
+    {
+      "name": "META-INF/androidx.customview_customview.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137649
+    },
+    {
+      "name": "META-INF/androidx.drawerlayout_drawerlayout.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137738
+    },
+    {
+      "name": "META-INF/androidx.dynamicanimation_dynamicanimation.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137835
+    },
+    {
+      "name": "META-INF/androidx.emoji2_emoji2-views-helper.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2137925
+    },
+    {
+      "name": "META-INF/androidx.emoji2_emoji2.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2138002
+    },
+    {
+      "name": "META-INF/androidx.fragment_fragment.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2138083
+    },
+    {
+      "name": "META-INF/androidx.graphics_graphics-shapes.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2138171
+    },
+    {
+      "name": "META-INF/androidx.interpolator_interpolator.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2138260
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-livedata-core.version",
+      "method": "deflate",
+      "size": 78,
+      "csize": 67,
+      "offset": 2138357
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-livedata.version",
+      "method": "deflate",
+      "size": 73,
+      "csize": 62,
+      "offset": 2138508
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-process.version",
+      "method": "deflate",
+      "size": 72,
+      "csize": 60,
+      "offset": 2138653
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-runtime-ktx.version",
+      "method": "deflate",
+      "size": 76,
+      "csize": 65,
+      "offset": 2138800
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-runtime.version",
+      "method": "deflate",
+      "size": 72,
+      "csize": 61,
+      "offset": 2138948
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-viewmodel-ktx.version",
+      "method": "deflate",
+      "size": 78,
+      "csize": 67,
+      "offset": 2139098
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version",
+      "method": "deflate",
+      "size": 85,
+      "csize": 74,
+      "offset": 2139261
+    },
+    {
+      "name": "META-INF/androidx.lifecycle_lifecycle-viewmodel.version",
+      "method": "deflate",
+      "size": 74,
+      "csize": 63,
+      "offset": 2139420
+    },
+    {
+      "name": "META-INF/androidx.loader_loader.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2139552
+    },
+    {
+      "name": "META-INF/androidx.profileinstaller_profileinstaller.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2139649
+    },
+    {
+      "name": "META-INF/androidx.recyclerview_recyclerview.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2139738
+    },
+    {
+      "name": "META-INF/androidx.savedstate_savedstate-ktx.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2139827
+    },
+    {
+      "name": "META-INF/androidx.savedstate_savedstate.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2139912
+    },
+    {
+      "name": "META-INF/androidx.startup_startup-runtime.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2139999
+    },
+    {
+      "name": "META-INF/androidx.tracing_tracing.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2140078
+    },
+    {
+      "name": "META-INF/androidx.transition_transition.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2140163
+    },
+    {
+      "name": "META-INF/androidx.vectordrawable_vectordrawable-animated.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2140265
+    },
+    {
+      "name": "META-INF/androidx.vectordrawable_vectordrawable.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2140358
+    },
+    {
+      "name": "META-INF/androidx.versionedparcelable_versionedparcelable.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2140461
+    },
+    {
+      "name": "META-INF/androidx.viewpager2_viewpager2.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2140546
+    },
+    {
+      "name": "META-INF/androidx.viewpager_viewpager.version",
+      "method": "deflate",
+      "size": 6,
+      "csize": 8,
+      "offset": 2140629
+    },
+    {
+      "name": "META-INF/androidx.webkit_webkit.version",
+      "method": "deflate",
+      "size": 7,
+      "csize": 9,
+      "offset": 2140706
+    },
+    {
+      "name": "META-INF/com.google.android.material_material.version",
+      "method": "deflate",
+      "size": 7,
+      "csize": 9,
+      "offset": 2140798
+    },
+    {
+      "name": "META-INF/kotlinx_coroutines_android.version",
+      "method": "deflate",
+      "size": 5,
+      "csize": 7,
+      "offset": 2140880
+    },
+    {
+      "name": "META-INF/kotlinx_coroutines_core.version",
+      "method": "deflate",
+      "size": 5,
+      "csize": 7,
+      "offset": 2140957
+    },
+    {
+      "name": "kotlin/annotation/annotation.kotlin_builtins",
+      "method": "deflate",
+      "size": 1006,
+      "csize": 533,
+      "offset": 2141038
+    },
+    {
+      "name": "kotlin/collections/collections.kotlin_builtins",
+      "method": "deflate",
+      "size": 8308,
+      "csize": 1834,
+      "offset": 2141647
+    },
+    {
+      "name": "kotlin/concurrent/atomics/atomics.kotlin_builtins",
+      "method": "deflate",
+      "size": 2674,
+      "csize": 1082,
+      "offset": 2143560
+    },
+    {
+      "name": "kotlin/coroutines/coroutines.kotlin_builtins",
+      "method": "deflate",
+      "size": 137,
+      "csize": 116,
+      "offset": 2144716
+    },
+    {
+      "name": "kotlin/internal/internal.kotlin_builtins",
+      "method": "deflate",
+      "size": 590,
+      "csize": 357,
+      "offset": 2144902
+    },
+    {
+      "name": "kotlin/kotlin.kotlin_builtins",
+      "method": "deflate",
+      "size": 29399,
+      "csize": 5342,
+      "offset": 2145318
+    },
+    {
+      "name": "kotlin/ranges/ranges.kotlin_builtins",
+      "method": "deflate",
+      "size": 4184,
+      "csize": 1354,
+      "offset": 2150726
+    },
+    {
+      "name": "kotlin/reflect/reflect.kotlin_builtins",
+      "method": "deflate",
+      "size": 4827,
+      "csize": 1435,
+      "offset": 2152148
+    }
+  ],
+  "contract": {
+    "manifest": "AndroidManifest.xml",
+    "assetsEntry": "assets/index.html",
+    "configEntry": "assets/c2a_config.json",
+    "adaptiveXml": "res/mipmap-anydpi-v26/ic_launcher.xml",
+    "iconForeground": [
+      "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
+      "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+      "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
+      "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
+      "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png"
+    ],
+    "iconBackground": [
+      "res/mipmap-mdpi-v4/ic_launcher_background.png",
+      "res/mipmap-hdpi-v4/ic_launcher_background.png",
+      "res/mipmap-xhdpi-v4/ic_launcher_background.png",
+      "res/mipmap-xxhdpi-v4/ic_launcher_background.png",
+      "res/mipmap-xxxhdpi-v4/ic_launcher_background.png"
+    ],
+    "iconLegacy": [
+      "res/mipmap-mdpi-v4/ic_launcher.png",
+      "res/mipmap-hdpi-v4/ic_launcher.png",
+      "res/mipmap-xhdpi-v4/ic_launcher.png",
+      "res/mipmap-xxhdpi-v4/ic_launcher.png",
+      "res/mipmap-xxxhdpi-v4/ic_launcher.png"
+    ],
+    "dexContains": [
+      "app/c2a/k3f9x2m8q1/MainActivity"
+    ]
+  }
+}

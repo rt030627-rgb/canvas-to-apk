@@ -1,0 +1,77 @@
+# Python caches, environments, and package build outputs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.venv/
+.venv*/
+venv/
+*.egg-info/
+
+# Generated build and release output
+/build/
+/dist/
+out/
+**/build/
+**/dist/
+**/target/
+node_modules/
+tmp/
+temp/
+
+# Tauri build products and sidecars
+/desktop/src-tauri/target/
+/desktop/node_modules/
+/desktop/src-tauri/binaries/
+/desktop/build/
+/desktop/evidence/
+
+# Android/Gradle local outputs and machine-specific configuration
+shell/.gradle/
+shell/build/
+shell/app/build/
+shell/local.properties
+*.iml
+.idea/
+
+# Local application state and logs/evidence
+.c2a/
+evidence/
+*.log
+*.tmp
+*.temp
+
+# Local environment, token, and credential files (keep only non-secret examples)
+.env
+.env.*
+!.env.example
+*.token
+*.credentials
+credentials.json
+secrets/
+
+# Signing material and private credentials
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
+master.key
+id_rsa
+id_ed25519
+
+# APKs are generated artifacts; only the unsigned canonical templates are source assets
+*.apk
+!/template/template.apk
+!/cli/c2a/templates/template.apk
+*.aab
+*.ipa
+
+# Generated oversized malformed fixture (recreated by tools/make_bad_fixtures.py)
+fixtures/bad/03-huge.html

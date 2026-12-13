@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가계부</title>
+<meta name="claude:search" content="한 달 지출을 적고 분류별로 얼마 썼는지 보는 간단한 가계부. 날짜·분류·금액·메모를 입력하면 목록과 분류별 막대, 이번 달 합계가 바로 바뀐다. 기록은 이 브라우저에 저장되고 CSV로 복사할 수 있다. 지출 기록장, 용돈 기입장과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;600&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--soft:light-dark(#c4e3ee,#0d3344);--card:light-dark(#ffffff,#0a2c3b);--mute:light-dark(#3d5c69,#9cc3d1);--hot:#ff2e7e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,.num{font-family:"Space Grotesk","Noto Sans KR",system-ui,sans-serif;font-weight:500}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:transparent;cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg)}
+.top{max-width:1240px;margin:0 auto;padding:20px 16px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05}
+.month{display:flex;align-items:center;gap:8px}
+.month button{border-color:var(--bg);color:var(--bg);min-width:44px;padding:0}
+.month b{font-size:18px;min-width:7em;text-align:center}
+.sum{font-size:clamp(32px,7vw,52px);line-height:1.05}
+.sum small{display:block;font:14px/1.4 Inter,"Noto Sans KR",sans-serif;opacity:.8}
+</style>
+<header>
+  <div class="top">
+    <h1>가계부</h1>
+    <div class="month">
+      <button id="prev" aria-label="이전 달">‹</button>
+      <b id="ym"></b>
+      <button id="next" aria-label="다음 달">›</button>
+    </div>
+    <div class="sum num"><small>이번 달 쓴 돈</small><span id="total">0원</span></div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:20px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--card);border-radius:16px;padding:16px}
+h2{margin:0 0 12px;font-size:22px}
+form{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+form label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+form input,form select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--soft);background:var(--bg)}
+form .wide{grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<main>
+  <section>
+    <div class="card">
+      <h2 id="formTitle">지출 적기</h2>
+      <form id="f" autocomplete="off">
+        <label>날짜<input type="date" id="d" required></label>
+        <label>분류<select id="c"></select></label>
+        <label class="wide">금액(원)<input id="a" inputmode="numeric" placeholder="예: 12000" required></label>
+        <label class="wide">메모<input id="m" maxlength="60" placeholder="어디서, 무엇을"></label>
+        <div class="row wide">
+          <button class="go" type="submit" id="save">추가</button>
+          <button type="button" id="cancel" hidden>수정 취소</button>
+        </div>
+      </form>
+      <p class="note" id="store"></p>
+    </div>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+.tools input{flex:1 1 12em;min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--soft);background:var(--card)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--soft)}
+li .day{font-size:13px;color:var(--mute);width:3.2em}
+li .what b{font-weight:600}
+li .what span{display:block;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+li .amt{text-align:end;white-space:nowrap}
+li .acts{grid-column:2/-1;display:flex;gap:8px;justify-content:end}
+li .acts button{min-height:36px;font-size:14px;padding:0 12px;border-color:var(--soft)}
+.empty{padding:24px 0;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute);margin:0 0 4px}
+</style>
+    <div class="tools">
+      <input id="q" type="search" placeholder="메모·분류 검색" aria-label="검색">
+      <button type="button" id="copy">CSV 복사</button>
+      <button type="button" id="clear">이번 달 지우기</button>
+    </div>
+    <p class="sample" id="sample" hidden>처음 보이는 기록은 예시 데이터예요. 지우고 직접 적어 보세요.</p>
+    <textarea id="csvBox" hidden readonly rows="6" style="width:100%;font-size:13px;border-radius:10px;padding:8px"></textarea>
+    <ul id="list"></ul>
+  </section>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.figs div{background:var(--soft);border-radius:12px;padding:10px}
+.figs small{display:block;font-size:13px;color:var(--mute)}
+.figs .num{font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--ink);transition:width .3s}
+.bar.top i{background:var(--hot)}
+.bar em{font-style:normal;white-space:nowrap}
+</style>
+  <section class="card" aria-labelledby="catTitle">
+    <h2 id="catTitle">어디에 썼나</h2>
+    <div class="figs">
+      <div><small>하루 평균</small><span class="num" id="avg">0원</span></div>
+      <div><small>건수</small><span class="num" id="cnt">0</span></div>
+      <div><small>제일 많이</small><span class="num" id="topc">-</span></div>
+    </div>
+    <div id="bars"></div>
+  </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:20px;background:var(--card);color:var(--ink);max-width:min(92vw,26em)}
+dialog::backdrop{background:#06222e99}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
+#toast button{border-color:var(--bg);color:var(--bg);min-height:36px;white-space:nowrap;flex:none}
+</style>
+<dialog id="dlg">
+  <p id="dlgMsg" style="margin:0 0 16px"></p>
+  <div class="row" style="justify-content:end">
+    <button type="button" id="no">취소</button>
+    <button type="button" class="go" id="yes">지우기</button>
+  </div>
+</dialog>
+<div id="toast" hidden><span id="toastMsg"></span><button type="button" id="undo">되돌리기</button></div>
+
+<script>
+{
+const KEY = 'gagyebu.v1';
+const CATS = ['식비','카페','교통','생활','쇼핑','기타'];
+const $ = id => document.getElementById(id);
+const won = n => n.toLocaleString('ko-KR') + '원';
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = t => t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+const today = () => ymd(new Date());
+
+let store = null;
+try { store = window.localStorage; store.getItem(KEY); } catch (e) { store = null; }
+
+function sample() {
+  const t = new Date(), y = t.getFullYear(), mo = t.getMonth(), last = t.getDate();
+  const rows = [[1,'식비',8500,'김밥 한 줄이랑 라면'],[2,'교통',1500,'버스'],[3,'카페',4800,'아이스 아메리카노'],
+    [5,'생활',12900,'세제, 휴지'],[7,'식비',23000,'친구랑 저녁'],[9,'쇼핑',39000,'운동화 끈, 양말'],
+    [11,'카페',5500,'라떼'],[12,'교통',13800,'택시'],[14,'식비',9000,'점심 백반']];
+  return rows.filter(r => r[0] <= last).map((r, i) => ({ id: 's' + i, d: ymd(new Date(y, mo, r[0])), c: r[1], a: r[2], m: r[3] }));
+}
+
+let items = null, isSample = false;
+if (store) { try { items = JSON.parse(store.getItem(KEY) || 'null'); } catch (e) { items = null; } }
+if (!Array.isArray(items)) { items = sample(); isSample = true; }
+
+let ym = today().slice(0, 7), editing = null, removed = null, toastTimer = 0;
+
+function save() {
+  isSample = false;
+  if (!store) return;
+  try { store.setItem(KEY, JSON.stringify(items)); } catch (e) { store = null; }
+}
+
+function monthItems() { return items.filter(x => x.d.slice(0, 7) === ym); }
+
+function render() {
+  const [y, m] = ym.split('-').map(Number);
+  $('ym').textContent = y + '년 ' + m + '월';
+  const mine = monthItems().sort((a, b) => b.d.localeCompare(a.d) || String(b.id).localeCompare(String(a.id)));
+  const total = mine.reduce((s, x) => s + x.a, 0);
+  $('total').textContent = won(total);
+
+  const isNow = ym === today().slice(0, 7);
+  const days = isNow ? new Date().getDate() : new Date(y, m, 0).getDate();
+  $('avg').textContent = won(Math.round(total / days));
+  $('cnt').textContent = mine.length;
+
+  const by = CATS.map(c => ({ c, s: mine.filter(x => x.c === c).reduce((s, x) => s + x.a, 0) }))
+    .filter(r => r.s > 0).sort((a, b) => b.s - a.s);
+  $('topc').textContent = by.length ? by[0].c : '-';
+  const max = by.length ? by[0].s : 1;
+  $('bars').innerHTML = by.length
+    ? by.map((r, i) => `<div class="bar${i ? '' : ' top'}"><span>${esc(r.c)}</span><i style="width:${Math.max(4, r.s / max * 100)}%"></i><em class="num">${won(r.s)}</em></div>`).join('')
+    : '<p class="empty">이 달엔 아직 기록이 없어요.</p>';
+
+  const q = $('q').value.trim();
+  const shown = q ? mine.filter(x => (x.m + ' ' + x.c).includes(q)) : mine;
+  $('list').innerHTML = shown.length
+    ? shown.map(x => `<li><span class="day num">${Number(x.d.slice(8))}일</span><span class="what"><b>${esc(x.c)}</b><span>${esc(x.m || '')}</span></span><span class="amt num">${won(x.a)}</span><span class="acts"><button type="button" data-edit="${esc(x.id)}">수정</button><button type="button" data-del="${esc(x.id)}">삭제</button></span></li>`).join('')
+    : `<li class="empty">${q ? '검색 결과가 없어요.' : '위에서 첫 지출을 적어 보세요.'}</li>`;
+
+  $('sample').hidden = !isSample;
+  $('store').textContent = store ? '기록은 이 브라우저에 저장돼요.' : '이 브라우저에서는 저장이 막혀 있어요. 창을 닫으면 사라지니 CSV 복사로 옮겨 두세요.';
+}
+
+function resetForm() {
+  editing = null;
+  $('formTitle').textContent = '지출 적기';
+  $('save').textContent = '추가';
+  $('cancel').hidden = true;
+  $('a').value = ''; $('m').value = '';
+}
+
+$('c').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+$('d').value = today();
+
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const a = parseInt($('a').value.replace(/[^\d]/g, ''), 10);
+  if (!a) { $('a').focus(); return; }
+  const rec = { d: $('d').value || today(), c: $('c').value, a, m: $('m').value.trim() };
+  if (isSample && !editing) items = [];
+  if (editing) { Object.assign(items.find(x => x.id === editing) || {}, rec); }
+  else items.push(Object.assign({ id: Date.now().toString(36) }, rec));
+  ym = rec.d.slice(0, 7);
+  save(); resetForm(); render(); $('a').focus();
+});
+
+$('cancel').addEventListener('click', () => { resetForm(); });
+
+$('list').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if (ed) {
+    const x = items.find(i => i.id === ed.dataset.edit); if (!x) return;
+    editing = x.id;
+    $('d').value = x.d; $('c').value = x.c; $('a').value = x.a; $('m').value = x.m;
+    $('formTitle').textContent = '지출 고치기'; $('save').textContent = '저장'; $('cancel').hidden = false;
+    $('f').scrollIntoView({ block: 'center' }); $('a').focus();
+  }
+  if (del) {
+    const i = items.findIndex(x => x.id === del.dataset.del); if (i < 0) return;
+    removed = [items.splice(i, 1)[0]];
+    save(); render(); showToast('1건 지웠어요');
+  }
+});
+
+function showToast(msg) {
+  $('toastMsg').textContent = msg; $('toast').hidden = false; $('undo').hidden = !removed;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; removed = null; }, 6000);
+}
+$('undo').addEventListener('click', () => {
+  if (removed) { items.push(...removed); removed = null; save(); render(); }
+  $('toast').hidden = true;
+});
+
+$('clear').addEventListener('click', () => {
+  const n = monthItems().length; if (!n) return;
+  $('dlgMsg').textContent = $('ym').textContent + ' 기록 ' + n + '건을 지울까요? 바로 아래에서 되돌릴 수 있어요.';
+  $('dlg').showModal();
+});
+$('no').addEventListener('click', () => $('dlg').close());
+$('yes').addEventListener('click', () => {
+  removed = monthItems();
+  items = items.filter(x => x.d.slice(0, 7) !== ym);
+  $('dlg').close(); save(); render(); showToast(removed.length + '건 지웠어요');
+});
+
+$('copy').addEventListener('click', async () => {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = ['날짜,분류,금액,메모'].concat(monthItems().sort((a, b) => a.d.localeCompare(b.d)).map(x => [x.d, x.c, x.a, q(x.m || '')].join(','))).join('\n');
+  try {
+    await navigator.clipboard.writeText(csv);
+    $('csvBox').hidden = true; showToastPlain('CSV를 복사했어요');
+  } catch (e) {
+    const box = $('csvBox'); box.value = csv; box.hidden = false; box.focus(); box.select();
+    showToastPlain('복사가 막혀 있어요. 아래 내용을 직접 복사하세요');
+  }
+});
+function showToastPlain(msg) { removed = null; showToast(msg); }
+
+$('q').addEventListener('input', render);
+$('prev').addEventListener('click', () => { const [y, m] = ym.split('-').map(Number); ym = ymd(new Date(y, m - 2, 1)).slice(0, 7); render(); });
+$('next').addEventListener('click', () => { const [y, m] = ym.split('-').map(Number); ym = ymd(new Date(y, m, 1)).slice(0, 7); render(); });
+
+render();
+}
+</script>
+</body>
+</html>

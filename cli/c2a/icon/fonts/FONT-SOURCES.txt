@@ -1,0 +1,3 @@
+NotoColorEmoji.ttf: Ubuntu fonts-noto-color-emoji 2.047-0ubuntu0.24.04.1; upstream https://github.com/googlefonts/noto-emoji/blob/main/README.md
+NotoSansKR-Bold.ttf: static wght=700 instance of Google Fonts Noto Sans KR variable TTF; https://github.com/google/fonts/tree/main/ofl/notosanskr
+DejaVuSans-Bold.ttf: DejaVu fonts-dejavu-core; /usr/share/doc/fonts-dejavu-core/copyright

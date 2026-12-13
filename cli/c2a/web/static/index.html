@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>c2a — HTML to APK</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172033;background:#f3f5f9;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}
+header{height:66px;background:#fff;border-bottom:1px solid #e2e7ef;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:3}
+.brand{font-weight:800;letter-spacing:-.04em;font-size:20px}.brand span{color:#5b63e6}.subtle{font-size:12px;color:#738096}
+main{max-width:1360px;margin:24px auto;padding:0 20px}.layout{display:grid;grid-template-columns:minmax(340px,1.05fr) minmax(300px,.8fr);gap:20px;align-items:start}
+.card{background:#fff;border:1px solid #e1e6ef;border-radius:16px;box-shadow:0 8px 24px #15203b0a;padding:20px;margin-bottom:18px}.card h2{font-size:16px;margin:0 0 14px}.tabs{display:flex;gap:8px;margin-bottom:14px}.tab{border:1px solid #dbe1eb;background:#fff;color:#66728a;border-radius:9px;padding:9px 14px}.tab[aria-selected=true]{background:#eceeff;border-color:#c8cbff;color:#454cc9;font-weight:700}.panel[hidden]{display:none}
+.drop{border:1.5px dashed #b9c2d2;border-radius:13px;min-height:180px;padding:22px;display:grid;place-items:center;text-align:center;color:#68758c;background:#fafbfe;transition:.15s;cursor:pointer}.drop.over{border-color:#5b63e6;background:#f3f3ff}.drop strong{display:block;color:#26334b;margin-bottom:7px}.file-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #cbd2e0;border-radius:9px;background:#fff;color:#44516a;padding:9px 13px;font-size:12px;font-weight:700;cursor:pointer}.file-button:hover{border-color:#777ee8;background:#f7f7ff}.drop .file-button{margin-top:12px}.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.file-chip{display:inline-block;max-width:100%;margin-top:9px;border-radius:99px;background:#f0f1ff;color:#4d58c8;padding:5px 9px;font-size:11px;line-height:1.4;overflow-wrap:anywhere}.file-chip[hidden]{display:none}.icon-picker{display:flex;align-items:center;gap:8px;min-width:0}.icon-picker .file-chip{margin-top:0}
+textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;border-radius:11px;padding:13px;line-height:1.5;color:#26334b;background:#fbfcfe}label{display:block;font-size:12px;font-weight:700;color:#57647a;margin:0 0 6px}.field{margin:0 0 13px}input[type=text],input[type=color],select{width:100%;min-height:40px;border:1px solid #dce2ec;border-radius:9px;padding:8px 10px;background:#fff;color:#26334b}input[type=color]{padding:4px;height:40px}.options{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.options .wide{grid-column:1/-1}.hint{font-size:11px;color:#8791a4;margin-top:5px}.primary{border:0;border-radius:10px;background:#535be0;color:#fff;padding:12px 17px;font-weight:750;box-shadow:0 5px 12px #535be033}.primary:disabled{opacity:.55;cursor:wait}.row{display:flex;align-items:center;gap:10px}.row .primary{margin-left:auto}.status{font-size:12px;color:#64718a;min-height:18px}
+.preview-card{position:sticky;top:84px}.preview-controls{display:flex;align-items:flex-end;gap:8px;margin:-4px 0 12px}.preview-preset-field{flex:1;min-width:0}.preview-preset-field label{margin-bottom:5px}.preview-preset-field select{min-height:38px;padding:7px 9px;font-size:12px}.preview-rotate{flex:0 0 auto;min-height:38px;white-space:nowrap;font-size:11px}.badge{display:inline-block;border-radius:99px;background:#fff4d9;color:#8b5a00;padding:5px 9px;font-size:11px;font-weight:700;margin-bottom:12px}.phone-wrap{width:100%;display:flex;justify-content:center;overflow:hidden;padding:0}.phone{width:calc(var(--preview-width,390px) + 18px);height:calc(var(--preview-height,844px) + 45px);flex:0 0 auto;border:9px solid #1f2633;border-radius:35px;background:#fff;overflow:hidden;box-shadow:0 18px 38px #14203922;transform:scale(var(--phone-scale,1));transform-origin:top center}.phone-top{height:27px;flex:0 0 27px;background:#fff;display:flex;justify-content:center;align-items:center}.notch{width:86px;height:16px;background:#1f2633;border-radius:0 0 10px 10px}.phone-screen{position:relative;width:var(--preview-width,390px);height:var(--preview-height,844px);background:#fff;overflow:hidden}.phone iframe{display:block;border:0;width:var(--preview-width,390px);height:var(--preview-height,844px);background:#fff}.preview-empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#818ba0;font-size:12px;line-height:1.6;white-space:pre-line;background:#fff}.preview-empty[hidden]{display:none}.preview-note{font-size:11px;line-height:1.45;color:#818ba0;text-align:center;margin:10px 5px 0}
+.progress{height:7px;background:#edf0f6;border-radius:8px;overflow:hidden;margin:8px 0 13px}.progress span{display:block;height:100%;width:0;background:#6069e6;transition:width .2s}.log{background:#111827;color:#d1d9e7;border-radius:10px;padding:11px;max-height:190px;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,monospace;white-space:pre-wrap}.log .warn{color:#ffcf73}.log .error{color:#ff8585}.report{display:grid;grid-template-columns:1fr 1fr;gap:8px}.report-item{background:#f6f7fb;border-radius:9px;padding:10px;font-size:12px;overflow-wrap:anywhere}.report-item strong{display:block;color:#657188;font-size:10px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}.warnings{margin:10px 0 0;padding:0;list-style:none}.warnings li{padding:8px 10px;margin-top:6px;border-radius:8px;background:#fff5df;color:#795500;font-size:12px}.download{display:none;margin-top:13px;width:100%;text-align:center;text-decoration:none}.download.show{display:block}.secondary{border:1px solid #dbe1eb;background:#fff;border-radius:9px;padding:9px 12px;color:#4b5870}
+.guide-block{border-top:1px solid #e8ebf2;padding-top:15px;margin-top:15px}.guide-block:first-of-type{border-top:0;padding-top:0;margin-top:0}.guide-block h3{font-size:14px;margin:0 0 8px;color:#25334b}.guide-block p,.guide-block li,.guide-note{font-size:12px;line-height:1.6;color:#56637a}.guide-block ul,.guide-block ol{padding-left:20px;margin:7px 0}.guide-image{display:block;width:min(100%,360px);max-height:430px;object-fit:contain;object-position:left center;border:1px solid #e1e6ef;border-radius:10px;background:#f7f8fb;margin:10px 0 5px}.guide-caption{font-size:10px!important;color:#7f899c!important}.permission-list{display:grid;gap:6px;margin:10px 0}.permission-row{padding:9px 10px;border-radius:8px;background:#f6f7fb;font:11px/1.5 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}.permission-row span{display:block;color:#66738a;font:11px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin-top:2px}.connection-grid{display:grid;gap:8px}.connection-row{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;background:#f6f7fb;border-radius:9px;font-size:12px}.connection-row code{overflow-wrap:anywhere;color:#27334a}.connection-row button,.copy-command{border:1px solid #dbe1eb;background:white;border-radius:8px;padding:7px 9px;color:#4b5870;font-size:11px}.adb-command{padding:10px;background:#111827;color:#e5eaf3;border-radius:9px;font:12px/1.5 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}.guide-warning{padding:10px 12px;background:#fff4d9;color:#765100;border-radius:9px;font-size:12px;line-height:1.55}.small-muted{font-size:11px;color:#7f899c;line-height:1.55}
+.setup-card{border-color:#e9c66c;background:#fffaf0}.setup-card h2{color:#6b4a00}.setup-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.setup-row .primary{margin-left:auto}.setup-message{font-size:13px;line-height:1.55;color:#66552e;margin:0 0 12px}.setup-progress{margin:10px 0 5px}.setup-progress[hidden]{display:none}.setup-progress-label{font-size:12px;color:#68748a}.setup-card[hidden]{display:none}
+@media(max-width:850px){header{padding:0 16px}.subtle{display:none}main{margin:14px auto;padding:0 12px}.layout{grid-template-columns:minmax(0,1fr)}.layout>*{min-width:0}.preview-card{position:static}.options{grid-template-columns:1fr 1fr}.card{padding:16px}}
+@media(max-width:420px){.phone-wrap{justify-content:center}.preview-controls{gap:6px}.preview-rotate{padding:8px 9px}}
+</style>
+</head>
+<body>
+<header><div class="brand">c<span>2</span>a <span class="subtle">Canvas HTML → Android APK</span></div><div class="subtle">로컬에서 처리 · 인증은 HttpOnly 세션 쿠키</div></header>
+<main>
+<section class="card setup-card" id="toolchainSetupCard" hidden aria-live="polite">
+<h2>APK 만들기 도구 준비</h2>
+<p class="setup-message" id="toolchainSetupMessage">이 컴퓨터에 APK 제작에 필요한 도구가 없습니다. 버튼을 누르면 공식 배포처에서 자동으로 설치합니다.</p>
+<div class="setup-row"><button class="primary" id="toolchainSetupButton" type="button">빌드 도구 자동 설치</button><span class="setup-progress-label" id="toolchainSetupLabel"></span></div>
+<div class="setup-progress" id="toolchainSetupProgress" hidden><div class="progress"><span id="toolchainSetupBar"></span></div></div>
+</section>
+<div class="layout">
+<section>
+<div class="card">
+<h2>1. HTML 입력</h2>
+<div class="tabs" role="tablist" aria-label="입력 방식">
+<button class="tab" id="fileTab" role="tab" aria-selected="true" aria-controls="filePanel">파일 드롭</button>
+<button class="tab" id="pasteTab" role="tab" aria-selected="false" aria-controls="pastePanel">붙여넣기</button>
+</div>
+<div class="panel" id="filePanel" role="tabpanel">
+<div class="drop" id="dropZone" role="group" aria-label="HTML 파일 선택 또는 드롭"><div><strong>HTML 파일을 여기에 놓으세요</strong><span>.html 또는 .htm 단일 파일 · 최대 30MB</span><div><button class="file-button" id="htmlBrowseButton" type="button">HTML 파일 선택</button><input id="htmlFile" class="file-input visually-hidden" type="file" accept=".html,.htm,text/html" aria-hidden="true" tabindex="-1"></div><div class="file-chip" id="fileName" hidden></div></div></div>
+</div>
+<div class="panel" id="pastePanel" role="tabpanel" hidden>
+<textarea id="htmlText" spellcheck="false" placeholder="Canvas Code 뷰에서 복사한 HTML을 붙여넣으세요"></textarea>
+<div class="hint">파일 경로 대신 HTML 소스 전체를 붙여넣으세요. 최대 30MB까지 입력할 수 있습니다.</div>
+</div>
+</div>
+<div class="card">
+<h2>2. 앱 옵션</h2>
+<div class="options">
+<div class="field wide"><label for="appName">앱 이름</label><input id="appName" type="text" maxlength="40" value="Canvas App"></div>
+<div class="field"><label for="emoji">아이콘 이모지</label><input id="emoji" type="text" maxlength="8" value="🎨"></div>
+<div class="field"><label for="glyph">또는 글자</label><input id="glyph" type="text" maxlength="2" value="" placeholder="예: A"></div>
+<div class="field"><label>또는 PNG/JPEG</label><div class="icon-picker"><button class="file-button" id="iconBrowseButton" type="button">아이콘 파일 선택</button><input id="iconFile" class="file-input visually-hidden" type="file" accept="image/png,image/jpeg" aria-hidden="true" tabindex="-1"><span class="file-chip" id="iconName" hidden></span></div></div>
+<div class="field"><label for="orientation">방향</label><select id="orientation"><option value="auto">자동</option><option value="portrait">세로</option><option value="landscape">가로</option></select></div>
+<div class="field"><label for="safe">안전 영역</label><select id="safe"><option value="pad">패딩 근사</option><option value="immersive">몰입형</option></select></div>
+<div class="field"><label for="zoom">확대/축소</label><select id="zoom"><option value="free">허용</option><option value="lock">고정</option></select></div>
+<div class="field"><label for="selectable">텍스트 선택</label><select id="selectable"><option value="auto">자동</option><option value="all">전체</option><option value="none">없음</option></select></div>
+<div class="field"><label for="jsx">JSX 처리</label><select id="jsx"><option value="auto">자동</option><option value="off">끔</option><option value="runtime">런타임</option></select></div>
+<div class="field"><label for="bg">배경색(선택)</label><input id="bg" type="color" value="#5b63e6"></div>
+<div class="field"><label for="iconFit">아이콘 맞춤</label><select id="iconFit"><option value="safe">안전 영역</option><option value="fullbleed">전체 채움</option><option value="contain">맞춤</option></select></div>
+</div>
+<div class="row"><span class="status" id="statusText">준비됨</span><button class="primary" id="buildButton">APK 만들기</button></div>
+</div>
+<div class="card">
+<h2>3. 진행 로그</h2><div class="progress" aria-label="진행률"><span id="progressBar"></span></div><div class="log" id="log" aria-live="polite">c2a serve에 연결되었습니다.</div>
+</div>
+<div class="card" id="reportCard" hidden>
+<h2>빌드 리포트</h2><div class="report" id="reportGrid"></div><ul class="warnings" id="warnings"></ul>
+<a class="primary download" id="downloadLink" href="#" download>APK 다운로드 · 중단되면 새 다운로드로 재시도</a>
+</div>
+<div class="card" id="lanCard">
+<h2>휴대폰에서 APK 받기</h2>
+<p class="small-muted" id="lanStatus">컴퓨터와 휴대폰을 같은 Wi‑Fi에 연결하세요. 아래 주소를 휴대폰 Chrome 주소창에 입력하면 APK를 받을 수 있습니다.</p>
+<div class="connection-grid" id="lanValues"></div>
+<details class="technical-details"><summary>기술 상세 보기</summary><p class="small-muted" id="lanAdvanced">네트워크 설정을 확인하는 중…</p></details>
+</div>
+<div class="card" id="installGuideCard">
+<h2>APK 설치 안내</h2>
+<div class="guide-block"><h3>1. 앱에서 사용하는 기능</h3>
+<p id="permissionSummary">이 앱은 웹 페이지를 보여주기 위해 인터넷에 연결합니다. Android 9 이하 기기에서 인터넷으로 받은 파일을 저장할 때 저장 권한을 요청할 수 있습니다. 파일 저장과 공유는 Android가 안내하는 화면에서 진행됩니다.</p>
+</div>
+<div class="guide-block"><h3>2. 다운로드하고 설치하기</h3>
+<ol><li>휴대폰에서 위에 표시된 주소를 열고 APK 파일을 다운로드합니다.</li><li>다운로드가 끝나면 알림이나 Chrome의 다운로드 목록에서 파일을 열고 <strong>설치</strong>를 누릅니다.</li><li>허용 안내가 나오면 설치를 시작한 앱(예: Chrome)에만 설치를 허용한 뒤, 이전 화면으로 돌아와 <strong>설치</strong>를 다시 누릅니다. 안내가 안 보이면 휴대폰 설정에서 “알 수 없는 앱 설치”를 검색하세요.</li><li>설치가 끝나면 <strong>열기</strong>를 눌러 앱을 시작합니다.</li></ol>
+<img class="guide-image" src="/guide/images/install-source-setting.svg" alt="Chrome을 사용한 경우 Chrome만 허용하는 Android 출처별 앱 설치 안내 자체 도식">
+<p class="guide-caption">자체 제작 설명용 도식입니다. APK를 연 앱(예: Chrome)에만 “이 출처 허용”을 켜고, 실제 메뉴명은 기기 안내를 따르세요.</p>
+<img class="guide-image" src="/guide/images/install-confirmation-play-protect.svg" alt="APK 설치 확인과 Play Protect 안내에서 사용자가 직접 확인하고 선택하는 흐름 자체 도식">
+<p class="guide-caption">자체 제작 설명용 도식입니다. 출처와 APK를 확인한 뒤 설치 여부를 직접 선택합니다. c2a는 경고를 끄거나 설치를 자동 승인하지 않습니다.</p>
+</div>
+<div class="guide-block"><h3>3. Play Protect 경고</h3><div class="guide-warning">“검사받지 않은 앱” 또는 설치 검사 경고가 표시될 수 있습니다. 출처와 APK를 신뢰하는지는 사용자가 확인하고 직접 선택합니다. c2a는 경고를 끄거나 설치 확인을 자동 승인하지 않습니다.</div></div>
+<details class="technical-details"><summary>기술 상세 보기</summary>
+<div class="guide-block"><h3>APK 권한·식별 정보</h3>
+<p>아래는 APK에서 읽은 원본 권한과 빌드 정보입니다. APK를 만든 뒤에는 해당 빌드의 실제 값으로 바뀝니다.</p>
+<div id="permissionSource" class="small-muted">안내 데이터를 불러오는 중…</div><div class="permission-list" id="permissionList"></div>
+<p id="backupValue" class="small-muted">백업 설정 확인 중…</p>
+<p id="apkIdentity" class="small-muted">APK 생성 후 패키지·버전·서명 지문이 표시됩니다.</p>
+<p id="permissionCaveat" class="small-muted" hidden></p>
+</div>
+<div class="guide-block"><h3>컴퓨터에서 설치하기 (개발자용)</h3><p>USB 디버깅을 켠 기기에서는 Android SDK Platform-Tools를 이용할 수 있습니다.</p><div class="adb-command" id="adbCommand">adb install -r &lt;파일&gt;</div><button class="copy-command" id="copyAdb" type="button">명령 복사</button></div>
+</details>
+</div>
+</section>
+<section class="card preview-card">
+<h2>근사 미리보기</h2>
+<div class="preview-controls"><div class="preview-preset-field"><label for="previewPreset">기기 프리셋</label><select id="previewPreset" aria-label="미리보기 기기 프리셋"><option value="small">소형·기본형 · 360×800</option><option value="samsung">갤럭시 S+·울트라·A · 384×832</option><option value="standard" selected>표준 (기본값) · 390×844</option><option value="large">대화면 (Pixel 기준) · 412×915</option><option value="foldable">폴더블 펼침 · 708×823</option></select></div><button class="secondary preview-rotate" id="previewRotate" type="button" aria-label="가로 모드로 전환" aria-pressed="false">가로로 회전</button></div>
+<div class="badge">브라우저 ≠ WebView · localStorage 미지원</div>
+<div class="phone-wrap"><div class="phone"><div class="phone-top"><div class="notch"></div></div><div class="phone-screen"><iframe id="previewFrame" title="390×844 세로 근사 미리보기" sandbox="allow-scripts allow-forms allow-popups"></iframe><div class="preview-empty" id="previewEmpty" role="status">HTML을 넣으면
+390×844 근사 미리보기가 표시됩니다</div></div></div></div>
+<p class="preview-note" id="previewNote">390×844 세로 모드 프레임 · iframe CSS viewport 390×844px · 별도 origin에서 격리된 HTML을 표시합니다. CDN은 HTTPS만 허용됩니다.</p>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const phoneWrap=document.querySelector('.phone-wrap'),phone=document.querySelector('.phone');
+const previewPreset=$('previewPreset'),previewRotate=$('previewRotate'),previewFrame=$('previewFrame'),previewEmpty=$('previewEmpty');
+const PREVIEW_PRESETS={small:{width:360,height:800},samsung:{width:384,height:832},standard:{width:390,height:844},large:{width:412,height:915},foldable:{width:708,height:823}};
+let previewLandscape=false;
+function currentPreviewSize(){const preset=PREVIEW_PRESETS[previewPreset.value]||PREVIEW_PRESETS.standard;return previewLandscape?{width:preset.height,height:preset.width}:preset}
+function emptyPreviewMessage(){const {width,height}=currentPreviewSize();return `HTML을 넣으면\n${width}×${height} 근사 미리보기가 표시됩니다`}
+function fitPhonePreview(){const scale=Math.min(1,phoneWrap.clientWidth/phone.offsetWidth);phone.style.setProperty('--phone-scale',String(scale));phoneWrap.style.height=`${phone.offsetHeight*scale}px`}
+function updatePreviewDimensions(){const {width,height}=currentPreviewSize(),size=`${width}×${height}`,mode=previewLandscape?'가로':'세로';phone.style.setProperty('--preview-width',`${width}px`);phone.style.setProperty('--preview-height',`${height}px`);previewFrame.style.width=`${width}px`;previewFrame.style.height=`${height}px`;previewFrame.title=`${size} ${mode} 근사 미리보기`;$('previewNote').textContent=`${size} ${mode} 모드 프레임 · iframe CSS viewport ${size}px · 별도 origin에서 격리된 HTML을 표시합니다. CDN은 HTTPS만 허용됩니다.`;if(!previewFrame.hasAttribute('src')&&!previewEmpty.hidden&&previewEmpty.textContent.includes('HTML을 넣으면'))previewEmpty.textContent=emptyPreviewMessage()}
+previewPreset.addEventListener('change',()=>{updatePreviewDimensions();fitPhonePreview()});
+previewRotate.addEventListener('click',()=>{previewLandscape=!previewLandscape;previewRotate.textContent=previewLandscape?'세로로 회전':'가로로 회전';previewRotate.setAttribute('aria-label',previewLandscape?'세로 모드로 전환':'가로 모드로 전환');previewRotate.setAttribute('aria-pressed',String(previewLandscape));updatePreviewDimensions();fitPhonePreview()});
+window.addEventListener('resize',fitPhonePreview,{passive:true});
+if('ResizeObserver' in window)new ResizeObserver(fitPhonePreview).observe(phoneWrap);
+updatePreviewDimensions();
+fitPhonePreview();
+const fileTab=$('fileTab'),pasteTab=$('pasteTab'),filePanel=$('filePanel'),pastePanel=$('pastePanel');
+const fileInput=$('htmlFile'),drop=$('dropZone'),htmlText=$('htmlText');
+let previewRevision=0,previewTimer=null,previewPort=8788;
+function selectTab(which,refresh=true){const file=which==='file';fileTab.setAttribute('aria-selected',String(file));pasteTab.setAttribute('aria-selected',String(!file));filePanel.hidden=!file;pastePanel.hidden=file;if(refresh)schedulePreview(0)}
+fileTab.addEventListener('click',()=>selectTab('file'));pasteTab.addEventListener('click',()=>selectTab('paste'));
+function setFileChip(element,file){element.textContent=file?file.name:'';element.hidden=!file}
+function previewUrl(id){const url=new URL(window.location.href);url.port=String(previewPort);url.pathname=`/preview/${id}/`;url.search='';url.hash='';return url.toString()}
+function previewSubmitUrl(){const url=new URL(window.location.href);url.port=String(previewPort);url.pathname='/preview-live';url.search='';url.hash='';return url.toString()}
+function showPreviewNotice(message){previewFrame.onload=null;previewFrame.removeAttribute('src');previewEmpty.textContent=message;previewEmpty.hidden=false}
+function showPreviewFrame(url,revision){previewEmpty.textContent='미리보기 불러오는 중…';previewEmpty.hidden=false;previewFrame.onload=()=>{if(revision===previewRevision)previewEmpty.hidden=true};previewFrame.src=url}
+async function updatePreviewFromActive(revision){
+ let html='';
+ if(filePanel.hidden)html=htmlText.value;
+ else{const file=fileInput.files[0];if(!file){showPreviewNotice(emptyPreviewMessage());return}try{html=await file.text()}catch{if(revision===previewRevision)showPreviewNotice('HTML 파일을 읽지 못했습니다.');return}}
+ if(revision!==previewRevision)return;
+ if(!html.trim()){showPreviewNotice(emptyPreviewMessage());return}
+ if(new TextEncoder().encode(html).byteLength>MAX_HTML_BYTES){showPreviewNotice('HTML 입력은 30MB 이하로 줄여 주세요.');return}
+ previewEmpty.textContent='미리보기 갱신 중…';previewEmpty.hidden=false;
+ try{const response=await fetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:html});if(!response.ok)throw new Error('미리보기 서버 응답 오류');const payload=await response.json();if(revision!==previewRevision)return;showPreviewFrame(previewUrl(payload.id),revision)}catch{if(revision===previewRevision)showPreviewNotice('미리보기를 갱신하지 못했습니다.')}
+}
+function schedulePreview(delay=0){clearTimeout(previewTimer);const revision=++previewRevision;if(delay>0){previewEmpty.textContent='입력 중…';previewEmpty.hidden=false;previewTimer=window.setTimeout(()=>updatePreviewFromActive(revision),delay)}else void updatePreviewFromActive(revision)}
+fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)});
+$('htmlBrowseButton').addEventListener('click',()=>fileInput.click());
+drop.addEventListener('click',event=>{if(event.target.closest('.file-button'))return;fileInput.click()});
+for(const eventName of ['dragenter','dragover'])drop.addEventListener(eventName,event=>{event.preventDefault();drop.classList.add('over')});
+for(const eventName of ['dragleave','drop'])drop.addEventListener(eventName,event=>{event.preventDefault();drop.classList.remove('over')});
+drop.addEventListener('drop',event=>{const file=event.dataTransfer?.files[0];if(!file)return;const transfer=new DataTransfer();transfer.items.add(file);fileInput.files=transfer.files;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)});
+htmlText.addEventListener('input',()=>schedulePreview(180));
+const emojiInput=$('emoji'),glyphInput=$('glyph'),iconFileInput=$('iconFile');
+emojiInput.addEventListener('input',()=>{if(emojiInput.value.trim()){glyphInput.value='';iconFileInput.value='';setFileChip($('iconName'),null)}});
+glyphInput.addEventListener('input',()=>{if(glyphInput.value.trim()){emojiInput.value='';iconFileInput.value='';setFileChip($('iconName'),null)}});
+iconFileInput.addEventListener('change',()=>{const file=iconFileInput.files[0]||null;setFileChip($('iconName'),file);if(file){emojiInput.value='';glyphInput.value=''}});
+$('iconBrowseButton').addEventListener('click',()=>iconFileInput.click());
+function logLine(message,kind=''){const line=document.createElement('div');line.className=kind;line.textContent=message;$('log').append(line);$('log').scrollTop=$('log').scrollHeight}
+async function copyText(value){try{await navigator.clipboard.writeText(value)}catch{const field=document.createElement('textarea');field.value=value;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();document.execCommand('copy');field.remove()}}
+const permissionNotes={
+'android.permission.INTERNET':'웹 페이지와 온라인 자료를 불러오는 데 사용합니다.',
+'android.permission.WRITE_EXTERNAL_STORAGE':'Android 9 이하 기기에서 인터넷 다운로드를 저장할 때만 필요할 수 있습니다.',
+'android.permission.READ_EXTERNAL_STORAGE':'오래된 Android 기기와의 호환을 위해 포함된 선언입니다.',
+'app.c2a.k3f9x2m8q1.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION':'AndroidX 라이브러리 내부 동작을 위한 선언 권한입니다.'
+};
+function renderApkMetadata(apk){const list=$('permissionList');list.replaceChildren();if(!apk){$('permissionSummary').textContent='APK 권한 정보를 불러오지 못했습니다.';$('permissionSource').textContent='APK 메타데이터를 읽을 수 없습니다. Android SDK Build Tools와 템플릿 APK를 확인하세요.';$('backupValue').textContent='백업 설정을 확인할 수 없습니다.';$('apkIdentity').textContent='패키지·서명 지문을 확인할 수 없습니다.';$('permissionCaveat').hidden=true;return}const permissions=apk.permissions||[];const hasInternet=permissions.some(permission=>permission.name==='android.permission.INTERNET');const hasOldDownloadPermission=permissions.some(permission=>permission.name==='android.permission.WRITE_EXTERNAL_STORAGE');const summary=[];if(hasInternet)summary.push('웹 페이지와 온라인 자료를 불러오기 위해 인터넷에 연결합니다.');if(hasOldDownloadPermission)summary.push('Android 9 이하 기기에서 인터넷으로 받은 파일을 저장할 때 저장 권한을 요청할 수 있습니다.');summary.push('파일 저장과 공유는 Android가 안내하는 화면에서 진행됩니다.');$('permissionSummary').textContent=summary.join(' ');$('permissionSource').textContent=`실제 ${apk.permissionsSource||'aapt2 dump badging'} 권한 (${permissions.length}개)`;for(const permission of permissions){const row=document.createElement('div');row.className='permission-row';const sdk=permission.maxSdkVersion===null?'maxSdkVersion 없음':`maxSdkVersion ${permission.maxSdkVersion}`;row.append(document.createTextNode(`${permission.name} · ${sdk}`));const note=document.createElement('span');note.textContent=permissionNotes[permission.name]||'APK 원본 권한 선언';row.append(note);list.append(row)}$('backupValue').textContent=`allowBackup=${String(apk.allowBackup)} · ${apk.allowBackup?'Android 백업 기능이 허용된 설정입니다.':'Android 백업 기능이 비활성화된 설정입니다.'}`;const identity=[apk.package?`패키지 ${apk.package}`:null,apk.versionCode!==undefined?`versionCode ${apk.versionCode}`:null,apk.certSha256?`서명 SHA-256 ${apk.certSha256}`:null].filter(Boolean);$('apkIdentity').textContent=identity.join(' · ')||'APK 생성 후 패키지·버전·서명 지문이 표시됩니다.';const hasRead=permissions.some(permission=>permission.name==='android.permission.READ_EXTERNAL_STORAGE');const caveat=$('permissionCaveat');caveat.hidden=!hasRead;if(hasRead)caveat.textContent='Build Tools 36.0.0의 aapt2 dump badging에는 READ_EXTERNAL_STORAGE(maxSdkVersion 28)가 표시됩니다. 같은 APK의 dump xmltree와 dump permissions에는 이 선언이 없어 도구 출력 간 차이가 있습니다. 이 항목을 런타임 권한 요청으로 해석하지 않습니다.'}
+function renderConnection(connection){const grid=$('lanValues');grid.replaceChildren();const lanEnabled=Boolean(connection.lanEnabled);$('lanStatus').textContent=lanEnabled?'휴대폰과 컴퓨터를 같은 Wi‑Fi에 연결한 뒤, 아래 주소를 휴대폰 브라우저에서 여세요.':'현재는 이 컴퓨터에서만 사용할 수 있어요. 휴대폰에서 열려면 기술 상세 보기의 네트워크 설정을 확인하세요.';$('lanAdvanced').textContent=lanEnabled?`컴퓨터 주소: ${connection.addresses?.join(', ')||'확인할 수 없음'}\n포트: ${connection.port}\n실행 주소: ${connection.bindHost}`:`다른 기기에서도 접속하려면 터미널에서 c2a serve --host 0.0.0.0 --port ${connection.port}로 실행하세요.`;for(const value of connection.urls||[]){const row=document.createElement('div');row.className='connection-row';const name=document.createElement('strong');name.textContent='휴대폰 주소';const code=document.createElement('code');code.textContent=value;const button=document.createElement('button');button.type='button';button.textContent='주소 복사';button.dataset.copy=value;row.append(name,code,button);grid.append(row)}}
+$('lanValues').addEventListener('click',event=>{const button=event.target.closest('button[data-copy]');if(button)copyText(button.dataset.copy)});
+$('copyAdb').addEventListener('click',()=>copyText('adb install -r <파일>'));
+async function loadGuideData(){try{const response=await fetch('/api/guide',{credentials:'same-origin',cache:'no-store'});if(!response.ok){$('lanStatus').textContent='인증된 주소로 접속하면 휴대폰 연결 방법과 APK 안내가 표시됩니다.';$('permissionSource').textContent='인증된 세션이 필요합니다.';return}const data=await response.json();if(Number.isInteger(data.connection?.previewPort)&&data.connection.previewPort>0)previewPort=data.connection.previewPort;renderConnection(data.connection);renderApkMetadata(data.apk)}catch(error){$('lanStatus').textContent='접속 안내를 불러오지 못했습니다.';$('permissionSource').textContent=String(error)}}
+loadGuideData();
+let toolchainReady=false,buildBusy=false,toolchainPollTimer=null;
+const toolchainCard=$('toolchainSetupCard'),toolchainButton=$('toolchainSetupButton'),toolchainMessage=$('toolchainSetupMessage');
+function updateBuildAvailability(){ $('buildButton').disabled=!toolchainReady||buildBusy; if(!toolchainReady)$('statusText').textContent='빌드 도구 설치 필요'; else if(!$('statusText').textContent.includes('완료'))$('statusText').textContent='준비됨' }
+function renderToolchainState(payload){const status=payload.toolchain||{},setup=payload.setup;toolchainReady=Boolean(status.ready);updateBuildAvailability();const active=setup&&['queued','running'].includes(setup.status);const show= !toolchainReady||active||(setup&&setup.status==='error')||(setup&&setup.status==='done');toolchainCard.hidden=!show;if(!show)return;if(setup){toolchainMessage.textContent=setup.message||'빌드 도구 설치 상태를 확인하고 있습니다.';$('toolchainSetupLabel').textContent=setup.status==='running'?`${setup.progress||0}%`:setup.status==='done'?'설치 완료':setup.status==='error'?'설치 실패':'';$('toolchainSetupProgress').hidden=!(active||setup.status==='done');$('toolchainSetupBar').style.width=`${Math.max(0,Math.min(100,setup.progress||0))}%`;toolchainButton.disabled=active;toolchainButton.hidden=setup.status==='done'}else{toolchainMessage.textContent=toolchainReady?'빌드 도구를 사용할 수 있습니다.':'이 컴퓨터에 APK 제작에 필요한 도구가 없습니다. 버튼을 누르면 공식 배포처에서 자동으로 설치합니다.';$('toolchainSetupLabel').textContent=status.missing?.length?`필요 항목: ${status.missing.join(', ')}`:'';$('toolchainSetupProgress').hidden=true;toolchainButton.disabled=false;toolchainButton.hidden=false}}
+async function refreshToolchainStatus(){try{const response=await fetch('/api/toolchain/status',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw new Error('도구 상태를 확인하지 못했습니다.');const payload=await response.json();renderToolchainState(payload);if(payload.setup&&['queued','running'].includes(payload.setup.status)){clearTimeout(toolchainPollTimer);toolchainPollTimer=setTimeout(refreshToolchainStatus,1000)}}catch(error){toolchainCard.hidden=false;toolchainMessage.textContent=String(error);toolchainButton.disabled=false}}
+async function startToolchainSetup(){toolchainButton.disabled=true;toolchainMessage.textContent='공식 설치 파일을 확인하고 있습니다.';$('toolchainSetupProgress').hidden=false;$('toolchainSetupBar').style.width='0%';$('toolchainSetupLabel').textContent='0%';try{const response=await fetch('/api/toolchain/setup',{method:'POST',credentials:'same-origin'});const payload=await response.json();if(!response.ok)throw new Error(payload.detail||'설치를 시작하지 못했습니다.');await refreshToolchainStatus()}catch(error){toolchainButton.disabled=false;toolchainMessage.textContent=String(error)}}
+toolchainButton.addEventListener('click',startToolchainSetup);refreshToolchainStatus();
+function makeOptions(hasIconFile=false){const options={orientation:$('orientation').value,safe:$('safe').value,zoom:$('zoom').value,selectable:$('selectable').value,jsx:$('jsx').value,icon_fit:$('iconFit').value,bg:$('bg').value};if(!hasIconFile){const emoji=emojiInput.value.trim();const glyph=glyphInput.value.trim();if(glyph)options.glyph=glyph;else if(emoji)options.emoji=emoji}return options}
+function reportCard(report){$('reportCard').hidden=false;const build=report.build||{};const apk=report.apk||{};const versionCode=apk.versionCode??build.versionCode;const versionName=apk.versionName??build.versionName;const version=[versionName?`v${versionName}`:null,versionCode!==undefined&&versionCode!==null?`versionCode ${versionCode}`:null].filter(Boolean).join(' · ')||'—';const fields=[['패키지',build.package||'—'],['버전',version],['입력 제목',report.title||'—'],['APK 크기',apk.bytes?`${(apk.bytes/1024/1024).toFixed(2)} MB`:'—'],['오프라인 호스트',(report.offline?.hosts||report.hosts||[]).join(', ')||'없음'],['아이콘',report.icon?.source||'기본']];const grid=$('reportGrid');grid.replaceChildren();for(const [label,value] of fields){const item=document.createElement('div');item.className='report-item';const strong=document.createElement('strong');strong.textContent=label;item.append(strong,document.createTextNode(String(value)));grid.append(item)}const list=$('warnings');list.replaceChildren();for(const warning of report.warnings||[]){const li=document.createElement('li');li.textContent=`${warning.code||'WARN'}: ${warning.detail||warning.message||''}`;list.append(li)}renderApkMetadata(apk);const link=$('downloadLink');link.href=`/api/jobs/${window.currentJobId}/apk`;link.classList.add('show')}
+let downloadAttempt=0;
+document.addEventListener('click',event=>{const link=event.target.closest('#downloadLink');if(!link||!window.currentJobId)return;const url=new URL(`/api/jobs/${window.currentJobId}/apk`,window.location.origin);url.searchParams.set('attempt',`${Date.now()}-${++downloadAttempt}`);link.href=url.pathname+url.search});
+const MAX_HTML_BYTES=30*1024*1024;
+async function build(){const button=$('buildButton');if(!toolchainReady){toolchainCard.hidden=false;return}buildBusy=true;updateBuildAvailability();$('reportCard').hidden=true;$('downloadLink').classList.remove('show');$('log').replaceChildren();$('progressBar').style.width='0%';$('statusText').textContent='요청 중';
+try{let response;const name=$('appName').value.trim()||'Canvas App';const selectedIcon=$('iconFile').files[0]||null;const file=filePanel.hidden?null:fileInput.files[0];if(!filePanel.hidden&&!file)throw new Error('HTML 파일을 선택하세요.');const htmlSize=file?file.size:new TextEncoder().encode($('htmlText').value).byteLength;if(htmlSize>MAX_HTML_BYTES)throw new Error('E0703: HTML 입력은 30MB를 초과합니다.');
+if(filePanel.hidden){const form=new FormData();form.append('html',$('htmlText').value);form.append('name',name);form.append('options',JSON.stringify(makeOptions(Boolean(selectedIcon))));if(selectedIcon)form.append('icon',selectedIcon,selectedIcon.name);response=await fetch('/api/jobs',{method:'POST',body:form})}
+else{const form=new FormData();form.append('file',file,file.name);form.append('name',name);form.append('options',JSON.stringify(makeOptions(Boolean(selectedIcon))));if(selectedIcon)form.append('icon',selectedIcon,selectedIcon.name);response=await fetch('/api/jobs',{method:'POST',body:form})}
+const payload=await response.json();if(!response.ok)throw new Error(`${payload.error||'E0001'}: ${payload.detail||'요청 실패'}`);window.currentJobId=payload.id;$('statusText').textContent='변환 중';logLine(`작업 ${payload.id.slice(0,8)} 시작`);
+const source=new EventSource(`/api/jobs/${payload.id}/events`);
+source.addEventListener('step',event=>{const data=JSON.parse(event.data);$('progressBar').style.width=`${data.progress||0}%`;logLine(`${data.step||'step'}: ${data.message||data.status||''}`);});
+source.addEventListener('warn',event=>{const data=JSON.parse(event.data);logLine(`${data.code||'WARN'}: ${data.message||''}`,'warn')});
+source.addEventListener('error',event=>{if(!event.data)return;const data=JSON.parse(event.data);logLine(`${data.code||'ERROR'}: ${data.message||''}`,'error');$('statusText').textContent='실패'});
+ source.addEventListener('done',async event=>{source.close();const data=JSON.parse(event.data);$('progressBar').style.width=`${data.progress||100}%`;if(data.status==='error'){$('statusText').textContent='실패';buildBusy=false;updateBuildAvailability();return}try{const reportResponse=await fetch(`/api/jobs/${payload.id}/report`);const report=await reportResponse.json();reportCard(report);showPreviewFrame(previewUrl(payload.id),++previewRevision);$('statusText').textContent='완료 · APK를 다운로드할 수 있습니다';logLine('빌드 완료 · APK 준비됨')}catch(error){logLine(String(error),'error')}buildBusy=false;updateBuildAvailability();});
+source.onerror=()=>{if(source.readyState===EventSource.CLOSED)return;};
+}catch(error){logLine(error.message||String(error),'error');$('statusText').textContent='요청 오류';buildBusy=false;updateBuildAvailability()}}
+$('buildButton').addEventListener('click',build);
+</script>
+</body>
+</html>

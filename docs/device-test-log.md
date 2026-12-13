@@ -1,0 +1,46 @@
+# c2a P0 실기 테스트 기록
+
+**상태:** 테스트 APK 준비 완료 · 실기 미실행 · G0-4 `BLOCKED (연결 기기 없음)` · G0-5 `PENDING`
+
+**실행 정보**
+
+- 기기 모델: ____________________
+- Android 버전: ____________________
+- Android System WebView 버전: ____________________
+- 테스트 날짜/담당: ____________________
+- 설치 순서: `c2a-p0-diag.apk` → `c2a-p0-immersive-lock.apk`
+- 두 APK는 같은 `applicationId`와 개발 테스트 서명을 사용하므로 한 기기에는 한 번에 하나씩 설치된다. 두 번째 APK를 설치하면 첫 번째 앱이 교체된다.
+- 결과는 실제 기기에서 확인한 뒤에만 `PASS` 또는 `FAIL`로 바꾸고, 증적 경로·링크를 남긴다. 아직 수행하지 않은 항목은 `PENDING`으로 둔다.
+
+| # | 대상 APK | 확인 항목 | 결과 | 증적(파일/링크) | 메모 |
+|---:|---|---|---|---|---|
+| 1 | `c2a-p0-diag.apk` | 설치·실행 후 화면의 `location.origin`이 `https://appassets.androidplatform.net`이고 `isSecureContext`가 `true`인지 확인 | PENDING |  |  |
+| 2 | `c2a-p0-diag.apk` | `safe=pad`: 노치/상태 표시줄 아래에서 페이지 상단 콘텐츠가 가려지지 않는지 확인 | PENDING |  |  |
+| 3 | `c2a-p0-diag.apk` | localStorage 값을 저장하고 앱 강제 종료 후 재실행해 같은 값이 남는지 확인 | PENDING |  |  |
+| 4 | `c2a-p0-diag.apk` | `canvas.getImageData()` 실행 결과가 픽셀 값으로 표시되고 예외가 없는지 확인 | PENDING |  |  |
+| 5 | `c2a-p0-diag.apk` | `alert` 버튼이 네이티브 다이얼로그를 표시하는지 확인 | PENDING |  |  |
+| 6 | `c2a-p0-diag.apk` | `confirm`의 확인/취소 결과가 각각 화면에 표시되는지 확인 | PENDING |  |  |
+| 7 | `c2a-p0-diag.apk` | `prompt` 입력값과 취소 결과가 화면에 표시되는지 확인 | PENDING |  |  |
+| 8 | `c2a-p0-diag.apk` | `blob:` 파일 저장 버튼으로 파일이 `Downloads/c2a/`에 생성되고 열리는지 확인 | PENDING |  |  |
+| 9 | `c2a-p0-diag.apk` | `<input type="file">`를 눌러 파일 선택기가 열리고 선택한 파일명이 표시되는지 확인 | PENDING |  |  |
+| 10 | `c2a-p0-diag.apk` | 외부 HTTPS 링크가 앱 WebView 안에 갇히지 않고 Custom Tab/외부 브라우저로 열리는지 확인 | PENDING |  |  |
+| 11 | `c2a-p0-diag.apk` | 없는 asset 경로 `fetch`가 `404`를 반환하고 오류 본문이 비어 있는지 확인 | PENDING |  |  |
+| 12 | `c2a-p0-diag.apk` | `zoom=free`: 입력칸에 포커스했을 때 키보드가 입력을 가리지 않고, 화면이 이중 축소되지 않으며 핀치 줌이 되는지 확인 | PENDING |  |  |
+| 13 | `c2a-p0-immersive-lock.apk` | `safe=immersive`: 화면의 `--c2a-inset-top` 및 `--c2a-inset-bottom` 값이 기기의 시스템 바 인셋에 맞게 주입되는지 확인 | PENDING |  |  |
+| 14 | `c2a-p0-immersive-lock.apk` | 입력칸에 포커스/해제할 때 `--c2a-inset-ime` 값과 콘텐츠 이동이 키보드 표시 상태에 맞게 변하는지 확인 | PENDING |  |  |
+| 15 | `c2a-p0-immersive-lock.apk` | `zoom=lock` 핀치 확대가 차단되고, 시스템 다크 모드에서도 `dark=off` 페이지가 반전되지 않으며 `#1E3A8A` 배경과 흰 상태바 아이콘의 대비가 확인되는지 점검 | PENDING |  |  |
+
+## 미완료·다음 조치
+
+- 연결된 Android 기기가 없어 G0-4와 위 G0-5 실기 항목은 실행하지 않았다. 모든 결과를 `PENDING`으로 유지한다.
+- 실제 설치·터치 테스트 후 항목별 결과와 logcat/화면 증적을 기록한다.
+
+
+## P2-4 보완 실기 결과 — 02·07 (2026-12-13, 소유자 보고)
+
+- 출처: 소유자가 직접 보고한 실기 결과. 아래 항목은 외부 로그·화면 캡처를 대조한 결과가 아니라 소유자 보고로 기록한다.
+- 실기 통과: `02_APK`와 `07_APK` 동시 설치.
+- 가계부 상호작용 통과: `<dialog>` 열린 상태에서 뒤로가기, CSV 복사, 지출 추가, 종료 토스트 표시.
+- 이 기록은 위에 있는 P0 항목의 `PENDING` 상태를 변경하지 않으며, 보고된 항목 외의 실기 동작이나 기기·OS/WebView 세부 정보는 주장하지 않는다.
+- G2-1 R6 LAN 실접속: **OPEN — 사용자 로컬 실측 대기** (현재 VM 환경에서는 LAN 실기 접속을 확인하지 않음).
+- G2-3 최신 One UI 화면 증거: **OPEN** (이번 실기 보고는 One UI 화면 증거를 포함하지 않음).

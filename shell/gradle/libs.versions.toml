@@ -1,0 +1,21 @@
+[versions]
+agp = "9.5.0"
+coreKtx = "1.17.0" # G0-1 releaseRuntimeClasspath에서 확인
+activity = "1.11.0" # G0-1 releaseRuntimeClasspath에서 확인
+webkit = "1.18.0"
+splash = "1.2.0"
+browser = "1.9.0" # G0-1 releaseRuntimeClasspath에서 확인
+material = "1.13.0" # G0-1 releaseRuntimeClasspath에서 확인
+junit = "4.13.2"
+
+[libraries]
+core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
+webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
+core-splash = { module = "androidx.core:core-splashscreen", version.ref = "splash" }
+browser = { module = "androidx.browser:browser", version.ref = "browser" }
+material = { module = "com.google.android.material:material", version.ref = "material" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

@@ -1,0 +1,179 @@
+"""Import-map construction, merge, ordering, and bare-specifier diagnostics."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from ..errors import C2AError
+from .html import Element, apply_edits, scan_html, set_opening_attr
+
+DEFAULT_IMPORTS: dict[str, str] = {
+    "react": "https://esm.sh/react@19.0.0",
+    "react-dom": "https://esm.sh/react-dom@19.0.0",
+    "react-dom/client": "https://esm.sh/react-dom@19.0.0/client",
+    "react/jsx-runtime": "https://esm.sh/react@19.0.0/jsx-runtime",
+    "lucide-react": "https://esm.sh/lucide-react@0.544.0?external=react,react-dom",
+    "recharts": "https://esm.sh/recharts@3.2.1?external=react,react-dom",
+    "clsx": "https://esm.sh/clsx@2.1.1",
+    "tailwind-merge": "https://esm.sh/tailwind-merge@3.3.1",
+}
+
+_IMPORT_SIDE_EFFECT = re.compile(r"\bimport\s*(?:\(\s*)?['\"]([^'\"]+)['\"]", re.DOTALL)
+_IMPORT_FROM = re.compile(r"\b(?:import|export)\b(?:(?!;).)*?\bfrom\s*['\"]([^'\"]+)['\"]", re.DOTALL)
+
+
+def _script_text(source: str, node: Element) -> str:
+    return source[node.content_start:node.content_end(len(source))]
+
+
+def _is_bare(specifier: str) -> bool:
+    return not (
+        specifier.startswith((".", "/", "#", "data:", "//"))
+        or re.match(r"^[a-z][a-z0-9+.-]*:", specifier, re.IGNORECASE)
+    )
+
+
+def _has_mapping(specifier: str, mapping: dict[str, Any]) -> bool:
+    imports = mapping.get("imports", {})
+    if isinstance(imports, dict) and (
+        specifier in imports or any(key.endswith("/") and specifier.startswith(key) for key in imports)
+    ):
+        return True
+    scopes = mapping.get("scopes", {})
+    if isinstance(scopes, dict):
+        for entries in scopes.values():
+            if isinstance(entries, dict) and (
+                specifier in entries
+                or any(key.endswith("/") and specifier.startswith(key) for key in entries)
+            ):
+                return True
+    return False
+
+
+def _parse_map(raw: str) -> dict[str, Any]:
+    value = json.loads(raw)
+    if not isinstance(value, dict):
+        raise ValueError("import map 최상위 값은 object여야 합니다")  # noqa: TRY004 -- malformed user data is a validation error
+    if "imports" in value and not isinstance(value["imports"], dict):
+        raise ValueError("import map imports는 object여야 합니다")
+    if "scopes" in value and not isinstance(value["scopes"], dict):
+        raise ValueError("import map scopes는 object여야 합니다")
+    return value
+
+
+def _script_tag(mapping: dict[str, Any], opening: str | None = None) -> str:
+    payload = json.dumps(mapping, ensure_ascii=False, separators=(",", ":"))
+    payload = payload.replace("<", "\\u003c")
+    if opening is None:
+        opening = '<script type="importmap" id="c2a-importmap">'
+    else:
+        opening = set_opening_attr(opening, "type", "importmap")
+        opening = set_opening_attr(opening, "id", "c2a-importmap")
+    return opening + payload + "</script>"
+
+
+def merge_importmap(
+    source: str,
+    *,
+    prior_c2a_maps: list[str] | None = None,
+    force: bool = False,
+    strict: bool = False,
+) -> tuple[str, dict[str, Any], list[dict[str, str]]]:
+    """Merge defaults into existing maps, preserving user precedence and ordering."""
+    prior_c2a_maps = prior_c2a_maps or []
+    document = scan_html(source)
+    maps = [node for node in document.by_tag("script") if (node.attrs.get("type") or "").strip().lower() == "importmap"]
+    modules = [node for node in document.by_tag("script") if (node.attrs.get("type") or "").strip().lower() == "module"]
+    specifiers: list[str] = []
+    for node in modules:
+        body = _script_text(source, node)
+        specifiers.extend(_IMPORT_SIDE_EFFECT.findall(body))
+        specifiers.extend(_IMPORT_FROM.findall(body))
+    specifiers = list(dict.fromkeys(specifiers))
+    bare = [item for item in specifiers if _is_bare(item)]
+    needs_map = force or bool(maps) or bool(prior_c2a_maps) or bool(bare)
+    if not needs_map:
+        return source, {"mode": "none", "sources": []}, []
+
+    warnings: list[dict[str, str]] = []
+    parsed_maps: list[dict[str, Any]] = []
+    invalid_error: str | None = None
+    raw_maps = [*prior_c2a_maps, *(_script_text(source, node) for node in maps)]
+    for raw in raw_maps:
+        try:
+            parsed_maps.append(_parse_map(raw))
+        except (json.JSONDecodeError, ValueError) as exc:
+            invalid_error = str(exc)
+            break
+    if invalid_error is not None:
+        detail = f"기존 import map JSON을 해석하지 못했습니다: {invalid_error}"
+        if strict:
+            raise C2AError("E0206", detail, "import map JSON을 수정하세요")
+        warnings.append({"code": "IMPORTMAP_INVALID", "severity": "warn", "detail": detail[:500]})
+        return source, {"mode": "skipped_invalid", "sources": []}, warnings
+
+    merged: dict[str, Any] = {"imports": dict(DEFAULT_IMPORTS)}
+    # Reverse application means the earliest map wins when the same user key repeats.
+    for user_map in reversed(parsed_maps):
+        for key, value in user_map.items():
+            if key == "imports":
+                continue
+            if key == "scopes" and isinstance(value, dict):
+                scopes = merged.setdefault("scopes", {})
+                for scope, entries in value.items():
+                    if isinstance(entries, dict):
+                        scopes.setdefault(scope, {}).update(entries)
+            else:
+                merged[key] = value
+    for user_map in reversed(parsed_maps):
+        user_imports = user_map.get("imports", {})
+        if isinstance(user_imports, dict):
+            merged["imports"].update(user_imports)
+
+    unknown = [item for item in bare if not _has_mapping(item, merged)]
+    if unknown:
+        detail = "매핑되지 않은 bare import: " + ", ".join(unknown)
+        if strict:
+            raise C2AError("E0206", detail, "import map에 명시적으로 매핑하세요")
+        warnings.append({"code": "BARE_IMPORT_UNMAPPED", "severity": "warn", "detail": detail})
+
+    existing_first = maps[0] if maps else None
+    opening = existing_first.raw_open(source) if existing_first else None
+    rebuilt = _script_tag(merged, opening)
+    modules_before_map = bool(modules and any(node.start > modules[0].start for node in maps))
+    if modules_before_map:
+        warnings.append({
+            "code": "E0204",
+            "severity": "info",
+            "detail": "기존 import map을 첫 type=module 스크립트 앞으로 이동했습니다",
+        })
+
+    edits: list[tuple[int, int, str]] = []
+    first_end = None
+    if maps:
+        first_end = existing_first.end if existing_first and existing_first.end is not None else (
+            existing_first.open_end if existing_first else None
+        )
+        for node in maps[1:]:
+            end = node.end if node.end is not None else node.open_end
+            edits.append((node.start, end, ""))
+    if modules:
+        target = modules[0].start
+    elif document.head() is not None:
+        target = document.head_close()
+    else:
+        target = 0
+    if existing_first is not None and (not modules or existing_first.start < modules[0].start):
+        target = existing_first.start
+
+    if existing_first is not None and target == existing_first.start:
+        edits.append((existing_first.start, first_end or existing_first.open_end, rebuilt))
+    else:
+        if existing_first is not None:
+            edits.append((existing_first.start, first_end or existing_first.open_end, ""))
+        edits.append((target, target, rebuilt))
+    output = apply_edits(source, edits)
+    mode = "merged" if maps or prior_c2a_maps else "created"
+    return output, {"mode": mode, "sources": ["esm.sh"]}, warnings

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>React Runtime Injection Fixture (P1 only)</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const App = () => React.createElement(
+      'main',
+      { style: { fontFamily: 'system-ui, sans-serif', padding: '24px' } },
+      React.createElement('h1', null, 'Runtime injection fixture'),
+      React.createElement('p', null, 'This fixture intentionally has no React, ReactDOM, or Babel script tags.'),
+      React.createElement('button', { onClick: () => alert('React runtime is present') }, 'Check runtime')
+    );
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+  </script>
+</body>
+</html>

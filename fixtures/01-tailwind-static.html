@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Canvas Notes Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+  <div class="flex min-h-screen">
+    <aside class="min-w-[1200px] w-[1200px] shrink-0 bg-slate-900 p-8 text-white">
+      <div class="mb-10 flex items-center gap-3">
+        <div class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-500 font-bold">N</div>
+        <span class="text-xl font-semibold">Canvas Notes</span>
+      </div>
+      <nav class="space-y-2">
+        <a class="block rounded-lg bg-white/10 px-4 py-3" href="#today">Today</a>
+        <a class="block rounded-lg px-4 py-3 hover:bg-white/10" href="#projects">Projects</a>
+        <a class="block rounded-lg px-4 py-3 hover:bg-white/10" href="#archive">Archive</a>
+      </nav>
+      <div class="mt-12 rounded-2xl border border-white/10 p-5">
+        <p class="text-sm text-slate-300">Workspace</p>
+        <p class="mt-2 text-2xl font-semibold">Personal</p>
+      </div>
+    </aside>
+    <main class="min-w-0 flex-1 p-8">
+      <header class="flex items-center justify-between">
+        <div><p class="text-sm text-slate-500">Monday, December 12</p><h1 class="mt-1 text-3xl font-bold">Good morning</h1></div>
+        <button class="rounded-xl bg-indigo-600 px-5 py-3 font-medium text-white">New note</button>
+      </header>
+      <section id="today" class="mt-8 grid gap-5 md:grid-cols-2">
+        <article class="rounded-2xl bg-white p-6 shadow-sm"><h2 class="font-semibold">Design review</h2><p class="mt-2 text-slate-600">Sketch the mobile layout and collect feedback.</p></article>
+        <article class="rounded-2xl bg-white p-6 shadow-sm"><h2 class="font-semibold">Quick capture</h2><p class="mt-2 text-slate-600">A static Canvas-like page with a desktop-width sidebar.</p></article>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

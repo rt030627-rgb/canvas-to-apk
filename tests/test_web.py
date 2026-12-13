@@ -1,0 +1,621 @@
+from __future__ import annotations
+
+import json
+import time
+from html.parser import HTMLParser
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import pytest
+from c2a.web.jobs import MAX_HTML_BYTES, JobManager
+from c2a.web.preview import PreviewServer, preview_csp, ui_origin_from_host
+from c2a.web.server import (
+    MAX_REQUEST_BYTES,
+    SESSION_COOKIE,
+    build_allowed_hosts,
+    create_app,
+)
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+TOKEN = "local-test-token"
+BASE = "http://127.0.0.1:9000"
+
+
+def _headers(**extra: str) -> dict[str, str]:
+    return {"Host": "127.0.0.1:9000", **extra}
+
+
+@pytest.fixture(autouse=True)
+def _default_ready_toolchain(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": True, "source": "system", "missing": [], "tools": {}, "metadata": None},
+    )
+
+
+class _VisibleTextParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.details_depth = 0
+        self.script_depth = 0
+        self.visible: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag == "details":
+            self.details_depth += 1
+        elif tag == "script":
+            self.script_depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "details":
+            self.details_depth -= 1
+        elif tag == "script":
+            self.script_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self.details_depth == 0 and self.script_depth == 0:
+            self.visible.append(data)
+
+
+def _fake_build(options, *, on_step=None):
+    time.sleep(0.2)
+    out = Path(options.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "captured.json").write_text(
+        json.dumps(
+            {
+                "engine": options.engine,
+                "name": options.name,
+                "emoji": options.emoji,
+                "glyph": options.glyph,
+                "icon": options.icon,
+            }
+        ),
+        encoding="utf-8",
+    )
+    work = Path(options.work_root) / "fake-work"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "index.html").write_text(
+        '<!doctype html><html><script>parent.document.title</script></html>', encoding="utf-8"
+    )
+    apk = out / "app.apk"
+    apk.write_bytes(b"signed-apk")
+    report = {
+        "build": {"package": "app.c2a.webtest123", "versionCode": 1, "versionName": "1.0"},
+        "input": {"title": "Test page"},
+        "analysis": {"hosts": ["cdn.example"]},
+        "warnings": [{"severity": "warn", "code": "CLEARTEXT_CDN", "detail": "http resource"}],
+        "offline": {"hosts": ["cdn.example"]},
+        "icon": {"source": "emoji"},
+        "apk": {"bytes": len(b"signed-apk"), "versionCode": 1, "versionName": "1.0"},
+        "patches": {},
+        "theme": {},
+    }
+    steps = ("analyze", "patch", "icon", "zip", "sign")
+    for name in steps:
+        if name == "analyze" and on_step is not None:
+            on_step(SimpleNamespace(name=name, status="ok", detail="HTML parsed", code=None))
+            time.sleep(0.2)
+        elif on_step is not None:
+            on_step(SimpleNamespace(name=name, status="ok", detail=f"{name} done", code=None))
+    return SimpleNamespace(
+        report=report,
+        report_path=out / "report.json",
+        apk_path=apk,
+        work_path=work,
+        steps=(),
+    )
+
+
+def _wait_done(client: TestClient, job_id: str) -> dict:
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        response = client.get(f"/api/jobs/{job_id}", headers=_headers())
+        assert response.status_code == 200
+        body = response.json()
+        if body["status"] in {"done", "error"}:
+            return body
+        time.sleep(0.01)
+    raise AssertionError("job did not finish in 5 seconds")
+
+
+def test_build_allowed_hosts_follow_bind_and_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("c2a.web.server.lan_ips", lambda: {"192.168.1.12", "2001:db8::5"})
+    assert build_allowed_hosts("127.0.0.1", 9000) == {
+        "localhost:9000",
+        "127.0.0.1:9000",
+        "[::1]:9000",
+    }
+    assert "192.168.1.12:9000" in build_allowed_hosts("0.0.0.0", 9000)
+    assert "[2001:db8::5]:9000" in build_allowed_hosts("0.0.0.0", 9000)
+    assert "127.0.0.1:8787" not in build_allowed_hosts("127.0.0.1", 9000)
+
+
+def test_api_guard_rejects_bad_host_origin_and_missing_auth(tmp_path: Path) -> None:
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app) as client:
+        missing = client.get("/api/health", headers=_headers())
+        assert missing.status_code == 401
+        assert missing.json()["error"] == "E0008"
+
+        missing_guide = client.get("/api/guide", headers=_headers())
+        assert missing_guide.status_code == 401
+        assert missing_guide.json()["error"] == "E0008"
+
+        missing_job_auth = client.post(
+            "/api/jobs",
+            headers=_headers(),
+            json={"html": "<html></html>", "name": "Unauthenticated"},
+        )
+        assert missing_job_auth.status_code == 401
+        assert missing_job_auth.json()["error"] == "E0008"
+
+        bad_host = client.get(
+            "/api/health",
+            headers={"Host": "evil.example:9000", "Authorization": f"Bearer {TOKEN}"},
+        )
+        assert bad_host.status_code == 403
+        assert bad_host.json()["error"] == "E0006"
+
+        for origin in ("https://evil.example", "null"):
+            bad_origin = client.get(
+                "/api/health",
+                headers=_headers(Origin=origin, Authorization=f"Bearer {TOKEN}"),
+            )
+            assert bad_origin.status_code == 403
+            assert bad_origin.json()["error"] == "E0007"
+
+        bad_fetch_site = client.get(
+            "/api/health",
+            headers=_headers(**{"Sec-Fetch-Site": "cross-site", "Authorization": f"Bearer {TOKEN}"}),
+        )
+        assert bad_fetch_site.status_code == 403
+        assert bad_fetch_site.json()["error"] == "E0007"
+
+        accepted = client.get("/api/health", headers=_headers(Authorization=f"Bearer {TOKEN}"))
+        assert accepted.status_code == 200
+        assert accepted.json()["engine"] == "c"
+
+
+def test_toolchain_setup_api_polls_background_progress_and_refreshes_readiness(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = {"ready": False}
+
+    def status():
+        return {
+            "ready": state["ready"],
+            "source": "managed" if state["ready"] else None,
+            "missing": [] if state["ready"] else ["zipalign", "aapt2", "apksigner", "java17"],
+            "tools": {},
+            "metadata": None,
+        }
+
+    def setup(*, progress=None):
+        if progress:
+            progress({"stage": "download", "progress": 25, "message": "공식 파일 다운로드 중"})
+        time.sleep(0.03)
+        state["ready"] = True
+        if progress:
+            progress({"stage": "done", "progress": 100, "message": "설치 완료"})
+        return {"status": "installed", "manifest": {"buildTools": {"version": "36.0.0"}}}
+
+    monkeypatch.setattr("c2a.web.server.toolchain_module.toolchain_status", status)
+    monkeypatch.setattr("c2a.web.server.toolchain_module.setup_toolchain", setup)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        assert client.get("/api/toolchain/status", headers=_headers()).status_code == 401
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        initial = client.get("/api/toolchain/status", headers=_headers())
+        assert initial.status_code == 200
+        assert initial.json()["toolchain"]["ready"] is False
+        assert initial.json()["toolchain"]["missing"] == ["zipalign", "aapt2", "apksigner", "java17"]
+
+        started = client.post("/api/toolchain/setup", headers=_headers())
+        assert started.status_code == 202
+        assert started.json()["status"] == "queued"
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            current = client.get("/api/toolchain/status", headers=_headers()).json()
+            if current["setup"] and current["setup"]["status"] in {"done", "error"}:
+                break
+            time.sleep(0.01)
+        assert current["setup"]["status"] == "done"
+        assert current["setup"]["progress"] == 100
+        assert current["toolchain"]["ready"] is True
+
+        ui = client.get("/", headers={"Host": "127.0.0.1:9000"}).text
+        assert 'id="toolchainSetupCard"' in ui
+        assert 'id="toolchainSetupButton"' in ui
+        assert "빌드 도구 자동 설치" in ui
+        assert "refreshToolchainStatus()" in ui
+
+
+def test_build_api_rejects_when_required_toolchain_is_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": False, "missing": ["zipalign"]},
+    )
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        response = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            json={"html": "<html></html>", "name": "blocked"},
+        )
+        assert response.status_code == 503
+        assert response.json()["error"] == "E0001"
+        assert "자동 설치 버튼" in response.json()["detail"]
+
+
+def test_root_sets_httponly_cookie_and_token_query_does_not_auth_api(tmp_path: Path) -> None:
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        response = client.get("/?t=" + TOKEN, follow_redirects=False)
+        assert response.status_code == 303
+        cookie = response.cookies.get(SESSION_COOKIE)
+        assert cookie
+        set_cookie = response.headers["set-cookie"].lower()
+        assert "httponly" in set_cookie
+        assert "samesite=lax" in set_cookie
+        assert "location" in response.headers
+        assert "t=" not in response.headers["location"]
+
+        authenticated = client.get(
+            "/api/health",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+        )
+        assert authenticated.status_code == 200
+        assert client.cookies.get(SESSION_COOKIE) == cookie
+        client.cookies.clear()
+        query_only = client.get("/api/health?t=" + TOKEN, headers=_headers())
+        assert query_only.status_code == 401
+        assert query_only.json()["error"] == "E0008"
+
+
+def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        ui = client.get("/", headers={"Host": "127.0.0.1:9000"})
+        assert "frame-src http://127.0.0.1:8788" in ui.headers["content-security-policy"]
+        assert "connect-src 'self' http://127.0.0.1:8788" in ui.headers["content-security-policy"]
+        html = ui.text
+        assert 'sandbox="allow-scripts allow-forms allow-popups"' in html
+        assert "allow-same-origin" not in html
+        assert 'id="previewPreset"' in html and 'id="previewRotate"' in html
+        for option in (
+            'value="small">소형·기본형 · 360×800',
+            'value="samsung">갤럭시 S+·울트라·A · 384×832',
+            'value="standard" selected>표준 (기본값) · 390×844',
+            'value="large">대화면 (Pixel 기준) · 412×915',
+            'value="foldable">폴더블 펼침 · 708×823',
+        ):
+            assert option in html
+        assert "const PREVIEW_PRESETS={small:{width:360,height:800}" in html
+        assert "previewLandscape?{width:preset.height,height:preset.width}:preset" in html
+        assert "width:var(--preview-width,390px)" in html
+        assert "height:var(--preview-height,844px)" in html
+        assert "previewFrame.style.width=" in html and "previewFrame.style.height=" in html
+        assert "phoneWrap.style.height=" in html and "transform:scale(var(--phone-scale,1))" in html
+        assert 'id="previewEmpty"' in html and 'id="previewNote"' in html
+        assert "iframe CSS viewport" in html and "390×844 세로 모드 프레임" in html
+        assert "preview-live" in html and "schedulePreview(180)" in html and "await file.text()" in html
+        assert 'id="htmlBrowseButton"' in html and 'id="iconBrowseButton"' in html
+        assert "apk.versionCode" in html and "apk.versionName" in html
+        assert "Browse…" not in html and "No file selected." not in html
+        assert 'id="glyph"' in html
+        assert "grid-template-columns:minmax(0,1fr)" in html
+        assert ".layout>*{min-width:0}" in html
+        assert "new ResizeObserver(fitPhonePreview)" in html
+        assert "calc((100vw - 58px)/390)" not in html
+        assert "new TextEncoder().encode($('htmlText').value).byteLength" in html
+        assert html.index("if(htmlSize>MAX_HTML_BYTES)") < html.index("fetch('/api/jobs'")
+        assert MAX_HTML_BYTES == 30 * 1024 * 1024
+        assert MAX_REQUEST_BYTES == MAX_HTML_BYTES + 8 * 1024 * 1024 + 1024 * 1024
+        assert "최대 30MB" in html and "30MB를 초과" in html
+
+    ui_origin = ui_origin_from_host("127.0.0.1", 9000)
+    assert ui_origin == "http://127.0.0.1:9000"
+    csp = preview_csp(ui_origin)
+    assert "frame-ancestors http://127.0.0.1:9000;" in csp
+    assert "http://localhost:9000" not in csp
+    assert "http://[::1]:9000" not in csp
+    assert "frame-ancestors 'none'" not in csp
+    assert "connect-src https:" in csp
+    assert "base-uri 'none'" in csp
+    assert ui_origin_from_host("::1", 9000) == "http://[::1]:9000"
+    assert "frame-ancestors 'none'" in preview_csp("http://127.0.0.1:9000/path")
+
+
+def test_public_root_has_no_token_and_install_guide_data_is_authenticated(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    metadata = {
+        "package": "app.c2a.template",
+        "permissions": [{"name": "android.permission.INTERNET", "maxSdkVersion": None}],
+        "allowBackup": True,
+    }
+    monkeypatch.setattr("c2a.web.server.template_apk_metadata", lambda: metadata)
+    monkeypatch.setattr("c2a.web.server.lan_ips", lambda: {"192.168.1.12"})
+    app = create_app(host="0.0.0.0", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        root = client.get("/")
+        assert root.status_code == 200
+        assert "installGuideCard" in root.text
+        assert "1. 앱에서 사용하는 기능" in root.text
+        assert "2. 다운로드하고 설치하기" in root.text
+        assert "3. Play Protect 경고" in root.text
+        assert "기술 상세 보기" in root.text
+        assert "이 앱은 웹 페이지를 보여주기 위해 인터넷에 연결합니다" in root.text
+        assert "컴퓨터에서 설치하기 (개발자용)" in root.text
+        assert root.text.count('<details class="technical-details"><summary>기술 상세 보기</summary>') == 2
+        assert "휴대폰과 컴퓨터를 같은 Wi‑Fi에 연결한 뒤" in root.text
+        assert "/guide/images/install-source-setting.svg" in root.text
+        assert "/guide/images/install-confirmation-play-protect.svg" in root.text
+        assert "자체 제작 설명용 도식" in root.text
+        assert "TechBone 원문" not in root.text
+        assert "Samsung 공식 경로" not in root.text
+        assert "READ_EXTERNAL_STORAGE" in root.text
+        assert "permissionCaveat" in root.text
+        assert "adb install -r &lt;파일&gt;" in root.text
+        assert "url.searchParams.set('attempt'" in root.text
+        assert TOKEN not in root.text
+        visible = _VisibleTextParser()
+        visible.feed(root.text)
+        visible_text = " ".join(visible.visible)
+        assert "APK 설치 안내" in visible_text
+        assert "휴대폰에서 APK 받기" in visible_text
+        for technical_term in (
+            "aapt2 dump badging",
+            "maxSdkVersion",
+            "SAF",
+            "MediaStore",
+            "allowBackup=true",
+            "DownloadManager",
+        ):
+            assert technical_term not in visible_text
+
+        unauthenticated = client.get("/api/guide", headers=_headers())
+        assert unauthenticated.status_code == 401
+        assert unauthenticated.json()["error"] == "E0008"
+
+        redeemed = client.get("/?t=" + TOKEN, follow_redirects=False)
+        assert redeemed.status_code == 303
+        assert "t=" not in redeemed.headers["location"]
+        guide = client.get("/api/guide", headers=_headers())
+        assert guide.status_code == 200
+        data = guide.json()
+        assert data["apk"] == metadata
+        assert data["permissionsSource"] == "aapt2 dump badging"
+        assert data["connection"]["token"] == TOKEN
+        assert data["connection"]["addresses"] == ["192.168.1.12"]
+        assert data["connection"]["urls"] == [f"http://192.168.1.12:9000/?t={TOKEN}"]
+
+        source_guide = client.get("/guide/images/install-source-setting.svg")
+        assert source_guide.status_code == 200
+        assert source_guide.headers["content-type"].startswith("image/svg+xml")
+        assert "Chrome" in source_guide.text
+        protect_guide = client.get("/guide/images/install-confirmation-play-protect.svg")
+        assert protect_guide.status_code == 200
+        assert protect_guide.headers["content-type"].startswith("image/svg+xml")
+        assert "Play Protect" in protect_guide.text
+        blocked_path = client.get("/guide/images/../../server.py")
+        assert blocked_path.status_code == 404
+
+
+def test_preview_server_returns_html_as_static_text_with_dynamic_csp(tmp_path: Path) -> None:
+    job_id = "a" * 32
+    preview = tmp_path / job_id / "preview"
+    preview.mkdir(parents=True)
+    payload = b"<html><script>parent.document.title</script></html>"
+    (preview / "index.html").write_bytes(payload)
+    server = PreviewServer("127.0.0.1", 0, tmp_path, "http://127.0.0.1:9000")
+    server.start()
+    try:
+        port = server.httpd.server_address[1]
+        with urlopen(f"http://127.0.0.1:{port}/preview/{job_id}/") as response:
+            assert response.read() == payload
+            csp = response.headers["Content-Security-Policy"]
+            assert "frame-ancestors http://127.0.0.1:9000" in csp
+            assert response.headers["Content-Type"].startswith("text/html")
+    finally:
+        server.close()
+
+
+def test_preview_server_accepts_live_html_only_from_ui_origin(tmp_path: Path) -> None:
+    ui_origin = "http://127.0.0.1:9000"
+    server = PreviewServer("127.0.0.1", 0, tmp_path, ui_origin)
+    server.start()
+    try:
+        port = server.httpd.server_address[1]
+        url = f"http://127.0.0.1:{port}/preview-live"
+        payload = b"<html><body><main>Live preview</main></body></html>"
+        request = Request(
+            url,
+            data=payload,
+            headers={"Origin": ui_origin, "Content-Type": "text/plain;charset=UTF-8"},
+            method="POST",
+        )
+        with urlopen(request) as response:
+            result = json.load(response)
+            assert response.status == 201
+            assert response.headers["Access-Control-Allow-Origin"] == ui_origin
+            assert response.headers["Vary"] == "Origin"
+        preview_id = result["id"]
+        assert len(preview_id) == 32
+        preview_file = tmp_path / preview_id / "preview" / "index.html"
+        preview_html = preview_file.read_bytes()
+        assert b"Live preview" in preview_html
+        assert b'body.style.setProperty("zoom"' in preview_html
+
+        forged = Request(
+            url,
+            data=payload,
+            headers={"Origin": "http://evil.example", "Content-Type": "text/plain"},
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as denied:
+            urlopen(forged)
+        assert denied.value.code == 403
+    finally:
+        server.close()
+
+
+def test_json_and_multipart_jobs_stream_events_report_and_apk(tmp_path: Path) -> None:
+    manager = JobManager(tmp_path / "jobs", max_workers=2, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, job_manager=manager)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        json_job = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            json={"html": "<html><body>one</body></html>", "name": "JSON test", "options": {"orientation": "portrait"}},
+        )
+        assert json_job.status_code == 202
+        job_id = json_job.json()["id"]
+        deadline = time.monotonic() + 5
+        running = client.get(f"/api/jobs/{job_id}", headers=_headers()).json()
+        while time.monotonic() < deadline and running["progress"] < 10:
+            time.sleep(0.01)
+            running = client.get(f"/api/jobs/{job_id}", headers=_headers()).json()
+        assert running["status"] == "running"
+        assert running["progress"] == 10
+        done = _wait_done(client, job_id)
+        assert done["status"] == "done"
+        captured = json.loads((tmp_path / "jobs" / job_id / "out" / "captured.json").read_text())
+        assert captured["engine"] == "c"
+        assert captured["name"] == "JSON test"
+        preview_html = (tmp_path / "jobs" / job_id / "preview" / "index.html").read_bytes()
+        assert b"body.style.setProperty(\"zoom\"" in preview_html
+        events = client.get(f"/api/jobs/{job_id}/events", headers=_headers())
+        assert events.status_code == 200
+        assert "event: step" in events.text and "event: done" in events.text
+        report = client.get(f"/api/jobs/{job_id}/report", headers=_headers())
+        assert report.status_code == 200
+        assert report.json()["warnings"][0]["code"] == "CLEARTEXT_CDN"
+        assert report.json()["apk"]["versionCode"] == 1
+        assert report.json()["apk"]["versionName"] == "1.0"
+        apk = client.get(f"/api/jobs/{job_id}/apk", headers=_headers())
+        assert apk.status_code == 200
+        assert apk.headers["content-type"] == "application/vnd.android.package-archive"
+        assert "attachment" in apk.headers["content-disposition"].lower()
+        assert apk.content == b"signed-apk"
+        retry = client.get(
+            f"/api/jobs/{job_id}/apk?attempt=retry-1",
+            headers=_headers(Range="bytes=0-2"),
+        )
+        assert retry.status_code == 200
+        assert retry.headers["accept-ranges"] == "none"
+        assert retry.content == b"signed-apk"
+
+        multipart_job = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            files={"icon": ("icon.png", b"png", "image/png")},
+            data={"html": "<html>two</html>", "name": "Multipart test", "options": '{"jsx":"off"}'},
+        )
+        assert multipart_job.status_code == 202
+        multipart_id = multipart_job.json()["id"]
+        assert _wait_done(client, multipart_id)["status"] == "done"
+        captured_multipart = json.loads((tmp_path / "jobs" / multipart_id / "out" / "captured.json").read_text())
+        assert captured_multipart["name"] == "Multipart test"
+        assert captured_multipart["emoji"] is None
+        assert captured_multipart["glyph"] is None
+        assert Path(captured_multipart["icon"]).read_bytes() == b"png"
+
+
+def test_api_glyph_mapping_and_cli_icon_source_exclusivity(tmp_path: Path) -> None:
+    manager = JobManager(tmp_path / "jobs", max_workers=2, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, job_manager=manager)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        headers = {"Origin": BASE, "Sec-Fetch-Site": "same-origin"}
+        glyph_job = client.post(
+            "/api/jobs",
+            headers=headers,
+            json={"html": "<html>glyph</html>", "name": "Glyph test", "options": {"glyph": "A"}},
+        )
+        assert glyph_job.status_code == 202
+        assert _wait_done(client, glyph_job.json()["id"])["status"] == "done"
+        captured = json.loads(
+            (tmp_path / "jobs" / glyph_job.json()["id"] / "out" / "captured.json").read_text()
+        )
+        assert captured["glyph"] == "A"
+        assert captured["emoji"] is None
+        assert captured["icon"] is None
+
+        both_text_sources = client.post(
+            "/api/jobs",
+            headers=headers,
+            json={
+                "html": "<html>invalid</html>",
+                "name": "Conflicting text icons",
+                "options": {"emoji": "🎨", "glyph": "A"},
+            },
+        )
+        assert both_text_sources.status_code == 422
+        assert both_text_sources.json()["error"] == "E0104"
+
+        uploaded_icon_and_emoji = client.post(
+            "/api/jobs",
+            headers=headers,
+            files={
+                "file": ("input.html", b"<html>invalid</html>", "text/html"),
+                "icon": ("icon.png", b"png", "image/png"),
+            },
+            data={"options": '{"emoji":"🎨"}'},
+        )
+        assert uploaded_icon_and_emoji.status_code == 422
+        assert uploaded_icon_and_emoji.json()["error"] == "E0104"
+
+
+def test_html_upload_limit_accepts_30mb_paste_and_rejects_over_limit(tmp_path: Path) -> None:
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, job_manager=manager)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        prefix, suffix = "<html><body>", "</body></html>"
+        html = prefix + "x" * (MAX_HTML_BYTES - len(prefix) - len(suffix)) + suffix
+        accepted = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            json={"html": html, "name": "pasted at limit"},
+        )
+        assert accepted.status_code == 202
+        assert _wait_done(client, accepted.json()["id"])["status"] == "done"
+
+        uploaded = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            files={"file": ("at-limit.html", html.encode("utf-8"), "text/html")},
+            data={"name": "uploaded at limit"},
+        )
+        assert uploaded.status_code == 202
+        assert _wait_done(client, uploaded.json()["id"])["status"] == "done"
+
+        response = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            json={"html": "x" * (MAX_HTML_BYTES + 1), "name": "large"},
+        )
+        assert response.status_code == 413
+        assert response.json()["error"] == "E0703"
+
+        oversized_upload = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            files={"file": ("over-limit.html", b"x" * (MAX_HTML_BYTES + 1), "text/html")},
+            data={"name": "large upload"},
+        )
+        assert oversized_upload.status_code == 413
+        assert oversized_upload.json()["error"] == "E0703"

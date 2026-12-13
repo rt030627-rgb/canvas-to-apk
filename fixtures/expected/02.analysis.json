@@ -1,0 +1,28 @@
+{
+  "schema": 2,
+  "input": {
+    "path": "fixtures/02-react-jsx-babel.html",
+    "bytes": 1585,
+    "sha256": "880e4093760e0cdfb895098cfbfbcd00e84f40ee74bfd8f76b05e96334c5c3a6",
+    "title": "React Habit Tracker"
+  },
+  "analysis": {
+    "jsx": { "found": true, "confidence": "high", "blocks": 1, "babelCdn": true },
+    "react": { "global": true, "scriptPresent": true, "bareImport": false, "versionDeclared": false },
+    "canvasOnlyApi": [],
+    "hosts": ["unpkg.com", "cdnjs.cloudflare.com"],
+    "cleartext": [],
+    "relative_refs": [],
+    "fixed_width": [],
+    "media": false,
+    "fileInput": false,
+    "serviceWorker": false,
+    "storage": false,
+    "downloads": false,
+    "alerts": false,
+    "big_data_uri": false,
+    "moduleScript": false,
+    "importmap": false
+  },
+  "warnings": []
+}

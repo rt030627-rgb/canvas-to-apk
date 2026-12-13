@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" role="img" aria-labelledby="title desc">
+  <title id="title">APK 설치 확인과 Play Protect 안내</title>
+  <desc id="desc">설치 확인 및 Play Protect 안내에서 사용자가 직접 내용을 확인하고 취소 또는 설치를 선택하는 흐름입니다.</desc>
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1c2b45" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M1 1 10 6 1 11" fill="none" stroke="#7b84eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="960" height="620" rx="30" fill="#f4f6fb"/>
+  <text x="48" y="58" fill="#152238" font-family="Noto Sans KR, sans-serif" font-size="29" font-weight="750">설치 경고와 확인은 사용자가 직접 선택해요</text>
+  <text x="48" y="91" fill="#69758a" font-family="Noto Sans KR, sans-serif" font-size="17">화면과 문구는 Android 버전·기기에 따라 달라질 수 있습니다</text>
+
+  <g filter="url(#shadow)">
+    <rect x="48" y="122" width="390" height="390" rx="25" fill="#ffffff"/>
+    <rect x="522" y="122" width="390" height="390" rx="25" fill="#ffffff"/>
+  </g>
+  <rect x="70" y="146" width="346" height="343" rx="18" fill="#fbfcff" stroke="#e5e9f1"/>
+  <rect x="544" y="146" width="346" height="343" rx="18" fill="#fbfcff" stroke="#e5e9f1"/>
+
+  <circle cx="97" cy="178" r="17" fill="#e8eaff"/>
+  <text x="92" y="184" fill="#535be0" font-family="Noto Sans KR, sans-serif" font-size="16" font-weight="750">1</text>
+  <text x="125" y="185" fill="#1b2940" font-family="Noto Sans KR, sans-serif" font-size="19" font-weight="750">APK 설치 확인</text>
+  <rect x="92" y="215" width="302" height="204" rx="18" fill="#ffffff" stroke="#dce3ee"/>
+  <rect x="113" y="239" width="48" height="48" rx="13" fill="#e9efff"/>
+  <path d="M127 252h20v21h-20zM131 248h12" fill="none" stroke="#5965db" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="176" y="258" fill="#24334a" font-family="Noto Sans KR, sans-serif" font-size="16" font-weight="700">다운로드한 앱</text>
+  <text x="176" y="280" fill="#7a869a" font-family="Noto Sans KR, sans-serif" font-size="12">설치할 APK 파일</text>
+  <text x="113" y="325" fill="#29374d" font-family="Noto Sans KR, sans-serif" font-size="17" font-weight="650">이 앱을 설치할까요?</text>
+  <text x="113" y="350" fill="#768297" font-family="Noto Sans KR, sans-serif" font-size="13">앱 이름과 설치 출처를 확인하세요.</text>
+  <rect x="112" y="375" width="111" height="30" rx="15" fill="#f1f3f8"/>
+  <text x="148" y="395" fill="#536178" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="650">취소</text>
+  <rect x="235" y="375" width="137" height="30" rx="15" fill="#e8eaff"/>
+  <text x="278" y="395" fill="#454fc4" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="700">설치 선택</text>
+
+  <path d="M450 312h56" fill="none" stroke="#7b84eb" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <circle cx="571" cy="178" r="17" fill="#e8eaff"/>
+  <text x="566" y="184" fill="#535be0" font-family="Noto Sans KR, sans-serif" font-size="16" font-weight="750">2</text>
+  <text x="599" y="185" fill="#1b2940" font-family="Noto Sans KR, sans-serif" font-size="19" font-weight="750">Play Protect 안내</text>
+  <rect x="566" y="215" width="302" height="204" rx="18" fill="#ffffff" stroke="#dce3ee"/>
+  <circle cx="601" cy="257" r="22" fill="#e8f3ff"/>
+  <path d="M601 241 614 246v10c0 9-5 15-13 19-8-4-13-10-13-19v-10z" fill="none" stroke="#3478c7" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="m595 257 4 4 8-9" fill="none" stroke="#3478c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="635" y="252" fill="#24334a" font-family="Noto Sans KR, sans-serif" font-size="16" font-weight="700">앱 검사 안내</text>
+  <text x="635" y="274" fill="#7a869a" font-family="Noto Sans KR, sans-serif" font-size="12">Play Protect</text>
+  <rect x="586" y="298" width="262" height="50" rx="11" fill="#fff5df"/>
+  <text x="602" y="320" fill="#765100" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="650">출처와 APK 정보를 확인한 뒤</text>
+  <text x="602" y="339" fill="#765100" font-family="Noto Sans KR, sans-serif" font-size="13">진행 여부를 직접 결정하세요.</text>
+  <rect x="586" y="367" width="116" height="30" rx="15" fill="#f1f3f8"/>
+  <text x="624" y="387" fill="#536178" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="650">취소</text>
+  <rect x="714" y="367" width="134" height="30" rx="15" fill="#e8eaff"/>
+  <text x="735" y="387" fill="#454fc4" font-family="Noto Sans KR, sans-serif" font-size="13" font-weight="700">확인 후 계속</text>
+
+  <rect x="48" y="535" width="864" height="58" rx="17" fill="#edf0ff"/>
+  <circle cx="77" cy="564" r="12" fill="#535be0"/>
+  <path d="M77 557v8m0 4v.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="101" y="559" fill="#384578" font-family="Noto Sans KR, sans-serif" font-size="14" font-weight="700">c2a는 Play Protect 경고를 끄거나 설치를 자동 승인하지 않습니다.</text>
+  <text x="101" y="580" fill="#5d6786" font-family="Noto Sans KR, sans-serif" font-size="13">취소하거나, 앱 출처와 파일을 확인한 뒤 계속할지 직접 고르세요.</text>
+</svg>

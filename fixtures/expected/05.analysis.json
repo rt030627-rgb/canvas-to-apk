@@ -1,0 +1,28 @@
+{
+  "schema": 2,
+  "input": {
+    "path": "fixtures/05-localstorage-csv.html",
+    "bytes": 3431,
+    "sha256": "11142104c58e1add2fe241781a84e476ecb62efdb27db8ec43cc0fce576c939c",
+    "title": "Saved Tasks and CSV Export"
+  },
+  "analysis": {
+    "jsx": { "found": false, "confidence": "none", "blocks": 0, "babelCdn": false },
+    "react": { "global": false, "scriptPresent": false, "bareImport": false, "versionDeclared": false },
+    "canvasOnlyApi": [],
+    "hosts": [],
+    "cleartext": [],
+    "relative_refs": [],
+    "fixed_width": [],
+    "media": false,
+    "fileInput": false,
+    "serviceWorker": false,
+    "storage": true,
+    "downloads": true,
+    "alerts": false,
+    "big_data_uri": false,
+    "moduleScript": false,
+    "importmap": false
+  },
+  "warnings": []
+}

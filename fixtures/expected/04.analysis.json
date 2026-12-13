@@ -1,0 +1,28 @@
+{
+  "schema": 2,
+  "input": {
+    "path": "fixtures/04-threejs-scene.html",
+    "bytes": 2502,
+    "sha256": "f27a5c7c5eca8112060b23cbf0b7e5873ca3909b35f20cac7fb063cb15e01989",
+    "title": "Three.js Rotating Scene"
+  },
+  "analysis": {
+    "jsx": { "found": false, "confidence": "none", "blocks": 0, "babelCdn": false },
+    "react": { "global": false, "scriptPresent": false, "bareImport": false, "versionDeclared": false },
+    "canvasOnlyApi": [],
+    "hosts": ["cdnjs.cloudflare.com"],
+    "cleartext": [],
+    "relative_refs": [],
+    "fixed_width": [],
+    "media": false,
+    "fileInput": false,
+    "serviceWorker": false,
+    "storage": false,
+    "downloads": false,
+    "alerts": false,
+    "big_data_uri": false,
+    "moduleScript": false,
+    "importmap": false
+  },
+  "warnings": []
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Three.js Rotating Scene</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f172a; color: white; font: 16px system-ui, sans-serif; }
+    main { width: min(92vw, 680px); text-align: center; }
+    #scene { width: 100%; height: 420px; overflow: hidden; border-radius: 20px; background: #111c33; }
+    button { margin: 12px 6px 0; border: 1px solid #475569; border-radius: 10px; padding: 10px 16px; background: #1e293b; color: white; font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Orbit study</h1>
+    <div id="scene" aria-label="Rotating WebGL scene"></div>
+    <button id="rotate">Rotate</button>
+    <p>Drag-free WebGL scene with an explicit rotation state.</p>
+  </main>
+  <script>
+    const host = document.getElementById('scene');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#111c33');
+    const camera = new THREE.PerspectiveCamera(45, host.clientWidth / host.clientHeight, 0.1, 100);
+    camera.position.set(3, 2.5, 5);
+    camera.lookAt(0, 0, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    host.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 2));
+    const key = new THREE.DirectionalLight(0xffffff, 2.5);
+    key.position.set(3, 4, 5);
+    scene.add(key);
+    const mesh = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.9, 0.28, 96, 14),
+      new THREE.MeshStandardMaterial({ color: '#818cf8', metalness: 0.25, roughness: 0.35 })
+    );
+    scene.add(mesh);
+    let speed = 0.006;
+    document.getElementById('rotate').addEventListener('click', () => { speed = speed < 0.02 ? 0.04 : 0.006; });
+    function frame() { requestAnimationFrame(frame); mesh.rotation.x += speed; mesh.rotation.y += speed * 1.4; renderer.render(scene, camera); }
+    frame();
+    window.addEventListener('resize', () => {
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    });
+  </script>
+</body>
+</html>

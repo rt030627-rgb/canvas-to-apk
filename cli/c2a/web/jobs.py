@@ -1,0 +1,618 @@
+"""Bounded, isolated background jobs for c2a's existing P1 build pipeline."""
+from __future__ import annotations
+
+import json
+import multiprocessing
+import os
+import shutil
+import signal
+import threading
+import time
+import uuid
+from collections.abc import Callable
+from concurrent.futures import Future, ProcessPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from .. import build as build_module
+from ..errors import C2AError
+from ..state import package_lock
+
+MAX_HTML_BYTES = 30 * 1024 * 1024
+MAX_ICON_BYTES = 8 * 1024 * 1024
+MAX_APK_BYTES = 20 * 1024 * 1024
+MAX_ACTIVE_JOBS = 8
+JOB_TTL_SECONDS = 60 * 60
+SWEEP_INTERVAL_SECONDS = 60
+JOB_TIMEOUT_SECONDS = 120
+_IMAGE_MAX_PIXELS = 40_000_000
+_JOB_ID_CHARS = frozenset("0123456789abcdef")
+
+# Pillow's decompression-bomb threshold is process-local; set it in every
+# spawned worker by assigning at module import as well as in the job child.
+Image.MAX_IMAGE_PIXELS = _IMAGE_MAX_PIXELS
+
+_PREVIEW_FIT_SCRIPT = b"""(() => {
+  let pending = false;
+  const fit = () => {
+    pending = false;
+    const root = document.documentElement;
+    const body = document.body;
+    if (!root || !body) return;
+    body.style.setProperty("zoom", "1", "important");
+    const viewportWidth = Math.max(1, root.clientWidth || window.innerWidth);
+    const contentWidth = Math.max(viewportWidth, root.scrollWidth, body.scrollWidth);
+    const scale = Math.min(1, viewportWidth / contentWidth);
+    body.style.setProperty("zoom", String(scale), "important");
+    root.style.setProperty("overflow-x", "hidden", "important");
+  };
+  const schedule = () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(fit);
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    schedule();
+    new MutationObserver(schedule).observe(document.body, {
+      subtree: true, childList: true, characterData: true
+    });
+  }, { once: true });
+  window.addEventListener("load", schedule, { once: true });
+  window.addEventListener("resize", schedule, { passive: true });
+})();"""
+
+_PROGRESS = {
+    "analyze": (10, "analyze"),
+    "patch": (25, "patch"),
+    "icon": (40, "icon"),
+    "zip": (70, "pack"),
+    "sign": (95, "sign"),
+}
+
+
+def _atomic_json(path: Path, value: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    temporary.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def _with_preview_fit(html: bytes) -> bytes:
+    """Add width fitting only to the isolated browser preview, not the APK input."""
+    script = b"<script>" + _PREVIEW_FIT_SCRIPT + b"</script>"
+    lowered = html.lower()
+    insertion = lowered.rfind(b"</body>")
+    if insertion < 0:
+        insertion = lowered.rfind(b"</html>")
+    if insertion < 0:
+        return html + script
+    return html[:insertion] + script + html[insertion:]
+
+
+def _append_event(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(payload, ensure_ascii=False) + "\n")
+        stream.flush()
+
+
+def _job_build_process(
+    job_dir_text: str,
+    input_path_text: str,
+    output_dir_text: str,
+    preview_dir_text: str,
+    work_dir_text: str,
+    name: str,
+    options: dict[str, Any],
+    icon_path_text: str | None,
+    build_callable: Callable[..., Any] | None,
+) -> None:
+    """Run one conversion in a disposable process; all entry points are picklable."""
+    Image.MAX_IMAGE_PIXELS = _IMAGE_MAX_PIXELS
+    job_dir = Path(job_dir_text)
+    input_path = Path(input_path_text)
+    output_dir = Path(output_dir_text)
+    preview_dir = Path(preview_dir_text)
+    work_dir = Path(work_dir_text)
+    events_path = job_dir / "events.jsonl"
+    result_path = job_dir / "result.json"
+    build_fn = build_callable or build_module.build_apk
+    try:
+        build_options = build_module.BuildOptions(
+            input_path=str(input_path),
+            name=name,
+            out=str(output_dir),
+            engine="c",
+            keep_work=True,
+            yes=True,
+            icon=icon_path_text,
+            work_root=str(work_dir),
+            max_apk_bytes=MAX_APK_BYTES,
+            **options,
+        )
+
+        def on_step(item: Any) -> None:
+            mapped = _PROGRESS.get(str(item.name))
+            if mapped is None:
+                return
+            progress, stage = mapped
+            _append_event(
+                events_path,
+                {
+                    "event": "step",
+                    "step": stage,
+                    "status": str(item.status),
+                    "progress": progress,
+                    "message": str(item.detail),
+                    "code": item.code,
+                },
+            )
+
+        # The lock covers package/version selection, persistent p12 creation,
+        # artifact verification, and state save in the existing build pipeline.
+        package, fresh_salt = build_module._package_and_salt(build_options)
+        if build_options.fresh_package and build_options.package_salt is None:
+            from dataclasses import replace
+
+            build_options = replace(build_options, package_salt=fresh_salt)
+        if build_callable is None:
+            result = build_module.build_apk(build_options, on_step=on_step)
+        else:
+            with package_lock(package):
+                result = build_fn(build_options, on_step=on_step)
+
+        if result.apk_path is None or not Path(result.apk_path).is_file():
+            raise C2AError("E0506", "APK 산출물이 없습니다", "빌드 파이프라인의 결과를 확인하세요")
+        apk_path = Path(result.apk_path)
+        apk_bytes = apk_path.stat().st_size
+        if apk_bytes > MAX_APK_BYTES:
+            apk_path.unlink(missing_ok=True)
+            raise C2AError(
+                "E0506",
+                f"산출 APK가 20MB를 초과합니다: {apk_bytes} bytes",
+                "입력을 줄여 20MB 이하로 다시 빌드하세요",
+            )
+
+        warnings = result.report.get("warnings", [])
+        for warning in warnings:
+            if warning.get("severity") in {"warn", "error"}:
+                _append_event(
+                    events_path,
+                    {
+                        "event": "warn",
+                        "code": warning.get("code"),
+                        "message": warning.get("detail", ""),
+                    },
+                )
+
+        preview_source = result.work_path / "index.html" if result.work_path else None
+        if preview_source and preview_source.is_file():
+            preview_dir.mkdir(parents=True, exist_ok=True)
+            (preview_dir / "index.html").write_bytes(_with_preview_fit(preview_source.read_bytes()))
+        _atomic_json(
+            result_path,
+            {
+                "ok": True,
+                "report": result.report,
+                "apk_path": str(apk_path),
+            },
+        )
+    except Exception as exc:  # noqa: BLE001 - contain any build failure to this disposable child
+        code = getattr(exc, "code", "E0001")
+        message = getattr(exc, "msg", str(exc)) or str(exc)
+        try:
+            _atomic_json(result_path, {"ok": False, "error": {"code": str(code), "message": str(message)}})
+        except OSError:
+            pass
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def _run_in_pool(
+    job_dir_text: str,
+    input_path_text: str,
+    output_dir_text: str,
+    preview_dir_text: str,
+    work_dir_text: str,
+    name: str,
+    options: dict[str, Any],
+    icon_path_text: str | None,
+    build_callable: Callable[..., Any] | None,
+) -> dict[str, Any]:
+    """Pool supervisor: one task per disposable child, so a killed build is isolated."""
+    job_dir = Path(job_dir_text)
+    child = multiprocessing.get_context("spawn").Process(
+        target=_job_build_process,
+        args=(
+            job_dir_text,
+            input_path_text,
+            output_dir_text,
+            preview_dir_text,
+            work_dir_text,
+            name,
+            options,
+            icon_path_text,
+            build_callable,
+        ),
+        name=f"c2a-build-{job_dir.name[:8]}",
+    )
+    child.start()
+    _atomic_json(job_dir / "worker.json", {"pid": child.pid, "started_at": time.time()})
+    child.join()
+    result_path = job_dir / "result.json"
+    if child.exitcode == 0 and result_path.is_file():
+        try:
+            return json.loads(result_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            pass
+    return {"ok": False, "exitcode": child.exitcode}
+
+
+@dataclass
+class Job:
+    id: str
+    directory: Path
+    created_at: float
+    name: str
+    options: dict[str, Any]
+    status: str = "queued"
+    progress: int = 0
+    report: dict[str, Any] | None = None
+    apk_path: Path | None = None
+    error: dict[str, str] | None = None
+    events: list[dict[str, Any]] = field(default_factory=list)
+    future: Future[dict[str, Any]] | None = None
+    worker_pid: int | None = None
+    worker_started_at: float | None = None
+    event_offset: int = 0
+    timed_out: bool = False
+
+
+class JobManager:
+    """In-memory job index, persistent bounded pool, TTL sweeper, and shutdown cleanup."""
+
+    def __init__(
+        self,
+        storage_root: Path,
+        *,
+        max_workers: int | None = None,
+        max_jobs: int = MAX_ACTIVE_JOBS,
+        timeout_seconds: float = JOB_TIMEOUT_SECONDS,
+        ttl_seconds: float = JOB_TTL_SECONDS,
+        sweep_interval: float = SWEEP_INTERVAL_SECONDS,
+        build_callable: Callable[..., Any] | None = None,
+    ) -> None:
+        self.storage_root = Path(storage_root).resolve()
+        self.storage_root.mkdir(parents=True, exist_ok=True)
+        self.max_workers = max_workers or max(1, (os.cpu_count() or 1) // 2)
+        self.max_jobs = max_jobs
+        self.timeout_seconds = timeout_seconds
+        self.ttl_seconds = ttl_seconds
+        self.sweep_interval = sweep_interval
+        self.build_callable = build_callable
+        self._jobs: dict[str, Job] = {}
+        self._queue: list[str] = []
+        self._condition = threading.Condition()
+        self._stop = threading.Event()
+        self._closed = False
+        self._executor = ProcessPoolExecutor(
+            max_workers=self.max_workers,
+            max_tasks_per_child=1,
+            mp_context=multiprocessing.get_context("spawn"),
+        )
+        self.sweep_once()
+        self._monitor_thread = threading.Thread(target=self._monitor, name="c2a-job-monitor", daemon=True)
+        self._sweeper_thread = threading.Thread(target=self._sweep_loop, name="c2a-job-sweeper", daemon=True)
+        self._monitor_thread.start()
+        self._sweeper_thread.start()
+
+    def submit(
+        self,
+        *,
+        html_bytes: bytes,
+        name: str,
+        options: dict[str, Any],
+        icon_bytes: bytes | None = None,
+        icon_suffix: str = ".png",
+    ) -> Job:
+        if len(html_bytes) > MAX_HTML_BYTES:
+            raise C2AError("E0703", "HTML 입력이 30MB를 초과합니다", "HTML을 30MB 이하로 줄이세요")
+        if icon_bytes is not None and len(icon_bytes) > MAX_ICON_BYTES:
+            raise C2AError("E0703", "아이콘 입력이 8MB를 초과합니다", "아이콘 파일 크기를 줄이세요")
+
+        with self._condition:
+            if self._closed:
+                raise C2AError("E0001", "작업 서버가 종료 중입니다", "c2a serve를 다시 시작하세요")
+            active = sum(job.status in {"queued", "running"} for job in self._jobs.values())
+            if active >= self.max_jobs:
+                raise C2AError("E0701", f"작업 대기열이 가득 찼습니다 (최대 {self.max_jobs}건)", "잠시 후 다시 시도하세요")
+
+            job_id = uuid.uuid4().hex
+            directory = self.storage_root / job_id
+            input_dir = directory / "input"
+            output_dir = directory / "out"
+            preview_dir = directory / "preview"
+            input_dir.mkdir(parents=True)
+            output_dir.mkdir()
+            preview_dir.mkdir()
+            created_at = time.time()
+            (directory / ".created_at").write_text(str(created_at), encoding="ascii")
+            input_path = input_dir / "input.html"
+            input_path.write_bytes(html_bytes)
+            icon_path: Path | None = None
+            if icon_bytes is not None:
+                icon_path = input_dir / f"icon{icon_suffix}"
+                icon_path.write_bytes(icon_bytes)
+
+            job = Job(id=job_id, directory=directory, created_at=created_at, name=name, options=dict(options))
+            self._jobs[job_id] = job
+            self._queue.append(job_id)
+            self._publish_locked(job, "step", step="queued", status="queued", progress=0, message="요청을 받았습니다")
+            self._dispatch_locked()
+            self._condition.notify_all()
+            return job
+
+    def _dispatch_locked(self) -> None:
+        if self._closed:
+            return
+        active_workers = sum(
+            job.future is not None and not job.future.done()
+            for job in self._jobs.values()
+            if job.status in {"queued", "running"}
+        )
+        slots = max(0, self.max_workers - active_workers)
+        while slots and self._queue:
+            job_id = self._queue.pop(0)
+            job = self._jobs.get(job_id)
+            if job is None or job.status != "queued":
+                continue
+            input_path = job.directory / "input" / "input.html"
+            output_dir = job.directory / "out"
+            preview_dir = job.directory / "preview"
+            work_dir = job.directory / "work"
+            icon_path = next((item for item in (job.directory / "input").glob("icon.*")), None)
+            try:
+                job.future = self._executor.submit(
+                    _run_in_pool,
+                    str(job.directory),
+                    str(input_path),
+                    str(output_dir),
+                    str(preview_dir),
+                    str(work_dir),
+                    job.name,
+                    job.options,
+                    str(icon_path) if icon_path else None,
+                    self.build_callable,
+                )
+            except (OSError, RuntimeError, ValueError) as exc:  # pool startup failure is confined to this job
+                self._fail_locked(job, "E0001", f"워커를 시작하지 못했습니다: {exc}")
+            slots -= 1
+
+    def _publish_locked(self, job: Job, event: str, **data: Any) -> None:
+        payload = {"event": event, "id": job.id, **data}
+        job.events.append(payload)
+        self._condition.notify_all()
+
+    def _publish(self, job: Job, event: str, **data: Any) -> None:
+        with self._condition:
+            self._publish_locked(job, event, **data)
+
+    def _refresh_worker_locked(self, job: Job) -> None:
+        marker = job.directory / "worker.json"
+        if job.worker_pid is not None or not marker.is_file():
+            return
+        try:
+            data = json.loads(marker.read_text(encoding="utf-8"))
+            job.worker_pid = int(data["pid"])
+            job.worker_started_at = float(data["started_at"])
+            job.status = "running"
+        except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError, ValueError):
+            return
+
+    def _collect_events_locked(self, job: Job) -> None:
+        path = job.directory / "events.jsonl"
+        if not path.is_file():
+            return
+        try:
+            with path.open("rb") as stream:
+                stream.seek(job.event_offset)
+                while True:
+                    line = stream.readline()
+                    if not line:
+                        break
+                    if not line.endswith(b"\n"):
+                        break
+                    job.event_offset = stream.tell()
+                    item = json.loads(line.decode("utf-8"))
+                    event = item.pop("event", "step")
+                    if event == "step":
+                        job.progress = max(job.progress, int(item.get("progress", 0)))
+                    self._publish_locked(job, event, **item)
+        except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
+            return
+
+    def _timeout_locked(self, job: Job) -> None:
+        if (
+            job.status not in {"queued", "running"}
+            or job.worker_pid is None
+            or job.worker_started_at is None
+            or job.timed_out
+            or time.time() - job.worker_started_at < self.timeout_seconds
+        ):
+            return
+        job.timed_out = True
+        _kill_process(job.worker_pid)
+
+    def _finish_locked(self, job: Job) -> None:
+        assert job.future is not None
+        self._refresh_worker_locked(job)
+        self._collect_events_locked(job)
+        try:
+            result = job.future.result()
+        except Exception as exc:  # noqa: BLE001 - surface any pool failure as a job error
+            result = {"ok": False, "error": {"code": "E0001", "message": f"워커 프로세스 오류: {exc}"}}
+        if job.timed_out:
+            self._fail_locked(job, "E0702", "작업이 120초를 초과해 워커 프로세스를 종료했습니다")
+        elif result.get("ok"):
+            job.report = result.get("report")
+            job.apk_path = Path(result["apk_path"])
+            job.status = "done"
+            job.progress = 100
+            self._publish_locked(job, "done", step="done", status="done", progress=100, message="변환이 완료됐습니다")
+        else:
+            error = result.get("error") or {}
+            code = str(error.get("code") or "E0001")
+            message = str(error.get("message") or f"워커 프로세스가 비정상 종료됐습니다 (exit={result.get('exitcode')})")
+            self._fail_locked(job, code, message)
+
+    def _fail_locked(self, job: Job, code: str, message: str) -> None:
+        if job.status in {"done", "error"}:
+            return
+        job.status = "error"
+        job.error = {"code": code, "message": message}
+        self._publish_locked(
+            job,
+            "error",
+            status="error",
+            progress=job.progress,
+            code=code,
+            message=message,
+        )
+        self._publish_locked(job, "done", step="done", status="error", progress=job.progress)
+
+    def _monitor(self) -> None:
+        while not self._stop.is_set():
+            with self._condition:
+                for job in list(self._jobs.values()):
+                    if job.status not in {"queued", "running"}:
+                        continue
+                    self._refresh_worker_locked(job)
+                    self._collect_events_locked(job)
+                    self._timeout_locked(job)
+                    if job.future is not None and job.future.done():
+                        self._finish_locked(job)
+                self._dispatch_locked()
+                self._condition.wait(timeout=0.05)
+
+    def _sweep_loop(self) -> None:
+        while not self._stop.wait(self.sweep_interval):
+            self.sweep_once()
+
+    def sweep_once(self, *, now: float | None = None) -> int:
+        current = time.time() if now is None else now
+        removed = 0
+        with self._condition:
+            for directory in self.storage_root.iterdir():
+                if not directory.is_dir() or len(directory.name) != 32 or any(ch not in _JOB_ID_CHARS for ch in directory.name):
+                    continue
+                job = self._jobs.get(directory.name)
+                if job is not None and job.status in {"queued", "running"}:
+                    continue
+                marker = directory / ".created_at"
+                try:
+                    created_at = float(marker.read_text(encoding="ascii")) if marker.is_file() else directory.stat().st_mtime
+                except (OSError, ValueError):
+                    created_at = directory.stat().st_mtime
+                if current - created_at < self.ttl_seconds:
+                    continue
+                shutil.rmtree(directory, ignore_errors=True)
+                self._jobs.pop(directory.name, None)
+                removed += 1
+        return removed
+
+    def _kill_all_workers(self) -> None:
+        with self._condition:
+            for job in self._jobs.values():
+                self._refresh_worker_locked(job)
+                if job.worker_pid is not None and job.status in {"queued", "running"}:
+                    _kill_process(job.worker_pid)
+
+    def close(self) -> None:
+        with self._condition:
+            if self._closed:
+                return
+            self._closed = True
+            self._stop.set()
+            for job in self._jobs.values():
+                if job.future is not None:
+                    job.future.cancel()
+            self._condition.notify_all()
+        self._monitor_thread.join(timeout=1)
+        self._sweeper_thread.join(timeout=1)
+        self._kill_all_workers()
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            self._kill_all_workers()
+            with self._condition:
+                pending = [job.future for job in self._jobs.values() if job.future is not None and not job.future.done()]
+            if not pending:
+                break
+            time.sleep(0.05)
+        with self._condition:
+            pending = [job.future for job in self._jobs.values() if job.future is not None and not job.future.done()]
+        if pending:
+            processes = list((getattr(self._executor, "_processes", None) or {}).values())
+            for process in processes:
+                if process.is_alive():
+                    process.kill()
+            self._kill_all_workers()
+        self._executor.shutdown(wait=True, cancel_futures=True)
+        with self._condition:
+            for job in self._jobs.values():
+                if job.status in {"queued", "running"}:
+                    self._fail_locked(job, "E0001", "서버 종료로 작업을 중단했습니다")
+            for directory in self.storage_root.iterdir():
+                if directory.is_dir() and len(directory.name) == 32 and all(ch in _JOB_ID_CHARS for ch in directory.name):
+                    shutil.rmtree(directory, ignore_errors=True)
+            self._jobs.clear()
+            self._queue.clear()
+
+    def get(self, job_id: str) -> Job | None:
+        with self._condition:
+            return self._jobs.get(job_id)
+
+    def snapshot(self, job: Job) -> dict[str, Any]:
+        with self._condition:
+            result: dict[str, Any] = {"id": job.id, "status": job.status, "progress": job.progress}
+            if job.report is not None:
+                result["report"] = job.report
+            if job.error is not None:
+                result["error"] = dict(job.error)
+            return result
+
+    def events_since(self, job_id: str, offset: int, timeout: float = 15.0) -> tuple[list[dict[str, Any]], bool]:
+        with self._condition:
+            job = self._jobs.get(job_id)
+            if job is None:
+                return [], True
+            if offset >= len(job.events) and job.status not in {"done", "error"}:
+                self._condition.wait(timeout=timeout)
+            items = list(job.events[offset:])
+            terminal = job.status in {"done", "error"} and offset + len(items) >= len(job.events)
+            return items, terminal
+
+
+def _kill_process(pid: int) -> None:
+    try:
+        os.kill(pid, signal.SIGKILL if os.name != "nt" else signal.SIGTERM)
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
+def report_summary(report: dict[str, Any]) -> dict[str, Any]:
+    """Select report fields intended for the compact UI card."""
+    analysis = report.get("analysis") or {}
+    return {
+        "build": report.get("build", {}),
+        "title": (report.get("input") or {}).get("title"),
+        "hosts": analysis.get("hosts", []),
+        "warnings": report.get("warnings", []),
+        "offline": report.get("offline", {}),
+        "icon": report.get("icon", {}),
+        "apk": report.get("apk"),
+        "patches": report.get("patches", {}),
+        "theme": report.get("theme", {}),
+    }

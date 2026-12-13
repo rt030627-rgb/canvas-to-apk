@@ -1,0 +1,28 @@
+{
+  "schema": 2,
+  "input": {
+    "path": "fixtures/03-chartjs-canvas.html",
+    "bytes": 2027,
+    "sha256": "5af016a180ae970f15a40c711e4b2efa9ee1ead1ed35aceffc98831c5a017dcf",
+    "title": "Canvas Revenue Chart"
+  },
+  "analysis": {
+    "jsx": { "found": false, "confidence": "none", "blocks": 0, "babelCdn": false },
+    "react": { "global": false, "scriptPresent": false, "bareImport": false, "versionDeclared": false },
+    "canvasOnlyApi": [],
+    "hosts": ["cdn.jsdelivr.net"],
+    "cleartext": [],
+    "relative_refs": [],
+    "fixed_width": [],
+    "media": false,
+    "fileInput": false,
+    "serviceWorker": false,
+    "storage": false,
+    "downloads": true,
+    "alerts": false,
+    "big_data_uri": false,
+    "moduleScript": false,
+    "importmap": false
+  },
+  "warnings": []
+}

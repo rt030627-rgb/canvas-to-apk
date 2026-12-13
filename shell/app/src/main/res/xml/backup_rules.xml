@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- WebView localStorage, IndexedDB, and cookies are under app_webview/ at the data root. -->
+    <include domain="root" path="app_webview/" />
+    <exclude domain="root" path="app_webview/Default/Cache/" />
+    <exclude domain="root" path="app_webview/Default/Code Cache/" />
+    <exclude domain="root" path="app_webview/Default/GPUCache/" />
+    <exclude domain="root" path="app_webview/Default/DawnCache/" />
+    <exclude domain="root" path="app_webview/Default/GrShaderCache/" />
+</full-backup-content>

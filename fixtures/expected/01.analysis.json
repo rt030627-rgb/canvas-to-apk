@@ -1,0 +1,30 @@
+{
+  "schema": 2,
+  "input": {
+    "path": "fixtures/01-tailwind-static.html",
+    "bytes": 2050,
+    "sha256": "34d8164a78703f5326adfbcde4e9bf4c5eb28f267f3e3c7187c7f602da3babd9",
+    "title": "Canvas Notes Dashboard"
+  },
+  "analysis": {
+    "jsx": { "found": false, "confidence": "none", "blocks": 0, "babelCdn": false },
+    "react": { "global": false, "scriptPresent": false, "bareImport": false, "versionDeclared": false },
+    "canvasOnlyApi": [],
+    "hosts": ["cdn.tailwindcss.com"],
+    "cleartext": [],
+    "relative_refs": [],
+    "fixed_width": ["1200px"],
+    "media": false,
+    "fileInput": false,
+    "serviceWorker": false,
+    "storage": false,
+    "downloads": false,
+    "alerts": false,
+    "big_data_uri": false,
+    "moduleScript": false,
+    "importmap": false
+  },
+  "warnings": [
+    { "code": "WIDE_LAYOUT", "severity": "warn", "detail": "고정 폭 후보: 1200px" }
+  ]
+}

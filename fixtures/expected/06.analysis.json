@@ -1,0 +1,28 @@
+{
+  "schema": 2,
+  "input": {
+    "path": "fixtures/06-react-global-no-runtime.html",
+    "bytes": 826,
+    "sha256": "df551fc7f140a5a9bbd99f98394a100a64a8a1022cea13c1b9d16f872d7c6a50",
+    "title": "React Runtime Injection Fixture (P1 only)"
+  },
+  "analysis": {
+    "jsx": { "found": false, "confidence": "none", "blocks": 0, "babelCdn": false },
+    "react": { "global": true, "scriptPresent": false, "bareImport": false, "versionDeclared": false },
+    "canvasOnlyApi": [],
+    "hosts": [],
+    "cleartext": [],
+    "relative_refs": [],
+    "fixed_width": [],
+    "media": false,
+    "fileInput": false,
+    "serviceWorker": false,
+    "storage": false,
+    "downloads": false,
+    "alerts": true,
+    "big_data_uri": false,
+    "moduleScript": false,
+    "importmap": false
+  },
+  "warnings": []
+}
