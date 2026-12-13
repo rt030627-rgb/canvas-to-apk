@@ -141,6 +141,7 @@ class C2ABridge(
         internal const val INTERNAL_ASSET_HOST = "appassets.androidplatform.net"
         internal const val INTERNAL_ASSET_SCHEME = "https"
         internal const val INTERNAL_ASSET_PATH_PREFIX = "/assets/"
+        private val EXTERNAL_APP_SCHEMES = setOf("tel", "mailto", "sms", "intent")
         private const val FORBIDDEN_FILE_NAME_CHARS = "/\\:*?\"<>|\u0000"
 
         private val WRAPPER_SCRIPT = """
@@ -211,5 +212,8 @@ class C2ABridge(
 
         internal fun mayLaunchExternalRequest(isForMainFrame: Boolean, hasGesture: Boolean): Boolean =
             isForMainFrame && hasGesture
+
+        internal fun isExternalAppScheme(scheme: String?): Boolean =
+            scheme?.lowercase(Locale.ROOT) in EXTERNAL_APP_SCHEMES
     }
 }

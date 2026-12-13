@@ -5,3 +5,9 @@
   nsExec::ExecToLog 'taskkill.exe /IM c2a-desktop.exe /T /F'
   nsExec::ExecToLog 'taskkill.exe /IM c2a-sidecar.exe /T /F'
 !macroend
+
+; Stop the desktop app and sidecar before uninstall removes their files.
+!macro NSIS_HOOK_PREUNINSTALL
+  nsExec::ExecToLog 'taskkill.exe /IM c2a-desktop.exe /T /F'
+  nsExec::ExecToLog 'taskkill.exe /IM c2a-sidecar.exe /T /F'
+!macroend

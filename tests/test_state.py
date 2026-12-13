@@ -1,5 +1,4 @@
 import json
-import locale
 import stat
 from types import SimpleNamespace
 
@@ -118,20 +117,45 @@ def test_windows_icacls_verifies_sid_with_non_ascii_account_name(tmp_path, monke
             return SimpleNamespace(returncode=0, stdout=f'"DOMAIN\\한글 사용자","{current_sid}"\n', stderr="")
         if len(calls) == 2:
             return SimpleNamespace(returncode=0, stdout="", stderr="")
-        return SimpleNamespace(returncode=0, stdout=f"{target}\n    DOMAIN\\한글 사용자:(R,W)\n", stderr="")
+        return SimpleNamespace(returncode=0, stdout=f"{target} DOMAIN\\한글 사용자:(R,W)\n", stderr="")
 
     monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={"USERNAME": "wrong-display-name"}))
     monkeypatch.setattr(state.subprocess, "run", fake_run)
     monkeypatch.setattr(state, "_account_sid", lambda account: current_sid if account == "DOMAIN\\한글 사용자" else None)
     assert state.protect_private_file(target)
     assert calls[0][0] == ["whoami", "/user", "/fo", "csv", "/nh"]
-    assert calls[0][1]["encoding"] == locale.getpreferredencoding(False)
+    assert calls[0][1]["encoding"] == "oem"
     assert calls[1][0] == ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{current_sid}:(R,W)"]
     assert calls[1][1]["check"] is False
-    assert calls[1][1]["encoding"] == locale.getpreferredencoding(False)
+    assert calls[1][1]["encoding"] == "oem"
     assert calls[1][1]["errors"] == "replace"
     assert calls[2][0] == ["icacls", str(target)]
-    assert calls[2][1]["encoding"] == locale.getpreferredencoding(False)
+    assert calls[2][1]["encoding"] == "oem"
+
+
+def test_windows_icacls_path_prefix_comparison_ignores_case(tmp_path, monkeypatch):
+    target = tmp_path / "master.key"
+    target.write_bytes(b"x" * 32)
+    calls = 0
+    current_sid = "S-1-5-21-100-200-300-1001"
+
+    def fake_run(_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return SimpleNamespace(returncode=0, stdout=f'"DOMAIN\\test-user","{current_sid}"\n', stderr="")
+        if calls == 2:
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        return SimpleNamespace(
+            returncode=0,
+            stdout=f"{str(target).swapcase()} DOMAIN\\test-user:(R,W)\n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={"USERNAME": "test-user"}))
+    monkeypatch.setattr(state.subprocess, "run", fake_run)
+    monkeypatch.setattr(state, "_account_sid", lambda account: current_sid if account == "DOMAIN\\test-user" else None)
+    assert state.protect_private_file(target)
 
 
 def test_windows_icacls_rejects_unexpected_acl_entries(tmp_path, monkeypatch):

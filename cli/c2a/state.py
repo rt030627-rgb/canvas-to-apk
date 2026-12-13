@@ -24,6 +24,11 @@ _PACKAGE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _WINDOWS_SID_RE = re.compile(r"\bS-\d-\d+(?:-\d+)+\b", re.IGNORECASE)
 
 
+def _command_encoding() -> str:
+    """Use the Windows OEM code page for console tools, with a portable fallback."""
+    return "oem" if os.name == "nt" else locale.getpreferredencoding(False)
+
+
 def home_dir() -> Path:
     """Return C2A_HOME or ~/.c2a, always expanded and resolved."""
     configured = os.environ.get("C2A_HOME")
@@ -218,7 +223,7 @@ def _current_windows_sid() -> str | None:
             check=False,
             capture_output=True,
             text=True,
-            encoding=locale.getpreferredencoding(False),
+            encoding=_command_encoding(),
             errors="replace",
         )
     except (OSError, subprocess.SubprocessError):
@@ -290,7 +295,7 @@ def protect_private_file(path: str | Path) -> bool:
             if user_sid is None:
                 print(f"경고: {target.name} 현재 사용자 SID를 확인하지 못했습니다.", file=sys.stderr)
                 return False
-            encoding = locale.getpreferredencoding(False)
+            encoding = _command_encoding()
             result = subprocess.run(
                 ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{user_sid}:(R,W)"],
                 check=False,
@@ -320,10 +325,18 @@ def protect_private_file(path: str | Path) -> bool:
                 )
                 return False
             entries: list[tuple[str, set[str]]] = []
+            target_prefix = str(target)
             for line in ((verified.stdout or "") + "\n" + (verified.stderr or "")).splitlines():
+                line = line.strip()
+                if (
+                    len(line) > len(target_prefix)
+                    and line[: len(target_prefix)].casefold() == target_prefix.casefold()
+                    and line[len(target_prefix)].isspace()
+                ):
+                    line = line[len(target_prefix) :].lstrip()
                 if ":(" not in line:
                     continue
-                principal, rights_text = line.strip().rsplit(":(", 1)
+                principal, rights_text = line.rsplit(":(", 1)
                 rights = {part.strip() for part in rights_text.rstrip(")").split(",")}
                 entries.append((principal, rights))
             if len(entries) != 1:

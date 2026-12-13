@@ -1,5 +1,6 @@
 package app.c2a.k3f9x2m8q1
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.WebResourceRequest
@@ -7,6 +8,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
+import java.util.Locale
 
 internal class AssetClient(
     private val act: MainActivity,
@@ -50,12 +52,13 @@ internal class AssetClient(
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val uri = request.url
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
         if (!request.isForMainFrame) {
             // Permit ordinary HTTP(S) subframe embedding; consume every other
             // scheme so frames cannot trigger external intents.
-            return uri.scheme?.lowercase() !in WEB_SCHEMES
+            return scheme !in WEB_SCHEMES
         }
-        return when (uri.scheme) {
+        return when (scheme) {
             "http", "https" -> {
                 if (C2ABridge.isTrustedAssetUrl(uri)) {
                     false
@@ -64,7 +67,21 @@ internal class AssetClient(
                     true
                 } else true
             }
-            else -> true
+            "intent" -> {
+                if (C2ABridge.mayLaunchExternalRequest(request.isForMainFrame, request.hasGesture())) {
+                    act.tryStartIntent(uri)
+                }
+                true
+            }
+            else -> {
+                if (
+                    C2ABridge.isExternalAppScheme(scheme) &&
+                    C2ABridge.mayLaunchExternalRequest(request.isForMainFrame, request.hasGesture())
+                ) {
+                    runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                }
+                true
+            }
         }
     }
 

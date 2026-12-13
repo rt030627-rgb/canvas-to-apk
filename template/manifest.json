@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "builtAt": "2026-12-14T00:07:34+09:00",
-  "sha256": "db6b509e496293150d80a7f5c589908bfefc07e0ee448207f1a24bdd268d4ae8",
-  "bytes": 2243694,
+  "builtAt": "2026-12-14T01:51:40+09:00",
+  "sha256": "8b84803804eff58f9d980cf6626b2c895f7e667b44a8351334d4d4edcc0c1421",
+  "bytes": 2243826,
   "packageTemplate": "app.c2a.k3f9x2m8q1",
   "entries": [
     {
@@ -22,8 +22,8 @@
     {
       "name": "assets/dexopt/baseline.prof",
       "method": "stored",
-      "size": 1360,
-      "csize": 1360,
+      "size": 1350,
+      "csize": 1350,
       "offset": 316
     },
     {
@@ -31,6027 +31,6027 @@
       "method": "stored",
       "size": 219,
       "csize": 219,
-      "offset": 1736
+      "offset": 1724
     },
     {
       "name": "classes.dex",
       "method": "deflate",
-      "size": 1183828,
-      "csize": 573398,
-      "offset": 1996
+      "size": 1184208,
+      "csize": 573542,
+      "offset": 1984
     },
     {
       "name": "assets/THIRD_PARTY_NOTICES.txt",
       "method": "deflate",
       "size": 520,
       "csize": 281,
-      "offset": 575454
+      "offset": 575586
     },
     {
       "name": "assets/c2a_config.json",
       "method": "deflate",
       "size": 152,
       "csize": 113,
-      "offset": 575787
+      "offset": 575919
     },
     {
       "name": "assets/index.html",
       "method": "deflate",
       "size": 414,
       "csize": 286,
-      "offset": 575947
+      "offset": 576079
     },
     {
       "name": "AndroidManifest.xml",
       "method": "deflate",
       "size": 6656,
       "csize": 1971,
-      "offset": 576282
+      "offset": 576414
     },
     {
       "name": "res/anim-v21/fragment_fast_out_extra_slow_in.xml",
       "method": "deflate",
       "size": 364,
       "csize": 218,
-      "offset": 578331
+      "offset": 578463
     },
     {
       "name": "res/anim/abc_fade_in.xml",
       "method": "deflate",
       "size": 388,
       "csize": 216,
-      "offset": 578603
+      "offset": 578735
     },
     {
       "name": "res/anim/abc_fade_out.xml",
       "method": "deflate",
       "size": 388,
       "csize": 218,
-      "offset": 578874
+      "offset": 579006
     },
     {
       "name": "res/anim/abc_grow_fade_in_from_bottom.xml",
       "method": "deflate",
       "size": 852,
       "csize": 376,
-      "offset": 579163
+      "offset": 579295
     },
     {
       "name": "res/anim/abc_popup_enter.xml",
       "method": "deflate",
       "size": 508,
       "csize": 258,
-      "offset": 579597
+      "offset": 579729
     },
     {
       "name": "res/anim/abc_popup_exit.xml",
       "method": "deflate",
       "size": 508,
       "csize": 259,
-      "offset": 579912
+      "offset": 580044
     },
     {
       "name": "res/anim/abc_shrink_fade_out_from_bottom.xml",
       "method": "deflate",
       "size": 852,
       "csize": 377,
-      "offset": 580245
+      "offset": 580377
     },
     {
       "name": "res/anim/abc_slide_in_bottom.xml",
       "method": "deflate",
       "size": 396,
       "csize": 228,
-      "offset": 580684
+      "offset": 580816
     },
     {
       "name": "res/anim/abc_slide_in_top.xml",
       "method": "deflate",
       "size": 396,
       "csize": 229,
-      "offset": 580971
+      "offset": 581103
     },
     {
       "name": "res/anim/abc_slide_out_bottom.xml",
       "method": "deflate",
       "size": 396,
       "csize": 227,
-      "offset": 581263
+      "offset": 581395
     },
     {
       "name": "res/anim/abc_slide_out_top.xml",
       "method": "deflate",
       "size": 396,
       "csize": 228,
-      "offset": 581550
+      "offset": 581682
     },
     {
       "name": "res/anim/abc_tooltip_enter.xml",
       "method": "deflate",
       "size": 388,
       "csize": 217,
-      "offset": 581838
+      "offset": 581970
     },
     {
       "name": "res/anim/abc_tooltip_exit.xml",
       "method": "deflate",
       "size": 388,
       "csize": 217,
-      "offset": 582114
+      "offset": 582246
     },
     {
       "name": "res/anim/btn_checkbox_to_checked_box_inner_merged_animation.xml",
       "method": "deflate",
       "size": 2124,
       "csize": 640,
-      "offset": 582424
+      "offset": 582556
     },
     {
       "name": "res/anim/btn_checkbox_to_checked_box_outer_merged_animation.xml",
       "method": "deflate",
       "size": 2780,
       "csize": 742,
-      "offset": 583157
+      "offset": 583289
     },
     {
       "name": "res/anim/btn_checkbox_to_checked_icon_null_animation.xml",
       "method": "deflate",
       "size": 1196,
       "csize": 397,
-      "offset": 583985
+      "offset": 584117
     },
     {
       "name": "res/anim/btn_checkbox_to_unchecked_box_inner_merged_animation.xml",
       "method": "deflate",
       "size": 2360,
       "csize": 660,
-      "offset": 584477
+      "offset": 584609
     },
     {
       "name": "res/anim/btn_checkbox_to_unchecked_check_path_merged_animation.xml",
       "method": "deflate",
       "size": 2520,
       "csize": 731,
-      "offset": 585233
+      "offset": 585365
     },
     {
       "name": "res/anim/btn_checkbox_to_unchecked_icon_null_animation.xml",
       "method": "deflate",
       "size": 1196,
       "csize": 397,
-      "offset": 586052
+      "offset": 586184
     },
     {
       "name": "res/anim/btn_radio_to_off_mtrl_dot_group_animation.xml",
       "method": "deflate",
       "size": 1656,
       "csize": 431,
-      "offset": 586533
+      "offset": 586665
     },
     {
       "name": "res/anim/btn_radio_to_off_mtrl_ring_outer_animation.xml",
       "method": "deflate",
       "size": 1656,
       "csize": 433,
-      "offset": 587049
+      "offset": 587181
     },
     {
       "name": "res/anim/btn_radio_to_off_mtrl_ring_outer_path_animation.xml",
       "method": "deflate",
       "size": 1028,
       "csize": 373,
-      "offset": 587572
+      "offset": 587704
     },
     {
       "name": "res/anim/btn_radio_to_on_mtrl_dot_group_animation.xml",
       "method": "deflate",
       "size": 1656,
       "csize": 421,
-      "offset": 588028
+      "offset": 588160
     },
     {
       "name": "res/anim/btn_radio_to_on_mtrl_ring_outer_animation.xml",
       "method": "deflate",
       "size": 1656,
       "csize": 428,
-      "offset": 588533
+      "offset": 588665
     },
     {
       "name": "res/anim/btn_radio_to_on_mtrl_ring_outer_path_animation.xml",
       "method": "deflate",
       "size": 1028,
       "csize": 380,
-      "offset": 589050
+      "offset": 589182
     },
     {
       "name": "res/anim/design_bottom_sheet_slide_in.xml",
       "method": "deflate",
       "size": 616,
       "csize": 299,
-      "offset": 589501
+      "offset": 589633
     },
     {
       "name": "res/anim/design_bottom_sheet_slide_out.xml",
       "method": "deflate",
       "size": 616,
       "csize": 298,
-      "offset": 589872
+      "offset": 590004
     },
     {
       "name": "res/anim/design_snackbar_in.xml",
       "method": "deflate",
       "size": 312,
       "csize": 180,
-      "offset": 590231
+      "offset": 590363
     },
     {
       "name": "res/anim/design_snackbar_out.xml",
       "method": "deflate",
       "size": 312,
       "csize": 178,
-      "offset": 590473
+      "offset": 590605
     },
     {
       "name": "res/anim/linear_indeterminate_line1_head_interpolator.xml",
       "method": "deflate",
       "size": 400,
       "csize": 214,
-      "offset": 590738
+      "offset": 590870
     },
     {
       "name": "res/anim/linear_indeterminate_line1_tail_interpolator.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 591039
+      "offset": 591171
     },
     {
       "name": "res/anim/linear_indeterminate_line2_head_interpolator.xml",
       "method": "deflate",
       "size": 400,
       "csize": 207,
-      "offset": 591337
+      "offset": 591469
     },
     {
       "name": "res/anim/linear_indeterminate_line2_tail_interpolator.xml",
       "method": "deflate",
       "size": 400,
       "csize": 216,
-      "offset": 591631
+      "offset": 591763
     },
     {
       "name": "res/anim/m3_bottom_sheet_slide_in.xml",
       "method": "deflate",
       "size": 616,
       "csize": 300,
-      "offset": 591914
+      "offset": 592046
     },
     {
       "name": "res/anim/m3_bottom_sheet_slide_out.xml",
       "method": "deflate",
       "size": 656,
       "csize": 306,
-      "offset": 592282
+      "offset": 592414
     },
     {
       "name": "res/anim/m3_motion_fade_enter.xml",
       "method": "deflate",
       "size": 812,
       "csize": 373,
-      "offset": 592651
+      "offset": 592783
     },
     {
       "name": "res/anim/m3_motion_fade_exit.xml",
       "method": "deflate",
       "size": 508,
       "csize": 262,
-      "offset": 593086
+      "offset": 593218
     },
     {
       "name": "res/anim/m3_side_sheet_enter_from_left.xml",
       "method": "deflate",
       "size": 464,
       "csize": 245,
-      "offset": 593420
+      "offset": 593552
     },
     {
       "name": "res/anim/m3_side_sheet_enter_from_right.xml",
       "method": "deflate",
       "size": 464,
       "csize": 245,
-      "offset": 593738
+      "offset": 593870
     },
     {
       "name": "res/anim/m3_side_sheet_exit_to_left.xml",
       "method": "deflate",
       "size": 464,
       "csize": 244,
-      "offset": 594052
+      "offset": 594184
     },
     {
       "name": "res/anim/m3_side_sheet_exit_to_right.xml",
       "method": "deflate",
       "size": 464,
       "csize": 245,
-      "offset": 594366
+      "offset": 594498
     },
     {
       "name": "res/anim/mtrl_bottom_sheet_slide_in.xml",
       "method": "deflate",
       "size": 616,
       "csize": 299,
-      "offset": 594680
+      "offset": 594812
     },
     {
       "name": "res/anim/mtrl_bottom_sheet_slide_out.xml",
       "method": "deflate",
       "size": 616,
       "csize": 296,
-      "offset": 595049
+      "offset": 595181
     },
     {
       "name": "res/anim/mtrl_card_lowers_interpolator.xml",
       "method": "deflate",
       "size": 400,
       "csize": 216,
-      "offset": 595417
+      "offset": 595549
     },
     {
       "name": "res/animator/chevron_checked_unchecked.xml",
       "method": "deflate",
       "size": 444,
       "csize": 245,
-      "offset": 595705
+      "offset": 595837
     },
     {
       "name": "res/animator/chevron_unchecked_checked.xml",
       "method": "deflate",
       "size": 444,
       "csize": 245,
-      "offset": 596022
+      "offset": 596154
     },
     {
       "name": "res/animator/design_appbar_state_list_animator.xml",
       "method": "deflate",
       "size": 1216,
       "csize": 444,
-      "offset": 596347
+      "offset": 596479
     },
     {
       "name": "res/animator/design_fab_hide_motion_spec.xml",
       "method": "deflate",
       "size": 796,
       "csize": 330,
-      "offset": 596865
+      "offset": 596997
     },
     {
       "name": "res/animator/design_fab_show_motion_spec.xml",
       "method": "deflate",
       "size": 796,
       "csize": 327,
-      "offset": 597269
+      "offset": 597401
     },
     {
       "name": "res/animator/fragment_close_enter.xml",
       "method": "deflate",
       "size": 1128,
       "csize": 395,
-      "offset": 597663
+      "offset": 597795
     },
     {
       "name": "res/animator/fragment_close_exit.xml",
       "method": "deflate",
       "size": 1128,
       "csize": 395,
-      "offset": 598124
+      "offset": 598256
     },
     {
       "name": "res/animator/fragment_fade_enter.xml",
       "method": "deflate",
       "size": 452,
       "csize": 265,
-      "offset": 598585
+      "offset": 598717
     },
     {
       "name": "res/animator/fragment_fade_exit.xml",
       "method": "deflate",
       "size": 452,
       "csize": 265,
-      "offset": 598915
+      "offset": 599047
     },
     {
       "name": "res/animator/fragment_open_enter.xml",
       "method": "deflate",
       "size": 1128,
       "csize": 389,
-      "offset": 599246
+      "offset": 599378
     },
     {
       "name": "res/animator/fragment_open_exit.xml",
       "method": "deflate",
       "size": 1128,
       "csize": 392,
-      "offset": 599700
+      "offset": 599832
     },
     {
       "name": "res/animator/m3_appbar_state_list_animator.xml",
       "method": "deflate",
       "size": 1216,
       "csize": 438,
-      "offset": 600168
+      "offset": 600300
     },
     {
       "name": "res/animator/m3_btn_elevated_btn_state_list_anim.xml",
       "method": "deflate",
       "size": 1796,
       "csize": 519,
-      "offset": 600688
+      "offset": 600820
     },
     {
       "name": "res/animator/m3_btn_state_list_anim.xml",
       "method": "deflate",
       "size": 1796,
       "csize": 519,
-      "offset": 601276
+      "offset": 601408
     },
     {
       "name": "res/animator/m3_card_elevated_state_list_anim.xml",
       "method": "deflate",
       "size": 1632,
       "csize": 537,
-      "offset": 601874
+      "offset": 602006
     },
     {
       "name": "res/animator/m3_card_state_list_anim.xml",
       "method": "deflate",
       "size": 1584,
       "csize": 529,
-      "offset": 602481
+      "offset": 602613
     },
     {
       "name": "res/animator/m3_chip_state_list_anim.xml",
       "method": "deflate",
       "size": 1180,
       "csize": 418,
-      "offset": 603080
+      "offset": 603212
     },
     {
       "name": "res/animator/m3_elevated_chip_state_list_anim.xml",
       "method": "deflate",
       "size": 1072,
       "csize": 398,
-      "offset": 603577
+      "offset": 603709
     },
     {
       "name": "res/animator/m3_extended_fab_change_size_collapse_motion_spec.xml",
       "method": "deflate",
       "size": 1116,
       "csize": 381,
-      "offset": 604070
+      "offset": 604202
     },
     {
       "name": "res/animator/m3_extended_fab_change_size_expand_motion_spec.xml",
       "method": "deflate",
       "size": 1116,
       "csize": 382,
-      "offset": 604544
+      "offset": 604676
     },
     {
       "name": "res/animator/m3_extended_fab_hide_motion_spec.xml",
       "method": "deflate",
       "size": 820,
       "csize": 360,
-      "offset": 605005
+      "offset": 605137
     },
     {
       "name": "res/animator/m3_extended_fab_show_motion_spec.xml",
       "method": "deflate",
       "size": 820,
       "csize": 356,
-      "offset": 605444
+      "offset": 605576
     },
     {
       "name": "res/animator/m3_extended_fab_state_list_animator.xml",
       "method": "deflate",
       "size": 2724,
       "csize": 616,
-      "offset": 605882
+      "offset": 606014
     },
     {
       "name": "res/animator/m3_fab_state_list_animator.xml",
       "method": "deflate",
       "size": 2724,
       "csize": 616,
-      "offset": 606571
+      "offset": 606703
     },
     {
       "name": "res/animator/m3_split_button_chevron_overshoot_interpolator.xml",
       "method": "deflate",
       "size": 284,
       "csize": 168,
-      "offset": 607280
+      "offset": 607412
     },
     {
       "name": "res/animator/m3_split_button_chevron_reverse_rotation.xml",
       "method": "deflate",
       "size": 604,
       "csize": 318,
-      "offset": 607535
+      "offset": 607667
     },
     {
       "name": "res/animator/m3_split_button_chevron_rotation.xml",
       "method": "deflate",
       "size": 604,
       "csize": 318,
-      "offset": 607932
+      "offset": 608064
     },
     {
       "name": "res/animator/mtrl_btn_state_list_anim.xml",
       "method": "deflate",
       "size": 2664,
       "csize": 609,
-      "offset": 608321
+      "offset": 608453
     },
     {
       "name": "res/animator/mtrl_btn_unelevated_state_list_anim.xml",
       "method": "deflate",
       "size": 120,
       "csize": 66,
-      "offset": 609012
+      "offset": 609144
     },
     {
       "name": "res/animator/mtrl_card_state_list_anim.xml",
       "method": "deflate",
       "size": 1208,
       "csize": 487,
-      "offset": 609150
+      "offset": 609282
     },
     {
       "name": "res/animator/mtrl_chip_state_list_anim.xml",
       "method": "deflate",
       "size": 1072,
       "csize": 390,
-      "offset": 609709
+      "offset": 609841
     },
     {
       "name": "res/animator/mtrl_extended_fab_change_size_collapse_motion_spec.xml",
       "method": "deflate",
       "size": 1116,
       "csize": 378,
-      "offset": 610196
+      "offset": 610328
     },
     {
       "name": "res/animator/mtrl_extended_fab_change_size_expand_motion_spec.xml",
       "method": "deflate",
       "size": 1116,
       "csize": 379,
-      "offset": 610669
+      "offset": 610801
     },
     {
       "name": "res/animator/mtrl_extended_fab_hide_motion_spec.xml",
       "method": "deflate",
       "size": 608,
       "csize": 322,
-      "offset": 611129
+      "offset": 611261
     },
     {
       "name": "res/animator/mtrl_extended_fab_show_motion_spec.xml",
       "method": "deflate",
       "size": 820,
       "csize": 361,
-      "offset": 611532
+      "offset": 611664
     },
     {
       "name": "res/animator/mtrl_extended_fab_state_list_animator.xml",
       "method": "deflate",
       "size": 2724,
       "csize": 615,
-      "offset": 611977
+      "offset": 612109
     },
     {
       "name": "res/animator/mtrl_fab_hide_motion_spec.xml",
       "method": "deflate",
       "size": 796,
       "csize": 333,
-      "offset": 612664
+      "offset": 612796
     },
     {
       "name": "res/animator/mtrl_fab_show_motion_spec.xml",
       "method": "deflate",
       "size": 796,
       "csize": 338,
-      "offset": 613069
+      "offset": 613201
     },
     {
       "name": "res/animator/mtrl_fab_transformation_sheet_collapse_spec.xml",
       "method": "deflate",
       "size": 1888,
       "csize": 512,
-      "offset": 613497
+      "offset": 613629
     },
     {
       "name": "res/animator/mtrl_fab_transformation_sheet_expand_spec.xml",
       "method": "deflate",
       "size": 1888,
       "csize": 510,
-      "offset": 614097
+      "offset": 614229
     },
     {
       "name": "res/color-night-v8/material_timepicker_button_stroke.xml",
       "method": "deflate",
       "size": 376,
       "csize": 206,
-      "offset": 614693
+      "offset": 614825
     },
     {
       "name": "res/color-night-v8/material_timepicker_clockface.xml",
       "method": "deflate",
       "size": 376,
       "csize": 206,
-      "offset": 614981
+      "offset": 615113
     },
     {
       "name": "res/color-night-v8/material_timepicker_modebutton_tint.xml",
       "method": "deflate",
       "size": 340,
       "csize": 180,
-      "offset": 615275
+      "offset": 615407
     },
     {
       "name": "res/color-v23/abc_btn_colored_borderless_text_material.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 615543
+      "offset": 615675
     },
     {
       "name": "res/color-v23/abc_btn_colored_text_material.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 615862
+      "offset": 615994
     },
     {
       "name": "res/color-v23/abc_color_highlight_material.xml",
       "method": "deflate",
       "size": 544,
       "csize": 258,
-      "offset": 616180
+      "offset": 616312
     },
     {
       "name": "res/color-v23/abc_tint_btn_checkable.xml",
       "method": "deflate",
       "size": 624,
       "csize": 272,
-      "offset": 616508
+      "offset": 616640
     },
     {
       "name": "res/color-v23/abc_tint_default.xml",
       "method": "deflate",
       "size": 1120,
       "csize": 368,
-      "offset": 616844
+      "offset": 616976
     },
     {
       "name": "res/color-v23/abc_tint_edittext.xml",
       "method": "deflate",
       "size": 668,
       "csize": 281,
-      "offset": 617277
+      "offset": 617409
     },
     {
       "name": "res/color-v23/abc_tint_seek_thumb.xml",
       "method": "deflate",
       "size": 500,
       "csize": 241,
-      "offset": 617625
+      "offset": 617757
     },
     {
       "name": "res/color-v23/abc_tint_spinner.xml",
       "method": "deflate",
       "size": 668,
       "csize": 281,
-      "offset": 617930
+      "offset": 618062
     },
     {
       "name": "res/color-v23/abc_tint_switch_track.xml",
       "method": "deflate",
       "size": 664,
       "csize": 281,
-      "offset": 618280
+      "offset": 618412
     },
     {
       "name": "res/color-v31/m3_dynamic_dark_default_color_primary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 618651
+      "offset": 618783
     },
     {
       "name": "res/color-v31/m3_dynamic_dark_default_color_secondary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 618983
+      "offset": 619115
     },
     {
       "name": "res/color-v31/m3_dynamic_dark_highlighted_text.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 619305
+      "offset": 619437
     },
     {
       "name": "res/color-v31/m3_dynamic_dark_hint_foreground.xml",
       "method": "deflate",
       "size": 564,
       "csize": 259,
-      "offset": 619585
+      "offset": 619717
     },
     {
       "name": "res/color-v31/m3_dynamic_dark_primary_text_disable_only.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 619933
+      "offset": 620065
     },
     {
       "name": "res/color-v31/m3_dynamic_default_color_primary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 241,
-      "offset": 620258
+      "offset": 620390
     },
     {
       "name": "res/color-v31/m3_dynamic_default_color_secondary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 243,
-      "offset": 620586
+      "offset": 620718
     },
     {
       "name": "res/color-v31/m3_dynamic_highlighted_text.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 620904
+      "offset": 621036
     },
     {
       "name": "res/color-v31/m3_dynamic_hint_foreground.xml",
       "method": "deflate",
       "size": 564,
       "csize": 259,
-      "offset": 621180
+      "offset": 621312
     },
     {
       "name": "res/color-v31/m3_dynamic_primary_text_disable_only.xml",
       "method": "deflate",
       "size": 500,
       "csize": 241,
-      "offset": 621523
+      "offset": 621655
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral12.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 621844
+      "offset": 621976
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral17.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 622125
+      "offset": 622257
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral22.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 622406
+      "offset": 622538
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral24.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 622688
+      "offset": 622820
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral4.xml",
       "method": "deflate",
       "size": 376,
       "csize": 200,
-      "offset": 622969
+      "offset": 623101
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral6.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 623248
+      "offset": 623380
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral87.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 623530
+      "offset": 623662
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral92.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 623812
+      "offset": 623944
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral94.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 624094
+      "offset": 624226
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral96.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 624376
+      "offset": 624508
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral98.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 624658
+      "offset": 624790
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant12.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 624948
+      "offset": 625080
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant17.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 625237
+      "offset": 625369
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant22.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 625526
+      "offset": 625658
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant24.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 625815
+      "offset": 625947
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant4.xml",
       "method": "deflate",
       "size": 376,
       "csize": 200,
-      "offset": 626104
+      "offset": 626236
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant6.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 626391
+      "offset": 626523
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant87.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 626681
+      "offset": 626813
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant92.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 626970
+      "offset": 627102
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant94.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 627260
+      "offset": 627392
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant96.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 627550
+      "offset": 627682
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_neutral_variant98.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 627840
+      "offset": 627972
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_primary98.xml",
       "method": "deflate",
       "size": 376,
       "csize": 203,
-      "offset": 628122
+      "offset": 628254
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_secondary98.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 628407
+      "offset": 628539
     },
     {
       "name": "res/color-v31/m3_ref_palette_dynamic_tertiary98.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 628690
+      "offset": 628822
     },
     {
       "name": "res/color/abc_background_cache_hint_selector_material_dark.xml",
       "method": "deflate",
       "size": 468,
       "csize": 231,
-      "offset": 628984
+      "offset": 629116
     },
     {
       "name": "res/color/abc_background_cache_hint_selector_material_light.xml",
       "method": "deflate",
       "size": 468,
       "csize": 231,
-      "offset": 629308
+      "offset": 629440
     },
     {
       "name": "res/color/abc_hint_foreground_material_dark.xml",
       "method": "deflate",
       "size": 564,
       "csize": 260,
-      "offset": 629616
+      "offset": 629748
     },
     {
       "name": "res/color/abc_hint_foreground_material_light.xml",
       "method": "deflate",
       "size": 564,
       "csize": 259,
-      "offset": 629954
+      "offset": 630086
     },
     {
       "name": "res/color/abc_primary_text_disable_only_material_dark.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 630300
+      "offset": 630432
     },
     {
       "name": "res/color/abc_primary_text_disable_only_material_light.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 630616
+      "offset": 630748
     },
     {
       "name": "res/color/abc_primary_text_material_dark.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 630918
+      "offset": 631050
     },
     {
       "name": "res/color/abc_primary_text_material_light.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 631221
+      "offset": 631353
     },
     {
       "name": "res/color/abc_search_url_text.xml",
       "method": "deflate",
       "size": 588,
       "csize": 250,
-      "offset": 631512
+      "offset": 631644
     },
     {
       "name": "res/color/abc_secondary_text_material_dark.xml",
       "method": "deflate",
       "size": 464,
       "csize": 229,
-      "offset": 631838
+      "offset": 631970
     },
     {
       "name": "res/color/abc_secondary_text_material_light.xml",
       "method": "deflate",
       "size": 464,
       "csize": 229,
-      "offset": 632144
+      "offset": 632276
     },
     {
       "name": "res/color/design_box_stroke_color.xml",
       "method": "deflate",
       "size": 712,
       "csize": 284,
-      "offset": 632440
+      "offset": 632572
     },
     {
       "name": "res/color/design_error.xml",
       "method": "deflate",
       "size": 464,
       "csize": 229,
-      "offset": 632780
+      "offset": 632912
     },
     {
       "name": "res/color/design_icon_tint.xml",
       "method": "deflate",
       "size": 376,
       "csize": 207,
-      "offset": 633069
+      "offset": 633201
     },
     {
       "name": "res/color/m3_appbar_overlay_color.xml",
       "method": "deflate",
       "size": 376,
       "csize": 207,
-      "offset": 633343
+      "offset": 633475
     },
     {
       "name": "res/color/m3_assist_chip_icon_tint_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 243,
-      "offset": 633624
+      "offset": 633756
     },
     {
       "name": "res/color/m3_assist_chip_stroke_color.xml",
       "method": "deflate",
       "size": 872,
       "csize": 331,
-      "offset": 633938
+      "offset": 634070
     },
     {
       "name": "res/color/m3_bottom_sheet_drag_handle_color.xml",
       "method": "deflate",
       "size": 340,
       "csize": 179,
-      "offset": 634346
+      "offset": 634478
     },
     {
       "name": "res/color/m3_button_background_color_selector.xml",
       "method": "deflate",
       "size": 748,
       "csize": 303,
-      "offset": 634604
+      "offset": 634736
     },
     {
       "name": "res/color/m3_button_foreground_color_selector.xml",
       "method": "deflate",
       "size": 768,
       "csize": 305,
-      "offset": 634986
+      "offset": 635118
     },
     {
       "name": "res/color/m3_button_outline_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 249,
-      "offset": 635367
+      "offset": 635499
     },
     {
       "name": "res/color/m3_button_ripple_color.xml",
       "method": "deflate",
       "size": 808,
       "csize": 300,
-      "offset": 635682
+      "offset": 635814
     },
     {
       "name": "res/color/m3_button_ripple_color_selector.xml",
       "method": "deflate",
       "size": 1936,
       "csize": 442,
-      "offset": 636057
+      "offset": 636189
     },
     {
       "name": "res/color/m3_calendar_item_disabled_text.xml",
       "method": "deflate",
       "size": 376,
       "csize": 205,
-      "offset": 636573
+      "offset": 636705
     },
     {
       "name": "res/color/m3_calendar_item_stroke_color.xml",
       "method": "deflate",
       "size": 712,
       "csize": 282,
-      "offset": 636851
+      "offset": 636983
     },
     {
       "name": "res/color/m3_card_foreground_color.xml",
       "method": "deflate",
       "size": 768,
       "csize": 314,
-      "offset": 637201
+      "offset": 637333
     },
     {
       "name": "res/color/m3_card_ripple_color.xml",
       "method": "deflate",
       "size": 1556,
       "csize": 403,
-      "offset": 637579
+      "offset": 637711
     },
     {
       "name": "res/color/m3_card_stroke_color.xml",
       "method": "deflate",
       "size": 1224,
       "csize": 407,
-      "offset": 638046
+      "offset": 638178
     },
     {
       "name": "res/color/m3_checkbox_button_icon_tint.xml",
       "method": "deflate",
       "size": 964,
       "csize": 343,
-      "offset": 638525
+      "offset": 638657
     },
     {
       "name": "res/color/m3_checkbox_button_tint.xml",
       "method": "deflate",
       "size": 1000,
       "csize": 366,
-      "offset": 638935
+      "offset": 639067
     },
     {
       "name": "res/color/m3_chip_assist_text_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 639370
+      "offset": 639502
     },
     {
       "name": "res/color/m3_chip_background_color.xml",
       "method": "deflate",
       "size": 712,
       "csize": 279,
-      "offset": 639678
+      "offset": 639810
     },
     {
       "name": "res/color/m3_chip_ripple_color.xml",
       "method": "deflate",
       "size": 1556,
       "csize": 407,
-      "offset": 640021
+      "offset": 640153
     },
     {
       "name": "res/color/m3_chip_stroke_color.xml",
       "method": "deflate",
       "size": 872,
       "csize": 332,
-      "offset": 640492
+      "offset": 640624
     },
     {
       "name": "res/color/m3_chip_text_color.xml",
       "method": "deflate",
       "size": 624,
       "csize": 274,
-      "offset": 640886
+      "offset": 641018
     },
     {
       "name": "res/color/m3_dark_default_color_primary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 641238
+      "offset": 641370
     },
     {
       "name": "res/color/m3_dark_default_color_secondary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 641558
+      "offset": 641690
     },
     {
       "name": "res/color/m3_dark_highlighted_text.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 641868
+      "offset": 642000
     },
     {
       "name": "res/color/m3_dark_hint_foreground.xml",
       "method": "deflate",
       "size": 564,
       "csize": 259,
-      "offset": 642136
+      "offset": 642268
     },
     {
       "name": "res/color/m3_dark_primary_text_disable_only.xml",
       "method": "deflate",
       "size": 500,
       "csize": 239,
-      "offset": 642472
+      "offset": 642604
     },
     {
       "name": "res/color/m3_default_color_primary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 642784
+      "offset": 642916
     },
     {
       "name": "res/color/m3_default_color_secondary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 243,
-      "offset": 643099
+      "offset": 643231
     },
     {
       "name": "res/color/m3_efab_ripple_color_selector.xml",
       "method": "deflate",
       "size": 808,
       "csize": 302,
-      "offset": 643415
+      "offset": 643547
     },
     {
       "name": "res/color/m3_elevated_chip_background_color.xml",
       "method": "deflate",
       "size": 748,
       "csize": 302,
-      "offset": 643794
+      "offset": 643926
     },
     {
       "name": "res/color/m3_fab_efab_background_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 644177
+      "offset": 644309
     },
     {
       "name": "res/color/m3_fab_efab_foreground_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 241,
-      "offset": 644500
+      "offset": 644632
     },
     {
       "name": "res/color/m3_fab_ripple_color_selector.xml",
       "method": "deflate",
       "size": 808,
       "csize": 302,
-      "offset": 644813
+      "offset": 644945
     },
     {
       "name": "res/color/m3_filled_icon_button_container_color_selector.xml",
       "method": "deflate",
       "size": 668,
       "csize": 290,
-      "offset": 645205
+      "offset": 645337
     },
     {
       "name": "res/color/m3_floating_toolbar_vibrant_icon_button_container_color_selector.xml",
       "method": "deflate",
       "size": 668,
       "csize": 292,
-      "offset": 645603
+      "offset": 645735
     },
     {
       "name": "res/color/m3_floating_toolbar_vibrant_icon_button_text_color_selector.xml",
       "method": "deflate",
       "size": 668,
       "csize": 289,
-      "offset": 645998
+      "offset": 646130
     },
     {
       "name": "res/color/m3_highlighted_text.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 646350
+      "offset": 646482
     },
     {
       "name": "res/color/m3_hint_foreground.xml",
       "method": "deflate",
       "size": 564,
       "csize": 259,
-      "offset": 646614
+      "offset": 646746
     },
     {
       "name": "res/color/m3_icon_button_icon_color_selector.xml",
       "method": "deflate",
       "size": 668,
       "csize": 289,
-      "offset": 646951
+      "offset": 647083
     },
     {
       "name": "res/color/m3_navigation_bar_item_with_indicator_icon_tint.xml",
       "method": "deflate",
       "size": 1196,
       "csize": 342,
-      "offset": 647331
+      "offset": 647463
     },
     {
       "name": "res/color/m3_navigation_bar_item_with_indicator_label_tint.xml",
       "method": "deflate",
       "size": 1196,
       "csize": 335,
-      "offset": 647765
+      "offset": 647897
     },
     {
       "name": "res/color/m3_navigation_bar_ripple_color_selector.xml",
       "method": "deflate",
       "size": 1232,
       "csize": 359,
-      "offset": 648183
+      "offset": 648315
     },
     {
       "name": "res/color/m3_navigation_item_background_color.xml",
       "method": "deflate",
       "size": 588,
       "csize": 255,
-      "offset": 648621
+      "offset": 648753
     },
     {
       "name": "res/color/m3_navigation_item_icon_tint.xml",
       "method": "deflate",
       "size": 1356,
       "csize": 384,
-      "offset": 648948
+      "offset": 649080
     },
     {
       "name": "res/color/m3_navigation_item_ripple_color.xml",
       "method": "deflate",
       "size": 1372,
       "csize": 381,
-      "offset": 649407
+      "offset": 649539
     },
     {
       "name": "res/color/m3_navigation_item_text_color.xml",
       "method": "deflate",
       "size": 1356,
       "csize": 384,
-      "offset": 649861
+      "offset": 649993
     },
     {
       "name": "res/color/m3_navigation_rail_item_with_indicator_icon_tint.xml",
       "method": "deflate",
       "size": 464,
       "csize": 227,
-      "offset": 650337
+      "offset": 650469
     },
     {
       "name": "res/color/m3_navigation_rail_item_with_indicator_label_tint.xml",
       "method": "deflate",
       "size": 464,
       "csize": 227,
-      "offset": 650657
+      "offset": 650789
     },
     {
       "name": "res/color/m3_navigation_rail_ripple_color_selector.xml",
       "method": "deflate",
       "size": 1232,
       "csize": 362,
-      "offset": 650968
+      "offset": 651100
     },
     {
       "name": "res/color/m3_popupmenu_overlay_color.xml",
       "method": "deflate",
       "size": 376,
       "csize": 207,
-      "offset": 651400
+      "offset": 651532
     },
     {
       "name": "res/color/m3_primary_text_disable_only.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 651679
+      "offset": 651811
     },
     {
       "name": "res/color/m3_radiobutton_button_tint.xml",
       "method": "deflate",
       "size": 1576,
       "csize": 403,
-      "offset": 651989
+      "offset": 652121
     },
     {
       "name": "res/color/m3_radiobutton_ripple_tint.xml",
       "method": "deflate",
       "size": 1372,
       "csize": 381,
-      "offset": 652462
+      "offset": 652594
     },
     {
       "name": "res/color/m3_selection_control_ripple_color_selector.xml",
       "method": "deflate",
       "size": 1372,
       "csize": 377,
-      "offset": 652929
+      "offset": 653061
     },
     {
       "name": "res/color/m3_simple_item_ripple_color.xml",
       "method": "deflate",
       "size": 748,
       "csize": 299,
-      "offset": 653377
+      "offset": 653509
     },
     {
       "name": "res/color/m3_slider_active_tick_marks_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 244,
-      "offset": 653753
+      "offset": 653885
     },
     {
       "name": "res/color/m3_slider_active_track_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 241,
-      "offset": 654069
+      "offset": 654201
     },
     {
       "name": "res/color/m3_slider_active_track_color_legacy.xml",
       "method": "deflate",
       "size": 500,
       "csize": 248,
-      "offset": 654389
+      "offset": 654521
     },
     {
       "name": "res/color/m3_slider_halo_color_legacy.xml",
       "method": "deflate",
       "size": 500,
       "csize": 251,
-      "offset": 654708
+      "offset": 654840
     },
     {
       "name": "res/color/m3_slider_inactive_tick_marks_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 244,
-      "offset": 655038
+      "offset": 655170
     },
     {
       "name": "res/color/m3_slider_inactive_track_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 655356
+      "offset": 655488
     },
     {
       "name": "res/color/m3_slider_inactive_track_color_legacy.xml",
       "method": "deflate",
       "size": 500,
       "csize": 248,
-      "offset": 655679
+      "offset": 655811
     },
     {
       "name": "res/color/m3_slider_thumb_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 243,
-      "offset": 655992
+      "offset": 656124
     },
     {
       "name": "res/color/m3_slider_thumb_color_legacy.xml",
       "method": "deflate",
       "size": 500,
       "csize": 249,
-      "offset": 656307
+      "offset": 656439
     },
     {
       "name": "res/color/m3_standard_toolbar_button_text_color_selector.xml",
       "method": "deflate",
       "size": 1460,
       "csize": 414,
-      "offset": 656646
+      "offset": 656778
     },
     {
       "name": "res/color/m3_standard_toolbar_icon_button_container_color_selector.xml",
       "method": "deflate",
       "size": 632,
       "csize": 271,
-      "offset": 657160
+      "offset": 657292
     },
     {
       "name": "res/color/m3_standard_toolbar_icon_button_icon_color_selector.xml",
       "method": "deflate",
       "size": 1460,
       "csize": 414,
-      "offset": 657526
+      "offset": 657658
     },
     {
       "name": "res/color/m3_standard_toolbar_icon_button_ripple_color_selector.xml",
       "method": "deflate",
       "size": 1336,
       "csize": 384,
-      "offset": 658037
+      "offset": 658169
     },
     {
       "name": "res/color/m3_switch_thumb_tint.xml",
       "method": "deflate",
       "size": 588,
       "csize": 254,
-      "offset": 658485
+      "offset": 658617
     },
     {
       "name": "res/color/m3_switch_track_tint.xml",
       "method": "deflate",
       "size": 624,
       "csize": 273,
-      "offset": 658803
+      "offset": 658935
     },
     {
       "name": "res/color/m3_tabs_icon_color.xml",
       "method": "deflate",
       "size": 624,
       "csize": 274,
-      "offset": 659138
+      "offset": 659270
     },
     {
       "name": "res/color/m3_tabs_icon_color_secondary.xml",
       "method": "deflate",
       "size": 624,
       "csize": 271,
-      "offset": 659484
+      "offset": 659616
     },
     {
       "name": "res/color/m3_tabs_ripple_color.xml",
       "method": "deflate",
       "size": 1372,
       "csize": 383,
-      "offset": 659819
+      "offset": 659951
     },
     {
       "name": "res/color/m3_tabs_ripple_color_secondary.xml",
       "method": "deflate",
       "size": 1372,
       "csize": 373,
-      "offset": 660276
+      "offset": 660408
     },
     {
       "name": "res/color/m3_tabs_text_color.xml",
       "method": "deflate",
       "size": 624,
       "csize": 274,
-      "offset": 660711
+      "offset": 660843
     },
     {
       "name": "res/color/m3_tabs_text_color_secondary.xml",
       "method": "deflate",
       "size": 624,
       "csize": 271,
-      "offset": 661057
+      "offset": 661189
     },
     {
       "name": "res/color/m3_text_button_background_color_selector.xml",
       "method": "deflate",
       "size": 508,
       "csize": 240,
-      "offset": 661412
+      "offset": 661544
     },
     {
       "name": "res/color/m3_text_button_foreground_color_selector.xml",
       "method": "deflate",
       "size": 748,
       "csize": 303,
-      "offset": 661736
+      "offset": 661868
     },
     {
       "name": "res/color/m3_text_button_ripple_color_selector.xml",
       "method": "deflate",
       "size": 1936,
       "csize": 446,
-      "offset": 662119
+      "offset": 662251
     },
     {
       "name": "res/color/m3_textfield_filled_background_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 244,
-      "offset": 662645
+      "offset": 662777
     },
     {
       "name": "res/color/m3_textfield_indicator_text_color.xml",
       "method": "deflate",
       "size": 872,
       "csize": 341,
-      "offset": 662966
+      "offset": 663098
     },
     {
       "name": "res/color/m3_textfield_input_text_color.xml",
       "method": "deflate",
       "size": 748,
       "csize": 302,
-      "offset": 663380
+      "offset": 663512
     },
     {
       "name": "res/color/m3_textfield_label_color.xml",
       "method": "deflate",
       "size": 624,
       "csize": 278,
-      "offset": 663750
+      "offset": 663882
     },
     {
       "name": "res/color/m3_textfield_stroke_color.xml",
       "method": "deflate",
       "size": 748,
       "csize": 305,
-      "offset": 664097
+      "offset": 664229
     },
     {
       "name": "res/color/m3_timepicker_button_background_color.xml",
       "method": "deflate",
       "size": 528,
       "csize": 247,
-      "offset": 664483
+      "offset": 664615
     },
     {
       "name": "res/color/m3_timepicker_button_ripple_color.xml",
       "method": "deflate",
       "size": 1536,
       "csize": 396,
-      "offset": 664807
+      "offset": 664939
     },
     {
       "name": "res/color/m3_timepicker_button_text_color.xml",
       "method": "deflate",
       "size": 768,
       "csize": 302,
-      "offset": 665278
+      "offset": 665410
     },
     {
       "name": "res/color/m3_timepicker_clock_text_color.xml",
       "method": "deflate",
       "size": 464,
       "csize": 227,
-      "offset": 665654
+      "offset": 665786
     },
     {
       "name": "res/color/m3_timepicker_display_background_color.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 665963
+      "offset": 666095
     },
     {
       "name": "res/color/m3_timepicker_display_ripple_color.xml",
       "method": "deflate",
       "size": 1372,
       "csize": 372,
-      "offset": 666269
+      "offset": 666401
     },
     {
       "name": "res/color/m3_timepicker_display_text_color.xml",
       "method": "deflate",
       "size": 624,
       "csize": 274,
-      "offset": 666717
+      "offset": 666849
     },
     {
       "name": "res/color/m3_timepicker_secondary_text_button_ripple_color.xml",
       "method": "deflate",
       "size": 808,
       "csize": 300,
-      "offset": 667083
+      "offset": 667215
     },
     {
       "name": "res/color/m3_timepicker_secondary_text_button_text_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 248,
-      "offset": 667473
+      "offset": 667605
     },
     {
       "name": "res/color/m3_timepicker_time_input_stroke_color.xml",
       "method": "deflate",
       "size": 464,
       "csize": 230,
-      "offset": 667802
+      "offset": 667934
     },
     {
       "name": "res/color/m3_tonal_button_ripple_color_selector.xml",
       "method": "deflate",
       "size": 808,
       "csize": 301,
-      "offset": 668113
+      "offset": 668245
     },
     {
       "name": "res/color/m3_vibrant_toolbar_button_text_color_selector.xml",
       "method": "deflate",
       "size": 1460,
       "csize": 413,
-      "offset": 668503
+      "offset": 668635
     },
     {
       "name": "res/color/m3_vibrant_toolbar_icon_button_container_color_selector.xml",
       "method": "deflate",
       "size": 632,
       "csize": 271,
-      "offset": 669015
+      "offset": 669147
     },
     {
       "name": "res/color/m3_vibrant_toolbar_icon_button_icon_color_selector.xml",
       "method": "deflate",
       "size": 1460,
       "csize": 413,
-      "offset": 669380
+      "offset": 669512
     },
     {
       "name": "res/color/m3_vibrant_toolbar_icon_button_ripple_color_selector.xml",
       "method": "deflate",
       "size": 1336,
       "csize": 385,
-      "offset": 669889
+      "offset": 670021
     },
     {
       "name": "res/color/m3expressive_bottom_nav_item_icon_tint.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 670356
+      "offset": 670488
     },
     {
       "name": "res/color/m3expressive_bottom_nav_item_label_tint.xml",
       "method": "deflate",
       "size": 464,
       "csize": 229,
-      "offset": 670667
+      "offset": 670799
     },
     {
       "name": "res/color/m3expressive_bottom_nav_item_ripple_tint.xml",
       "method": "deflate",
       "size": 1232,
       "csize": 362,
-      "offset": 670980
+      "offset": 671112
     },
     {
       "name": "res/color/m3expressive_button_outline_color_selector.xml",
       "method": "deflate",
       "size": 464,
       "csize": 230,
-      "offset": 671428
+      "offset": 671560
     },
     {
       "name": "res/color/m3expressive_button_outlined_background_color_selector.xml",
       "method": "deflate",
       "size": 768,
       "csize": 303,
-      "offset": 671756
+      "offset": 671888
     },
     {
       "name": "res/color/m3expressive_nav_rail_item_icon_tint.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 672139
+      "offset": 672271
     },
     {
       "name": "res/color/m3expressive_nav_rail_item_label_tint.xml",
       "method": "deflate",
       "size": 464,
       "csize": 229,
-      "offset": 672448
+      "offset": 672580
     },
     {
       "name": "res/color/m3expressive_nav_rail_item_ripple_tint.xml",
       "method": "deflate",
       "size": 1232,
       "csize": 362,
-      "offset": 672759
+      "offset": 672891
     },
     {
       "name": "res/color/material_cursor_color.xml",
       "method": "deflate",
       "size": 340,
       "csize": 179,
-      "offset": 673186
+      "offset": 673318
     },
     {
       "name": "res/color/material_divider_color.xml",
       "method": "deflate",
       "size": 376,
       "csize": 206,
-      "offset": 673431
+      "offset": 673563
     },
     {
       "name": "res/color/material_on_background_disabled.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 673712
+      "offset": 673844
     },
     {
       "name": "res/color/material_on_background_emphasis_high_type.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 673998
+      "offset": 674130
     },
     {
       "name": "res/color/material_on_background_emphasis_medium.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 674281
+      "offset": 674413
     },
     {
       "name": "res/color/material_on_primary_disabled.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 674554
+      "offset": 674686
     },
     {
       "name": "res/color/material_on_primary_emphasis_high_type.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 674838
+      "offset": 674970
     },
     {
       "name": "res/color/material_on_primary_emphasis_medium.xml",
       "method": "deflate",
       "size": 376,
       "csize": 202,
-      "offset": 675119
+      "offset": 675251
     },
     {
       "name": "res/color/material_on_surface_disabled.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 675393
+      "offset": 675525
     },
     {
       "name": "res/color/material_on_surface_emphasis_high_type.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 675676
+      "offset": 675808
     },
     {
       "name": "res/color/material_on_surface_emphasis_medium.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 675956
+      "offset": 676088
     },
     {
       "name": "res/color/material_on_surface_stroke.xml",
       "method": "deflate",
       "size": 376,
       "csize": 206,
-      "offset": 676227
+      "offset": 676359
     },
     {
       "name": "res/color/material_personalized__highlighted_text.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 676516
+      "offset": 676648
     },
     {
       "name": "res/color/material_personalized__highlighted_text_inverse.xml",
       "method": "deflate",
       "size": 376,
       "csize": 201,
-      "offset": 676808
+      "offset": 676940
     },
     {
       "name": "res/color/material_personalized_color_primary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 677093
+      "offset": 677225
     },
     {
       "name": "res/color/material_personalized_color_primary_text_inverse.xml",
       "method": "deflate",
       "size": 500,
       "csize": 241,
-      "offset": 677425
+      "offset": 677557
     },
     {
       "name": "res/color/material_personalized_color_secondary_text.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 677752
+      "offset": 677884
     },
     {
       "name": "res/color/material_personalized_color_secondary_text_inverse.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 678088
+      "offset": 678220
     },
     {
       "name": "res/color/material_personalized_hint_foreground.xml",
       "method": "deflate",
       "size": 564,
       "csize": 259,
-      "offset": 678411
+      "offset": 678543
     },
     {
       "name": "res/color/material_personalized_hint_foreground_inverse.xml",
       "method": "deflate",
       "size": 564,
       "csize": 260,
-      "offset": 678759
+      "offset": 678891
     },
     {
       "name": "res/color/material_personalized_primary_inverse_text_disable_only.xml",
       "method": "deflate",
       "size": 500,
       "csize": 240,
-      "offset": 679118
+      "offset": 679250
     },
     {
       "name": "res/color/material_personalized_primary_text_disable_only.xml",
       "method": "deflate",
       "size": 500,
       "csize": 239,
-      "offset": 679449
+      "offset": 679581
     },
     {
       "name": "res/color/material_slider_active_tick_marks_color.xml",
       "method": "deflate",
       "size": 520,
       "csize": 254,
-      "offset": 679771
+      "offset": 679903
     },
     {
       "name": "res/color/material_slider_active_track_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 246,
-      "offset": 680103
+      "offset": 680235
     },
     {
       "name": "res/color/material_slider_halo_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 250,
-      "offset": 680419
+      "offset": 680551
     },
     {
       "name": "res/color/material_slider_inactive_tick_marks_color.xml",
       "method": "deflate",
       "size": 520,
       "csize": 257,
-      "offset": 680754
+      "offset": 680886
     },
     {
       "name": "res/color/material_slider_inactive_track_color.xml",
       "method": "deflate",
       "size": 520,
       "csize": 254,
-      "offset": 681091
+      "offset": 681223
     },
     {
       "name": "res/color/material_slider_thumb_color.xml",
       "method": "deflate",
       "size": 500,
       "csize": 247,
-      "offset": 681416
+      "offset": 681548
     },
     {
       "name": "res/color/material_timepicker_button_background.xml",
       "method": "deflate",
       "size": 500,
       "csize": 249,
-      "offset": 681744
+      "offset": 681876
     },
     {
       "name": "res/color/material_timepicker_button_stroke.xml",
       "method": "deflate",
       "size": 376,
       "csize": 206,
-      "offset": 682070
+      "offset": 682202
     },
     {
       "name": "res/color/material_timepicker_clock_text_color.xml",
       "method": "deflate",
       "size": 464,
       "csize": 227,
-      "offset": 682356
+      "offset": 682488
     },
     {
       "name": "res/color/material_timepicker_clockface.xml",
       "method": "deflate",
       "size": 376,
       "csize": 204,
-      "offset": 682656
+      "offset": 682788
     },
     {
       "name": "res/color/material_timepicker_modebutton_tint.xml",
       "method": "deflate",
       "size": 376,
       "csize": 203,
-      "offset": 682939
+      "offset": 683071
     },
     {
       "name": "res/color/mtrl_btn_bg_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 247,
-      "offset": 683212
+      "offset": 683344
     },
     {
       "name": "res/color/mtrl_btn_ripple_color.xml",
       "method": "deflate",
       "size": 948,
       "csize": 322,
-      "offset": 683524
+      "offset": 683656
     },
     {
       "name": "res/color/mtrl_btn_stroke_color_selector.xml",
       "method": "deflate",
       "size": 520,
       "csize": 251,
-      "offset": 683920
+      "offset": 684052
     },
     {
       "name": "res/color/mtrl_btn_text_btn_bg_color_selector.xml",
       "method": "deflate",
       "size": 520,
       "csize": 249,
-      "offset": 684250
+      "offset": 684382
     },
     {
       "name": "res/color/mtrl_btn_text_btn_ripple_color.xml",
       "method": "deflate",
       "size": 948,
       "csize": 320,
-      "offset": 684573
+      "offset": 684705
     },
     {
       "name": "res/color/mtrl_btn_text_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 247,
-      "offset": 684965
+      "offset": 685097
     },
     {
       "name": "res/color/mtrl_calendar_item_stroke_color.xml",
       "method": "deflate",
       "size": 808,
       "csize": 316,
-      "offset": 685287
+      "offset": 685419
     },
     {
       "name": "res/color/mtrl_calendar_selected_range.xml",
       "method": "deflate",
       "size": 376,
       "csize": 205,
-      "offset": 685675
+      "offset": 685807
     },
     {
       "name": "res/color/mtrl_card_view_foreground.xml",
       "method": "deflate",
       "size": 788,
       "csize": 311,
-      "offset": 685949
+      "offset": 686081
     },
     {
       "name": "res/color/mtrl_card_view_ripple.xml",
       "method": "deflate",
       "size": 768,
       "csize": 315,
-      "offset": 686325
+      "offset": 686457
     },
     {
       "name": "res/color/mtrl_chip_background_color.xml",
       "method": "deflate",
       "size": 848,
       "csize": 315,
-      "offset": 686710
+      "offset": 686842
     },
     {
       "name": "res/color/mtrl_chip_close_icon_tint.xml",
       "method": "deflate",
       "size": 1092,
       "csize": 349,
-      "offset": 687094
+      "offset": 687226
     },
     {
       "name": "res/color/mtrl_chip_surface_color.xml",
       "method": "deflate",
       "size": 340,
       "csize": 179,
-      "offset": 687510
+      "offset": 687642
     },
     {
       "name": "res/color/mtrl_chip_text_color.xml",
       "method": "deflate",
       "size": 520,
       "csize": 256,
-      "offset": 687753
+      "offset": 687885
     },
     {
       "name": "res/color/mtrl_choice_chip_background_color.xml",
       "method": "deflate",
       "size": 848,
       "csize": 316,
-      "offset": 688086
+      "offset": 688218
     },
     {
       "name": "res/color/mtrl_choice_chip_ripple_color.xml",
       "method": "deflate",
       "size": 948,
       "csize": 324,
-      "offset": 688475
+      "offset": 688607
     },
     {
       "name": "res/color/mtrl_choice_chip_text_color.xml",
       "method": "deflate",
       "size": 808,
       "csize": 309,
-      "offset": 688870
+      "offset": 689002
     },
     {
       "name": "res/color/mtrl_error.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 689233
+      "offset": 689365
     },
     {
       "name": "res/color/mtrl_fab_bg_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 247,
-      "offset": 689531
+      "offset": 689663
     },
     {
       "name": "res/color/mtrl_fab_icon_text_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 247,
-      "offset": 689855
+      "offset": 689987
     },
     {
       "name": "res/color/mtrl_fab_ripple_color.xml",
       "method": "deflate",
       "size": 948,
       "csize": 322,
-      "offset": 690167
+      "offset": 690299
     },
     {
       "name": "res/color/mtrl_filled_background_color.xml",
       "method": "deflate",
       "size": 808,
       "csize": 310,
-      "offset": 690561
+      "offset": 690693
     },
     {
       "name": "res/color/mtrl_filled_icon_tint.xml",
       "method": "deflate",
       "size": 644,
       "csize": 286,
-      "offset": 690936
+      "offset": 691068
     },
     {
       "name": "res/color/mtrl_filled_stroke_color.xml",
       "method": "deflate",
       "size": 788,
       "csize": 320,
-      "offset": 691290
+      "offset": 691422
     },
     {
       "name": "res/color/mtrl_indicator_text_color.xml",
       "method": "deflate",
       "size": 520,
       "csize": 252,
-      "offset": 691679
+      "offset": 691811
     },
     {
       "name": "res/color/mtrl_navigation_bar_colored_item_tint.xml",
       "method": "deflate",
       "size": 520,
       "csize": 247,
-      "offset": 692012
+      "offset": 692144
     },
     {
       "name": "res/color/mtrl_navigation_bar_colored_ripple_color.xml",
       "method": "deflate",
       "size": 948,
       "csize": 332,
-      "offset": 692343
+      "offset": 692475
     },
     {
       "name": "res/color/mtrl_navigation_bar_item_tint.xml",
       "method": "deflate",
       "size": 520,
       "csize": 250,
-      "offset": 692748
+      "offset": 692880
     },
     {
       "name": "res/color/mtrl_navigation_bar_ripple_color.xml",
       "method": "deflate",
       "size": 1672,
       "csize": 418,
-      "offset": 693074
+      "offset": 693206
     },
     {
       "name": "res/color/mtrl_navigation_item_background_color.xml",
       "method": "deflate",
       "size": 644,
       "csize": 277,
-      "offset": 693573
+      "offset": 693705
     },
     {
       "name": "res/color/mtrl_navigation_item_icon_tint.xml",
       "method": "deflate",
       "size": 624,
       "csize": 280,
-      "offset": 693924
+      "offset": 694056
     },
     {
       "name": "res/color/mtrl_navigation_item_text_color.xml",
       "method": "deflate",
       "size": 624,
       "csize": 280,
-      "offset": 694279
+      "offset": 694411
     },
     {
       "name": "res/color/mtrl_on_primary_text_btn_text_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 243,
-      "offset": 694647
+      "offset": 694779
     },
     {
       "name": "res/color/mtrl_on_surface_ripple_color.xml",
       "method": "deflate",
       "size": 808,
       "csize": 301,
-      "offset": 694962
+      "offset": 695094
     },
     {
       "name": "res/color/mtrl_outlined_icon_tint.xml",
       "method": "deflate",
       "size": 644,
       "csize": 286,
-      "offset": 695330
+      "offset": 695462
     },
     {
       "name": "res/color/mtrl_outlined_stroke_color.xml",
       "method": "deflate",
       "size": 788,
       "csize": 321,
-      "offset": 695686
+      "offset": 695818
     },
     {
       "name": "res/color/mtrl_popupmenu_overlay_color.xml",
       "method": "deflate",
       "size": 376,
       "csize": 207,
-      "offset": 696079
+      "offset": 696211
     },
     {
       "name": "res/color/mtrl_switch_thumb_icon_tint.xml",
       "method": "deflate",
       "size": 1236,
       "csize": 375,
-      "offset": 696357
+      "offset": 696489
     },
     {
       "name": "res/color/mtrl_switch_thumb_tint.xml",
       "method": "deflate",
       "size": 1028,
       "csize": 335,
-      "offset": 696798
+      "offset": 696930
     },
     {
       "name": "res/color/mtrl_switch_track_decoration_tint.xml",
       "method": "deflate",
       "size": 624,
       "csize": 277,
-      "offset": 697210
+      "offset": 697342
     },
     {
       "name": "res/color/mtrl_switch_track_tint.xml",
       "method": "deflate",
       "size": 1236,
       "csize": 370,
-      "offset": 697553
+      "offset": 697685
     },
     {
       "name": "res/color/mtrl_tabs_colored_ripple_color.xml",
       "method": "deflate",
       "size": 948,
       "csize": 332,
-      "offset": 697997
+      "offset": 698129
     },
     {
       "name": "res/color/mtrl_tabs_icon_color_selector.xml",
       "method": "deflate",
       "size": 500,
       "csize": 243,
-      "offset": 698402
+      "offset": 698534
     },
     {
       "name": "res/color/mtrl_tabs_icon_color_selector_colored.xml",
       "method": "deflate",
       "size": 500,
       "csize": 242,
-      "offset": 698726
+      "offset": 698858
     },
     {
       "name": "res/color/mtrl_tabs_legacy_text_color_selector.xml",
       "method": "deflate",
       "size": 464,
       "csize": 228,
-      "offset": 699048
+      "offset": 699180
     },
     {
       "name": "res/color/mtrl_tabs_ripple_color.xml",
       "method": "deflate",
       "size": 1672,
       "csize": 418,
-      "offset": 699342
+      "offset": 699474
     },
     {
       "name": "res/color/mtrl_text_btn_text_color_selector.xml",
       "method": "deflate",
       "size": 888,
       "csize": 323,
-      "offset": 699837
+      "offset": 699969
     },
     {
       "name": "res/color/switch_thumb_material_dark.xml",
       "method": "deflate",
       "size": 464,
       "csize": 230,
-      "offset": 700230
+      "offset": 700362
     },
     {
       "name": "res/color/switch_thumb_material_light.xml",
       "method": "deflate",
       "size": 464,
       "csize": 230,
-      "offset": 700531
+      "offset": 700663
     },
     {
       "name": "res/drawable-hdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
       "method": "stored",
       "size": 272,
       "csize": 272,
-      "offset": 700848
+      "offset": 700980
     },
     {
       "name": "res/drawable-hdpi-v4/abc_btn_check_to_on_mtrl_000.png",
       "method": "stored",
       "size": 227,
       "csize": 227,
-      "offset": 701204
+      "offset": 701336
     },
     {
       "name": "res/drawable-hdpi-v4/abc_btn_check_to_on_mtrl_015.png",
       "method": "stored",
       "size": 404,
       "csize": 404,
-      "offset": 701516
+      "offset": 701648
     },
     {
       "name": "res/drawable-hdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
       "method": "stored",
       "size": 464,
       "csize": 464,
-      "offset": 702004
+      "offset": 702136
     },
     {
       "name": "res/drawable-hdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
       "method": "stored",
       "size": 563,
       "csize": 563,
-      "offset": 702552
+      "offset": 702684
     },
     {
       "name": "res/drawable-hdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
       "method": "stored",
       "size": 1096,
       "csize": 1096,
-      "offset": 703204
+      "offset": 703336
     },
     {
       "name": "res/drawable-hdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
       "method": "stored",
       "size": 1243,
       "csize": 1243,
-      "offset": 704388
+      "offset": 704520
     },
     {
       "name": "res/drawable-hdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
       "method": "stored",
       "size": 226,
       "csize": 226,
-      "offset": 705724
+      "offset": 705856
     },
     {
       "name": "res/drawable-hdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
       "method": "stored",
       "size": 171,
       "csize": 171,
-      "offset": 706040
+      "offset": 706172
     },
     {
       "name": "res/drawable-hdpi-v4/abc_list_divider_mtrl_alpha.9.png",
       "method": "stored",
       "size": 167,
       "csize": 167,
-      "offset": 706296
+      "offset": 706428
     },
     {
       "name": "res/drawable-hdpi-v4/abc_list_focused_holo.9.png",
       "method": "stored",
       "size": 244,
       "csize": 244,
-      "offset": 706544
+      "offset": 706676
     },
     {
       "name": "res/drawable-hdpi-v4/abc_list_longpressed_holo.9.png",
       "method": "stored",
       "size": 212,
       "csize": 212,
-      "offset": 706872
+      "offset": 707004
     },
     {
       "name": "res/drawable-hdpi-v4/abc_list_pressed_holo_dark.9.png",
       "method": "stored",
       "size": 208,
       "csize": 208,
-      "offset": 707168
+      "offset": 707300
     },
     {
       "name": "res/drawable-hdpi-v4/abc_list_pressed_holo_light.9.png",
       "method": "stored",
       "size": 208,
       "csize": 208,
-      "offset": 707460
+      "offset": 707592
     },
     {
       "name": "res/drawable-hdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
       "method": "stored",
       "size": 228,
       "csize": 228,
-      "offset": 707764
+      "offset": 707896
     },
     {
       "name": "res/drawable-hdpi-v4/abc_list_selector_disabled_holo_light.9.png",
       "method": "stored",
       "size": 229,
       "csize": 229,
-      "offset": 708088
+      "offset": 708220
     },
     {
       "name": "res/drawable-hdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
       "method": "stored",
       "size": 738,
       "csize": 738,
-      "offset": 708408
+      "offset": 708540
     },
     {
       "name": "res/drawable-hdpi-v4/abc_popup_background_mtrl_mult.9.png",
       "method": "stored",
       "size": 1098,
       "csize": 1098,
-      "offset": 709236
+      "offset": 709368
     },
     {
       "name": "res/drawable-hdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
       "method": "stored",
       "size": 201,
       "csize": 201,
-      "offset": 710424
+      "offset": 710556
     },
     {
       "name": "res/drawable-hdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
       "method": "stored",
       "size": 196,
       "csize": 196,
-      "offset": 710720
+      "offset": 710852
     },
     {
       "name": "res/drawable-hdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
       "method": "stored",
       "size": 272,
       "csize": 272,
-      "offset": 711012
+      "offset": 711144
     },
     {
       "name": "res/drawable-hdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
       "method": "stored",
       "size": 205,
       "csize": 205,
-      "offset": 711372
+      "offset": 711504
     },
     {
       "name": "res/drawable-hdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 196,
       "csize": 196,
-      "offset": 711664
+      "offset": 711796
     },
     {
       "name": "res/drawable-hdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 345,
       "csize": 345,
-      "offset": 711944
+      "offset": 712076
     },
     {
       "name": "res/drawable-hdpi-v4/abc_switch_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 484,
       "csize": 484,
-      "offset": 712376
+      "offset": 712508
     },
     {
       "name": "res/drawable-hdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
       "method": "stored",
       "size": 190,
       "csize": 190,
-      "offset": 712948
+      "offset": 713080
     },
     {
       "name": "res/drawable-hdpi-v4/abc_text_select_handle_left_mtrl.png",
       "method": "stored",
       "size": 278,
       "csize": 278,
-      "offset": 713228
+      "offset": 713360
     },
     {
       "name": "res/drawable-hdpi-v4/abc_text_select_handle_middle_mtrl.png",
       "method": "stored",
       "size": 396,
       "csize": 396,
-      "offset": 713596
+      "offset": 713728
     },
     {
       "name": "res/drawable-hdpi-v4/abc_text_select_handle_right_mtrl.png",
       "method": "stored",
       "size": 262,
       "csize": 262,
-      "offset": 714080
+      "offset": 714212
     },
     {
       "name": "res/drawable-hdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 186,
       "csize": 186,
-      "offset": 714436
+      "offset": 714568
     },
     {
       "name": "res/drawable-hdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 192,
       "csize": 192,
-      "offset": 714712
+      "offset": 714844
     },
     {
       "name": "res/drawable-hdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 178,
       "csize": 178,
-      "offset": 715004
+      "offset": 715136
     },
     {
       "name": "res/drawable-hdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 178,
       "csize": 178,
-      "offset": 715280
+      "offset": 715412
     },
     {
       "name": "res/drawable-hdpi-v4/notification_bg_low_normal.9.png",
       "method": "stored",
       "size": 212,
       "csize": 212,
-      "offset": 715544
+      "offset": 715676
     },
     {
       "name": "res/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
       "method": "stored",
       "size": 225,
       "csize": 225,
-      "offset": 715840
+      "offset": 715972
     },
     {
       "name": "res/drawable-hdpi-v4/notification_bg_normal.9.png",
       "method": "stored",
       "size": 212,
       "csize": 212,
-      "offset": 716144
+      "offset": 716276
     },
     {
       "name": "res/drawable-hdpi-v4/notification_bg_normal_pressed.9.png",
       "method": "stored",
       "size": 225,
       "csize": 225,
-      "offset": 716444
+      "offset": 716576
     },
     {
       "name": "res/drawable-hdpi-v4/notification_oversize_large_icon_bg.png",
       "method": "stored",
       "size": 909,
       "csize": 909,
-      "offset": 716760
+      "offset": 716892
     },
     {
       "name": "res/drawable-hdpi-v4/notify_panel_notification_icon_bg.png",
       "method": "stored",
       "size": 107,
       "csize": 107,
-      "offset": 717760
+      "offset": 717892
     },
     {
       "name": "res/drawable-ldrtl-hdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 345,
       "csize": 345,
-      "offset": 717956
+      "offset": 718088
     },
     {
       "name": "res/drawable-ldrtl-mdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 318,
       "csize": 318,
-      "offset": 718392
+      "offset": 718524
     },
     {
       "name": "res/drawable-ldrtl-xhdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 417,
       "csize": 417,
-      "offset": 718800
+      "offset": 718932
     },
     {
       "name": "res/drawable-ldrtl-xxhdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 525,
       "csize": 525,
-      "offset": 719308
+      "offset": 719440
     },
     {
       "name": "res/drawable-ldrtl-xxxhdpi-v17/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 437,
       "csize": 437,
-      "offset": 719928
+      "offset": 720060
     },
     {
       "name": "res/drawable-mdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
       "method": "stored",
       "size": 267,
       "csize": 267,
-      "offset": 720452
+      "offset": 720584
     },
     {
       "name": "res/drawable-mdpi-v4/abc_btn_check_to_on_mtrl_000.png",
       "method": "stored",
       "size": 214,
       "csize": 214,
-      "offset": 720804
+      "offset": 720936
     },
     {
       "name": "res/drawable-mdpi-v4/abc_btn_check_to_on_mtrl_015.png",
       "method": "stored",
       "size": 321,
       "csize": 321,
-      "offset": 721104
+      "offset": 721236
     },
     {
       "name": "res/drawable-mdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
       "method": "stored",
       "size": 324,
       "csize": 324,
-      "offset": 721508
+      "offset": 721640
     },
     {
       "name": "res/drawable-mdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
       "method": "stored",
       "size": 356,
       "csize": 356,
-      "offset": 721916
+      "offset": 722048
     },
     {
       "name": "res/drawable-mdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
       "method": "stored",
       "size": 754,
       "csize": 754,
-      "offset": 722360
+      "offset": 722492
     },
     {
       "name": "res/drawable-mdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
       "method": "stored",
       "size": 825,
       "csize": 825,
-      "offset": 723204
+      "offset": 723336
     },
     {
       "name": "res/drawable-mdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
       "method": "stored",
       "size": 216,
       "csize": 216,
-      "offset": 724120
+      "offset": 724252
     },
     {
       "name": "res/drawable-mdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
       "method": "stored",
       "size": 173,
       "csize": 173,
-      "offset": 724428
+      "offset": 724560
     },
     {
       "name": "res/drawable-mdpi-v4/abc_list_divider_mtrl_alpha.9.png",
       "method": "stored",
       "size": 167,
       "csize": 167,
-      "offset": 724688
+      "offset": 724820
     },
     {
       "name": "res/drawable-mdpi-v4/abc_list_focused_holo.9.png",
       "method": "stored",
       "size": 222,
       "csize": 222,
-      "offset": 724936
+      "offset": 725068
     },
     {
       "name": "res/drawable-mdpi-v4/abc_list_longpressed_holo.9.png",
       "method": "stored",
       "size": 211,
       "csize": 211,
-      "offset": 725240
+      "offset": 725372
     },
     {
       "name": "res/drawable-mdpi-v4/abc_list_pressed_holo_dark.9.png",
       "method": "stored",
       "size": 207,
       "csize": 207,
-      "offset": 725536
+      "offset": 725668
     },
     {
       "name": "res/drawable-mdpi-v4/abc_list_pressed_holo_light.9.png",
       "method": "stored",
       "size": 207,
       "csize": 207,
-      "offset": 725828
+      "offset": 725960
     },
     {
       "name": "res/drawable-mdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
       "method": "stored",
       "size": 217,
       "csize": 217,
-      "offset": 726128
+      "offset": 726260
     },
     {
       "name": "res/drawable-mdpi-v4/abc_list_selector_disabled_holo_light.9.png",
       "method": "stored",
       "size": 217,
       "csize": 217,
-      "offset": 726440
+      "offset": 726572
     },
     {
       "name": "res/drawable-mdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
       "method": "stored",
       "size": 541,
       "csize": 541,
-      "offset": 726748
+      "offset": 726880
     },
     {
       "name": "res/drawable-mdpi-v4/abc_popup_background_mtrl_mult.9.png",
       "method": "stored",
       "size": 776,
       "csize": 776,
-      "offset": 727376
+      "offset": 727508
     },
     {
       "name": "res/drawable-mdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
       "method": "stored",
       "size": 159,
       "csize": 159,
-      "offset": 728244
+      "offset": 728376
     },
     {
       "name": "res/drawable-mdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
       "method": "stored",
       "size": 145,
       "csize": 145,
-      "offset": 728500
+      "offset": 728632
     },
     {
       "name": "res/drawable-mdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
       "method": "stored",
       "size": 197,
       "csize": 197,
-      "offset": 728740
+      "offset": 728872
     },
     {
       "name": "res/drawable-mdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
       "method": "stored",
       "size": 203,
       "csize": 203,
-      "offset": 729028
+      "offset": 729160
     },
     {
       "name": "res/drawable-mdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 194,
       "csize": 194,
-      "offset": 729320
+      "offset": 729452
     },
     {
       "name": "res/drawable-mdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 327,
       "csize": 327,
-      "offset": 729596
+      "offset": 729728
     },
     {
       "name": "res/drawable-mdpi-v4/abc_switch_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 395,
       "csize": 395,
-      "offset": 730008
+      "offset": 730140
     },
     {
       "name": "res/drawable-mdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
       "method": "stored",
       "size": 186,
       "csize": 186,
-      "offset": 730488
+      "offset": 730620
     },
     {
       "name": "res/drawable-mdpi-v4/abc_text_select_handle_left_mtrl.png",
       "method": "stored",
       "size": 203,
       "csize": 203,
-      "offset": 730764
+      "offset": 730896
     },
     {
       "name": "res/drawable-mdpi-v4/abc_text_select_handle_middle_mtrl.png",
       "method": "stored",
       "size": 310,
       "csize": 310,
-      "offset": 731056
+      "offset": 731188
     },
     {
       "name": "res/drawable-mdpi-v4/abc_text_select_handle_right_mtrl.png",
       "method": "stored",
       "size": 186,
       "csize": 186,
-      "offset": 731456
+      "offset": 731588
     },
     {
       "name": "res/drawable-mdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 181,
       "csize": 181,
-      "offset": 731736
+      "offset": 731868
     },
     {
       "name": "res/drawable-mdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 178,
       "csize": 178,
-      "offset": 732008
+      "offset": 732140
     },
     {
       "name": "res/drawable-mdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 178,
       "csize": 178,
-      "offset": 732284
+      "offset": 732416
     },
     {
       "name": "res/drawable-mdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 178,
       "csize": 178,
-      "offset": 732560
+      "offset": 732692
     },
     {
       "name": "res/drawable-mdpi-v4/notification_bg_low_normal.9.png",
       "method": "stored",
       "size": 215,
       "csize": 215,
-      "offset": 732824
+      "offset": 732956
     },
     {
       "name": "res/drawable-mdpi-v4/notification_bg_low_pressed.9.png",
       "method": "stored",
       "size": 223,
       "csize": 223,
-      "offset": 733124
+      "offset": 733256
     },
     {
       "name": "res/drawable-mdpi-v4/notification_bg_normal.9.png",
       "method": "stored",
       "size": 215,
       "csize": 215,
-      "offset": 733428
+      "offset": 733560
     },
     {
       "name": "res/drawable-mdpi-v4/notification_bg_normal_pressed.9.png",
       "method": "stored",
       "size": 223,
       "csize": 223,
-      "offset": 733732
+      "offset": 733864
     },
     {
       "name": "res/drawable-mdpi-v4/notify_panel_notification_icon_bg.png",
       "method": "stored",
       "size": 98,
       "csize": 98,
-      "offset": 734044
+      "offset": 734176
     },
     {
       "name": "res/drawable-v21/abc_action_bar_item_background_material.xml",
       "method": "deflate",
       "size": 264,
       "csize": 152,
-      "offset": 734232
+      "offset": 734364
     },
     {
       "name": "res/drawable-v21/abc_btn_colored_material.xml",
       "method": "deflate",
       "size": 1716,
       "csize": 551,
-      "offset": 734459
+      "offset": 734591
     },
     {
       "name": "res/drawable-v21/abc_dialog_material_background.xml",
       "method": "deflate",
       "size": 716,
       "csize": 323,
-      "offset": 735091
+      "offset": 735223
     },
     {
       "name": "res/drawable-v21/abc_edit_text_material.xml",
       "method": "deflate",
       "size": 1172,
       "csize": 460,
-      "offset": 735487
+      "offset": 735619
     },
     {
       "name": "res/drawable-v21/abc_list_divider_material.xml",
       "method": "deflate",
       "size": 516,
       "csize": 246,
-      "offset": 736023
+      "offset": 736155
     },
     {
       "name": "res/drawable-v21/notification_action_background.xml",
       "method": "deflate",
       "size": 1180,
       "csize": 473,
-      "offset": 736350
+      "offset": 736482
     },
     {
       "name": "res/drawable-v23/abc_control_background_material.xml",
       "method": "deflate",
       "size": 304,
       "csize": 175,
-      "offset": 736905
+      "offset": 737037
     },
     {
       "name": "res/drawable-v23/compat_splash_screen.xml",
       "method": "deflate",
       "size": 1216,
       "csize": 410,
-      "offset": 737151
+      "offset": 737283
     },
     {
       "name": "res/drawable-v23/compat_splash_screen_no_icon_background.xml",
       "method": "deflate",
       "size": 1076,
       "csize": 393,
-      "offset": 737651
+      "offset": 737783
     },
     {
       "name": "res/drawable-v23/m3_radiobutton_ripple.xml",
       "method": "deflate",
       "size": 304,
       "csize": 175,
-      "offset": 738116
+      "offset": 738248
     },
     {
       "name": "res/drawable-v23/m3_selection_control_ripple.xml",
       "method": "deflate",
       "size": 304,
       "csize": 176,
-      "offset": 738369
+      "offset": 738501
     },
     {
       "name": "res/drawable-v23/m3_tabs_background.xml",
       "method": "deflate",
       "size": 868,
       "csize": 320,
-      "offset": 738614
+      "offset": 738746
     },
     {
       "name": "res/drawable-v23/m3_tabs_transparent_background.xml",
       "method": "deflate",
       "size": 632,
       "csize": 276,
-      "offset": 739015
+      "offset": 739147
     },
     {
       "name": "res/drawable-v23/mtrl_popupmenu_background_overlay.xml",
       "method": "deflate",
       "size": 1228,
       "csize": 413,
-      "offset": 739375
+      "offset": 739507
     },
     {
       "name": "res/drawable-watch-v20/abc_dialog_material_background.xml",
       "method": "deflate",
       "size": 372,
       "csize": 185,
-      "offset": 739875
+      "offset": 740007
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
       "method": "stored",
       "size": 280,
       "csize": 280,
-      "offset": 740148
+      "offset": 740280
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_btn_check_to_on_mtrl_000.png",
       "method": "stored",
       "size": 281,
       "csize": 281,
-      "offset": 740512
+      "offset": 740644
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_btn_check_to_on_mtrl_015.png",
       "method": "stored",
       "size": 432,
       "csize": 432,
-      "offset": 740880
+      "offset": 741012
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
       "method": "stored",
       "size": 651,
       "csize": 651,
-      "offset": 741396
+      "offset": 741528
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
       "method": "stored",
       "size": 785,
       "csize": 785,
-      "offset": 742132
+      "offset": 742264
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
       "method": "stored",
       "size": 1526,
       "csize": 1526,
-      "offset": 743008
+      "offset": 743140
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
       "method": "stored",
       "size": 1731,
       "csize": 1731,
-      "offset": 744624
+      "offset": 744756
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
       "method": "stored",
       "size": 229,
       "csize": 229,
-      "offset": 746448
+      "offset": 746580
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
       "method": "stored",
       "size": 228,
       "csize": 228,
-      "offset": 746768
+      "offset": 746900
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_list_divider_mtrl_alpha.9.png",
       "method": "stored",
       "size": 167,
       "csize": 167,
-      "offset": 747084
+      "offset": 747216
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_list_focused_holo.9.png",
       "method": "stored",
       "size": 244,
       "csize": 244,
-      "offset": 747332
+      "offset": 747464
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_list_longpressed_holo.9.png",
       "method": "stored",
       "size": 214,
       "csize": 214,
-      "offset": 747660
+      "offset": 747792
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_list_pressed_holo_dark.9.png",
       "method": "stored",
       "size": 209,
       "csize": 209,
-      "offset": 747960
+      "offset": 748092
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_list_pressed_holo_light.9.png",
       "method": "stored",
       "size": 209,
       "csize": 209,
-      "offset": 748256
+      "offset": 748388
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
       "method": "stored",
       "size": 236,
       "csize": 236,
-      "offset": 748560
+      "offset": 748692
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_list_selector_disabled_holo_light.9.png",
       "method": "stored",
       "size": 235,
       "csize": 235,
-      "offset": 748892
+      "offset": 749024
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
       "method": "stored",
       "size": 966,
       "csize": 966,
-      "offset": 749220
+      "offset": 749352
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_popup_background_mtrl_mult.9.png",
       "method": "stored",
       "size": 1544,
       "csize": 1544,
-      "offset": 750276
+      "offset": 750408
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
       "method": "stored",
       "size": 267,
       "csize": 267,
-      "offset": 751912
+      "offset": 752044
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
       "method": "stored",
       "size": 267,
       "csize": 267,
-      "offset": 752276
+      "offset": 752408
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
       "method": "stored",
       "size": 391,
       "csize": 391,
-      "offset": 752640
+      "offset": 752772
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
       "method": "stored",
       "size": 208,
       "csize": 208,
-      "offset": 753120
+      "offset": 753252
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 198,
       "csize": 198,
-      "offset": 753416
+      "offset": 753548
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 448,
       "csize": 448,
-      "offset": 753700
+      "offset": 753832
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_switch_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 618,
       "csize": 618,
-      "offset": 754236
+      "offset": 754368
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
       "method": "stored",
       "size": 194,
       "csize": 194,
-      "offset": 754940
+      "offset": 755072
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_text_select_handle_left_mtrl.png",
       "method": "stored",
       "size": 335,
       "csize": 335,
-      "offset": 755224
+      "offset": 755356
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_text_select_handle_middle_mtrl.png",
       "method": "stored",
       "size": 585,
       "csize": 585,
-      "offset": 755652
+      "offset": 755784
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_text_select_handle_right_mtrl.png",
       "method": "stored",
       "size": 318,
       "csize": 318,
-      "offset": 756328
+      "offset": 756460
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 189,
       "csize": 189,
-      "offset": 756740
+      "offset": 756872
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 187,
       "csize": 187,
-      "offset": 757020
+      "offset": 757152
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 184,
       "csize": 184,
-      "offset": 757308
+      "offset": 757440
     },
     {
       "name": "res/drawable-xhdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 182,
       "csize": 182,
-      "offset": 757592
+      "offset": 757724
     },
     {
       "name": "res/drawable-xhdpi-v4/notification_bg_low_normal.9.png",
       "method": "stored",
       "size": 221,
       "csize": 221,
-      "offset": 757860
+      "offset": 757992
     },
     {
       "name": "res/drawable-xhdpi-v4/notification_bg_low_pressed.9.png",
       "method": "stored",
       "size": 252,
       "csize": 252,
-      "offset": 758168
+      "offset": 758300
     },
     {
       "name": "res/drawable-xhdpi-v4/notification_bg_normal.9.png",
       "method": "stored",
       "size": 221,
       "csize": 221,
-      "offset": 758500
+      "offset": 758632
     },
     {
       "name": "res/drawable-xhdpi-v4/notification_bg_normal_pressed.9.png",
       "method": "stored",
       "size": 247,
       "csize": 247,
-      "offset": 758812
+      "offset": 758944
     },
     {
       "name": "res/drawable-xhdpi-v4/notify_panel_notification_icon_bg.png",
       "method": "stored",
       "size": 138,
       "csize": 138,
-      "offset": 759148
+      "offset": 759280
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_ab_share_pack_mtrl_alpha.9.png",
       "method": "stored",
       "size": 286,
       "csize": 286,
-      "offset": 759376
+      "offset": 759508
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_btn_check_to_on_mtrl_000.png",
       "method": "stored",
       "size": 307,
       "csize": 307,
-      "offset": 759748
+      "offset": 759880
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_btn_check_to_on_mtrl_015.png",
       "method": "stored",
       "size": 593,
       "csize": 593,
-      "offset": 760140
+      "offset": 760272
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
       "method": "stored",
       "size": 984,
       "csize": 984,
-      "offset": 760820
+      "offset": 760952
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
       "method": "stored",
       "size": 1208,
       "csize": 1208,
-      "offset": 761892
+      "offset": 762024
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
       "method": "stored",
       "size": 2463,
       "csize": 2463,
-      "offset": 763192
+      "offset": 763324
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
       "method": "stored",
       "size": 2834,
       "csize": 2834,
-      "offset": 765748
+      "offset": 765880
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_cab_background_top_mtrl_alpha.9.png",
       "method": "stored",
       "size": 237,
       "csize": 237,
-      "offset": 768676
+      "offset": 768808
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_ic_commit_search_api_mtrl_alpha.png",
       "method": "stored",
       "size": 224,
       "csize": 224,
-      "offset": 769008
+      "offset": 769140
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_list_divider_mtrl_alpha.9.png",
       "method": "stored",
       "size": 171,
       "csize": 171,
-      "offset": 769320
+      "offset": 769452
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_list_focused_holo.9.png",
       "method": "stored",
       "size": 245,
       "csize": 245,
-      "offset": 769572
+      "offset": 769704
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_list_longpressed_holo.9.png",
       "method": "stored",
       "size": 221,
       "csize": 221,
-      "offset": 769904
+      "offset": 770036
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_list_pressed_holo_dark.9.png",
       "method": "stored",
       "size": 212,
       "csize": 212,
-      "offset": 770212
+      "offset": 770344
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_list_pressed_holo_light.9.png",
       "method": "stored",
       "size": 212,
       "csize": 212,
-      "offset": 770512
+      "offset": 770644
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_list_selector_disabled_holo_dark.9.png",
       "method": "stored",
       "size": 260,
       "csize": 260,
-      "offset": 770820
+      "offset": 770952
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_list_selector_disabled_holo_light.9.png",
       "method": "stored",
       "size": 258,
       "csize": 258,
-      "offset": 771176
+      "offset": 771308
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_menu_hardkey_panel_mtrl_mult.9.png",
       "method": "stored",
       "size": 1779,
       "csize": 1779,
-      "offset": 771528
+      "offset": 771660
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_popup_background_mtrl_mult.9.png",
       "method": "stored",
       "size": 2305,
       "csize": 2305,
-      "offset": 773396
+      "offset": 773528
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_scrubber_control_off_mtrl_alpha.png",
       "method": "stored",
       "size": 322,
       "csize": 322,
-      "offset": 775796
+      "offset": 775928
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
       "method": "stored",
       "size": 403,
       "csize": 403,
-      "offset": 776216
+      "offset": 776348
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
       "method": "stored",
       "size": 595,
       "csize": 595,
-      "offset": 776716
+      "offset": 776848
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_scrubber_primary_mtrl_alpha.9.png",
       "method": "stored",
       "size": 210,
       "csize": 210,
-      "offset": 777404
+      "offset": 777536
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_scrubber_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 207,
       "csize": 207,
-      "offset": 777704
+      "offset": 777836
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 524,
       "csize": 524,
-      "offset": 777996
+      "offset": 778128
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_switch_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 851,
       "csize": 851,
-      "offset": 778608
+      "offset": 778740
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
       "method": "stored",
       "size": 204,
       "csize": 204,
-      "offset": 779548
+      "offset": 779680
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_text_select_handle_left_mtrl.png",
       "method": "stored",
       "size": 420,
       "csize": 420,
-      "offset": 779844
+      "offset": 779976
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_text_select_handle_middle_mtrl.png",
       "method": "stored",
       "size": 753,
       "csize": 753,
-      "offset": 780356
+      "offset": 780488
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_text_select_handle_right_mtrl.png",
       "method": "stored",
       "size": 422,
       "csize": 422,
-      "offset": 781200
+      "offset": 781332
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_textfield_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 199,
       "csize": 199,
-      "offset": 781716
+      "offset": 781848
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_textfield_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 200,
       "csize": 200,
-      "offset": 782008
+      "offset": 782140
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_textfield_search_activated_mtrl_alpha.9.png",
       "method": "stored",
       "size": 187,
       "csize": 187,
-      "offset": 782308
+      "offset": 782440
     },
     {
       "name": "res/drawable-xxhdpi-v4/abc_textfield_search_default_mtrl_alpha.9.png",
       "method": "stored",
       "size": 186,
       "csize": 186,
-      "offset": 782596
+      "offset": 782728
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_btn_check_to_on_mtrl_000.png",
       "method": "stored",
       "size": 275,
       "csize": 275,
-      "offset": 782868
+      "offset": 783000
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_btn_check_to_on_mtrl_015.png",
       "method": "stored",
       "size": 476,
       "csize": 476,
-      "offset": 783232
+      "offset": 783364
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_btn_radio_to_on_mtrl_000.png",
       "method": "stored",
       "size": 785,
       "csize": 785,
-      "offset": 783796
+      "offset": 783928
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_btn_radio_to_on_mtrl_015.png",
       "method": "stored",
       "size": 946,
       "csize": 946,
-      "offset": 784668
+      "offset": 784800
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_btn_switch_to_on_mtrl_00001.9.png",
       "method": "stored",
       "size": 2505,
       "csize": 2505,
-      "offset": 785708
+      "offset": 785840
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_btn_switch_to_on_mtrl_00012.9.png",
       "method": "stored",
       "size": 2816,
       "csize": 2816,
-      "offset": 788304
+      "offset": 788436
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_000.png",
       "method": "stored",
       "size": 415,
       "csize": 415,
-      "offset": 791220
+      "offset": 791352
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_scrubber_control_to_pressed_mtrl_005.png",
       "method": "stored",
       "size": 631,
       "csize": 631,
-      "offset": 791736
+      "offset": 791868
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_spinner_mtrl_am_alpha.9.png",
       "method": "stored",
       "size": 430,
       "csize": 430,
-      "offset": 792452
+      "offset": 792584
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_switch_track_mtrl_alpha.9.png",
       "method": "stored",
       "size": 813,
       "csize": 813,
-      "offset": 792972
+      "offset": 793104
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_tab_indicator_mtrl_alpha.9.png",
       "method": "stored",
       "size": 202,
       "csize": 202,
-      "offset": 793876
+      "offset": 794008
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_text_select_handle_left_mtrl.png",
       "method": "stored",
       "size": 513,
       "csize": 513,
-      "offset": 794168
+      "offset": 794300
     },
     {
       "name": "res/drawable-xxxhdpi-v4/abc_text_select_handle_right_mtrl.png",
       "method": "stored",
       "size": 513,
       "csize": 513,
-      "offset": 794772
+      "offset": 794904
     },
     {
       "name": "res/drawable/$avd_hide_password__0.xml",
       "method": "deflate",
       "size": 1176,
       "csize": 522,
-      "offset": 795353
+      "offset": 795485
     },
     {
       "name": "res/drawable/$avd_hide_password__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 795943
+      "offset": 796075
     },
     {
       "name": "res/drawable/$avd_hide_password__2.xml",
       "method": "deflate",
       "size": 556,
       "csize": 294,
-      "offset": 796323
+      "offset": 796455
     },
     {
       "name": "res/drawable/$avd_show_password__0.xml",
       "method": "deflate",
       "size": 1136,
       "csize": 503,
-      "offset": 796685
+      "offset": 796817
     },
     {
       "name": "res/drawable/$avd_show_password__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 797256
+      "offset": 797388
     },
     {
       "name": "res/drawable/$avd_show_password__2.xml",
       "method": "deflate",
       "size": 556,
       "csize": 295,
-      "offset": 797636
+      "offset": 797768
     },
     {
       "name": "res/drawable/$m3_avd_hide_password__0.xml",
       "method": "deflate",
       "size": 1176,
       "csize": 522,
-      "offset": 798002
+      "offset": 798134
     },
     {
       "name": "res/drawable/$m3_avd_hide_password__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 311,
-      "offset": 798595
+      "offset": 798727
     },
     {
       "name": "res/drawable/$m3_avd_hide_password__2.xml",
       "method": "deflate",
       "size": 556,
       "csize": 293,
-      "offset": 798977
+      "offset": 799109
     },
     {
       "name": "res/drawable/$m3_avd_show_password__0.xml",
       "method": "deflate",
       "size": 1136,
       "csize": 503,
-      "offset": 799341
+      "offset": 799473
     },
     {
       "name": "res/drawable/$m3_avd_show_password__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 799915
+      "offset": 800047
     },
     {
       "name": "res/drawable/$m3_avd_show_password__2.xml",
       "method": "deflate",
       "size": 556,
       "csize": 295,
-      "offset": 800298
+      "offset": 800430
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_checked_unchecked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 317,
-      "offset": 800682
+      "offset": 800814
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_checked_unchecked__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 316,
-      "offset": 801088
+      "offset": 801220
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_checked_unchecked__2.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 801493
+      "offset": 801625
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_checked_indeterminate__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 311,
-      "offset": 801903
+      "offset": 802035
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_checked_unchecked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 317,
-      "offset": 802308
+      "offset": 802440
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_checked_unchecked__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 316,
-      "offset": 802719
+      "offset": 802851
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_checked_unchecked__2.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 803129
+      "offset": 803261
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_checked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 311,
-      "offset": 803539
+      "offset": 803671
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 317,
-      "offset": 803950
+      "offset": 804082
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 316,
-      "offset": 804367
+      "offset": 804499
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__2.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 804783
+      "offset": 804915
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_checked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 317,
-      "offset": 805189
+      "offset": 805321
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_checked__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 316,
-      "offset": 805600
+      "offset": 805732
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_checked__2.xml",
       "method": "deflate",
       "size": 596,
       "csize": 316,
-      "offset": 806010
+      "offset": 806142
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 317,
-      "offset": 806426
+      "offset": 806558
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 316,
-      "offset": 806843
+      "offset": 806975
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__2.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 807259
+      "offset": 807391
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_unchecked_checked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 317,
-      "offset": 807660
+      "offset": 807792
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_unchecked_checked__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 316,
-      "offset": 808066
+      "offset": 808198
     },
     {
       "name": "res/drawable/$mtrl_checkbox_button_unchecked_checked__2.xml",
       "method": "deflate",
       "size": 592,
       "csize": 312,
-      "offset": 808471
+      "offset": 808603
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_checked_pressed__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 311,
-      "offset": 808867
+      "offset": 808999
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_checked_unchecked__0.xml",
       "method": "deflate",
       "size": 548,
       "csize": 287,
-      "offset": 809264
+      "offset": 809396
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_checked_unchecked__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 314,
-      "offset": 809637
+      "offset": 809769
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_pressed_checked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 311,
-      "offset": 810035
+      "offset": 810167
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_pressed_unchecked__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 311,
-      "offset": 810432
+      "offset": 810564
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_unchecked_checked__0.xml",
       "method": "deflate",
       "size": 548,
       "csize": 287,
-      "offset": 810829
+      "offset": 810961
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_unchecked_checked__1.xml",
       "method": "deflate",
       "size": 592,
       "csize": 314,
-      "offset": 811202
+      "offset": 811334
     },
     {
       "name": "res/drawable/$mtrl_switch_thumb_unchecked_pressed__0.xml",
       "method": "deflate",
       "size": 592,
       "csize": 311,
-      "offset": 811602
+      "offset": 811734
     },
     {
       "name": "res/drawable/abc_btn_borderless_material.xml",
       "method": "deflate",
       "size": 588,
       "csize": 252,
-      "offset": 811987
+      "offset": 812119
     },
     {
       "name": "res/drawable/abc_btn_check_material.xml",
       "method": "deflate",
       "size": 464,
       "csize": 230,
-      "offset": 812308
+      "offset": 812440
     },
     {
       "name": "res/drawable/abc_btn_check_material_anim.xml",
       "method": "deflate",
       "size": 816,
       "csize": 342,
-      "offset": 812612
+      "offset": 812744
     },
     {
       "name": "res/drawable/abc_btn_default_mtrl_shape.xml",
       "method": "deflate",
       "size": 932,
       "csize": 394,
-      "offset": 813027
+      "offset": 813159
     },
     {
       "name": "res/drawable/abc_btn_radio_material.xml",
       "method": "deflate",
       "size": 464,
       "csize": 231,
-      "offset": 813490
+      "offset": 813622
     },
     {
       "name": "res/drawable/abc_btn_radio_material_anim.xml",
       "method": "deflate",
       "size": 816,
       "csize": 338,
-      "offset": 813795
+      "offset": 813927
     },
     {
       "name": "res/drawable/abc_cab_background_internal_bg.xml",
       "method": "deflate",
       "size": 372,
       "csize": 185,
-      "offset": 814210
+      "offset": 814342
     },
     {
       "name": "res/drawable/abc_cab_background_top_material.xml",
       "method": "deflate",
       "size": 336,
       "csize": 174,
-      "offset": 814473
+      "offset": 814605
     },
     {
       "name": "res/drawable/abc_ic_ab_back_material.xml",
       "method": "deflate",
       "size": 692,
       "csize": 381,
-      "offset": 814717
+      "offset": 814849
     },
     {
       "name": "res/drawable/abc_ic_arrow_drop_right_black_24dp.xml",
       "method": "deflate",
       "size": 1000,
       "csize": 491,
-      "offset": 815179
+      "offset": 815311
     },
     {
       "name": "res/drawable/abc_ic_clear_material.xml",
       "method": "deflate",
       "size": 684,
       "csize": 359,
-      "offset": 815738
+      "offset": 815870
     },
     {
       "name": "res/drawable/abc_ic_go_search_api_material.xml",
       "method": "deflate",
       "size": 640,
       "csize": 339,
-      "offset": 816173
+      "offset": 816305
     },
     {
       "name": "res/drawable/abc_ic_menu_copy_mtrl_am_alpha.xml",
       "method": "deflate",
       "size": 756,
       "csize": 405,
-      "offset": 816589
+      "offset": 816721
     },
     {
       "name": "res/drawable/abc_ic_menu_cut_mtrl_alpha.xml",
       "method": "deflate",
       "size": 1096,
       "csize": 554,
-      "offset": 817067
+      "offset": 817199
     },
     {
       "name": "res/drawable/abc_ic_menu_overflow_material.xml",
       "method": "deflate",
       "size": 792,
       "csize": 387,
-      "offset": 817697
+      "offset": 817829
     },
     {
       "name": "res/drawable/abc_ic_menu_paste_mtrl_am_alpha.xml",
       "method": "deflate",
       "size": 796,
       "csize": 435,
-      "offset": 818162
+      "offset": 818294
     },
     {
       "name": "res/drawable/abc_ic_menu_selectall_mtrl_alpha.xml",
       "method": "deflate",
       "size": 920,
       "csize": 471,
-      "offset": 818676
+      "offset": 818808
     },
     {
       "name": "res/drawable/abc_ic_menu_share_mtrl_alpha.xml",
       "method": "deflate",
       "size": 980,
       "csize": 514,
-      "offset": 819222
+      "offset": 819354
     },
     {
       "name": "res/drawable/abc_ic_search_api_material.xml",
       "method": "deflate",
       "size": 812,
       "csize": 450,
-      "offset": 819809
+      "offset": 819941
     },
     {
       "name": "res/drawable/abc_ic_voice_search_api_material.xml",
       "method": "deflate",
       "size": 828,
       "csize": 454,
-      "offset": 820338
+      "offset": 820470
     },
     {
       "name": "res/drawable/abc_item_background_holo_dark.xml",
       "method": "deflate",
       "size": 1012,
       "csize": 320,
-      "offset": 820868
+      "offset": 821000
     },
     {
       "name": "res/drawable/abc_item_background_holo_light.xml",
       "method": "deflate",
       "size": 1012,
       "csize": 320,
-      "offset": 821265
+      "offset": 821397
     },
     {
       "name": "res/drawable/abc_list_selector_background_transition_holo_dark.xml",
       "method": "deflate",
       "size": 424,
       "csize": 200,
-      "offset": 821681
+      "offset": 821813
     },
     {
       "name": "res/drawable/abc_list_selector_background_transition_holo_light.xml",
       "method": "deflate",
       "size": 424,
       "csize": 200,
-      "offset": 821978
+      "offset": 822110
     },
     {
       "name": "res/drawable/abc_list_selector_holo_dark.xml",
       "method": "deflate",
       "size": 1064,
       "csize": 338,
-      "offset": 822252
+      "offset": 822384
     },
     {
       "name": "res/drawable/abc_list_selector_holo_light.xml",
       "method": "deflate",
       "size": 1064,
       "csize": 339,
-      "offset": 822665
+      "offset": 822797
     },
     {
       "name": "res/drawable/abc_ratingbar_indicator_material.xml",
       "method": "deflate",
       "size": 124,
       "csize": 68,
-      "offset": 823083
+      "offset": 823215
     },
     {
       "name": "res/drawable/abc_ratingbar_material.xml",
       "method": "deflate",
       "size": 124,
       "csize": 68,
-      "offset": 823220
+      "offset": 823352
     },
     {
       "name": "res/drawable/abc_ratingbar_small_material.xml",
       "method": "deflate",
       "size": 124,
       "csize": 68,
-      "offset": 823363
+      "offset": 823495
     },
     {
       "name": "res/drawable/abc_seekbar_thumb_material.xml",
       "method": "deflate",
       "size": 1100,
       "csize": 352,
-      "offset": 823504
+      "offset": 823636
     },
     {
       "name": "res/drawable/abc_seekbar_tick_mark_material.xml",
       "method": "deflate",
       "size": 516,
       "csize": 245,
-      "offset": 823933
+      "offset": 824065
     },
     {
       "name": "res/drawable/abc_seekbar_track_material.xml",
       "method": "deflate",
       "size": 1408,
       "csize": 423,
-      "offset": 824251
+      "offset": 824383
     },
     {
       "name": "res/drawable/abc_spinner_textfield_background_material.xml",
       "method": "deflate",
       "size": 1160,
       "csize": 407,
-      "offset": 824762
+      "offset": 824894
     },
     {
       "name": "res/drawable/abc_star_black_48dp.xml",
       "method": "deflate",
       "size": 640,
       "csize": 361,
-      "offset": 825235
+      "offset": 825367
     },
     {
       "name": "res/drawable/abc_star_half_black_48dp.xml",
       "method": "deflate",
       "size": 600,
       "csize": 331,
-      "offset": 825667
+      "offset": 825799
     },
     {
       "name": "res/drawable/abc_switch_thumb_material.xml",
       "method": "deflate",
       "size": 464,
       "csize": 230,
-      "offset": 826070
+      "offset": 826202
     },
     {
       "name": "res/drawable/abc_tab_indicator_material.xml",
       "method": "deflate",
       "size": 468,
       "csize": 231,
-      "offset": 826373
+      "offset": 826505
     },
     {
       "name": "res/drawable/abc_text_cursor_material.xml",
       "method": "deflate",
       "size": 516,
       "csize": 241,
-      "offset": 826675
+      "offset": 826807
     },
     {
       "name": "res/drawable/abc_textfield_search_material.xml",
       "method": "deflate",
       "size": 756,
       "csize": 290,
-      "offset": 826992
+      "offset": 827124
     },
     {
       "name": "res/drawable/abc_vector_test.xml",
       "method": "deflate",
       "size": 612,
       "csize": 333,
-      "offset": 827344
+      "offset": 827476
     },
     {
       "name": "res/drawable/avd_hide_password.xml",
       "method": "deflate",
       "size": 660,
       "csize": 299,
-      "offset": 827741
+      "offset": 827873
     },
     {
       "name": "res/drawable/avd_show_password.xml",
       "method": "deflate",
       "size": 660,
       "csize": 301,
-      "offset": 828104
+      "offset": 828236
     },
     {
       "name": "res/drawable/btn_checkbox_checked_mtrl.xml",
       "method": "deflate",
       "size": 2688,
       "csize": 841,
-      "offset": 828477
+      "offset": 828609
     },
     {
       "name": "res/drawable/btn_checkbox_checked_to_unchecked_mtrl_animation.xml",
       "method": "deflate",
       "size": 688,
       "csize": 304,
-      "offset": 829413
+      "offset": 829545
     },
     {
       "name": "res/drawable/btn_checkbox_unchecked_mtrl.xml",
       "method": "deflate",
       "size": 2660,
       "csize": 831,
-      "offset": 829791
+      "offset": 829923
     },
     {
       "name": "res/drawable/btn_checkbox_unchecked_to_checked_mtrl_animation.xml",
       "method": "deflate",
       "size": 688,
       "csize": 301,
-      "offset": 830717
+      "offset": 830849
     },
     {
       "name": "res/drawable/btn_radio_off_mtrl.xml",
       "method": "deflate",
       "size": 1728,
       "csize": 703,
-      "offset": 831083
+      "offset": 831215
     },
     {
       "name": "res/drawable/btn_radio_off_to_on_mtrl_animation.xml",
       "method": "deflate",
       "size": 680,
       "csize": 301,
-      "offset": 831867
+      "offset": 831999
     },
     {
       "name": "res/drawable/btn_radio_on_mtrl.xml",
       "method": "deflate",
       "size": 1656,
       "csize": 678,
-      "offset": 832232
+      "offset": 832364
     },
     {
       "name": "res/drawable/btn_radio_on_to_off_mtrl_animation.xml",
       "method": "deflate",
       "size": 680,
       "csize": 300,
-      "offset": 832991
+      "offset": 833123
     },
     {
       "name": "res/drawable/design_fab_background.xml",
       "method": "deflate",
       "size": 372,
       "csize": 184,
-      "offset": 833359
+      "offset": 833491
     },
     {
       "name": "res/drawable/design_ic_visibility.xml",
       "method": "deflate",
       "size": 540,
       "csize": 280,
-      "offset": 833610
+      "offset": 833742
     },
     {
       "name": "res/drawable/design_ic_visibility_off.xml",
       "method": "deflate",
       "size": 1144,
       "csize": 624,
-      "offset": 833961
+      "offset": 834093
     },
     {
       "name": "res/drawable/design_password_eye.xml",
       "method": "deflate",
       "size": 816,
       "csize": 345,
-      "offset": 834651
+      "offset": 834783
     },
     {
       "name": "res/drawable/design_snackbar_background.xml",
       "method": "deflate",
       "size": 484,
       "csize": 225,
-      "offset": 835069
+      "offset": 835201
     },
     {
       "name": "res/drawable/ic_arrow_back_black_24.xml",
       "method": "deflate",
       "size": 652,
       "csize": 364,
-      "offset": 835363
+      "offset": 835495
     },
     {
       "name": "res/drawable/ic_call_answer.xml",
       "method": "deflate",
       "size": 1356,
       "csize": 663,
-      "offset": 835788
+      "offset": 835920
     },
     {
       "name": "res/drawable/ic_call_answer_low.xml",
       "method": "deflate",
       "size": 1320,
       "csize": 644,
-      "offset": 836516
+      "offset": 836648
     },
     {
       "name": "res/drawable/ic_call_answer_video.xml",
       "method": "deflate",
       "size": 772,
       "csize": 421,
-      "offset": 837227
+      "offset": 837359
     },
     {
       "name": "res/drawable/ic_call_answer_video_low.xml",
       "method": "deflate",
       "size": 736,
       "csize": 401,
-      "offset": 837719
+      "offset": 837851
     },
     {
       "name": "res/drawable/ic_call_decline.xml",
       "method": "deflate",
       "size": 1528,
       "csize": 734,
-      "offset": 838182
+      "offset": 838314
     },
     {
       "name": "res/drawable/ic_call_decline_low.xml",
       "method": "deflate",
       "size": 1492,
       "csize": 712,
-      "offset": 838982
+      "offset": 839114
     },
     {
       "name": "res/drawable/ic_clear_black_24.xml",
       "method": "deflate",
       "size": 684,
       "csize": 363,
-      "offset": 839758
+      "offset": 839890
     },
     {
       "name": "res/drawable/ic_clock_black_24dp.xml",
       "method": "deflate",
       "size": 752,
       "csize": 420,
-      "offset": 840187
+      "offset": 840319
     },
     {
       "name": "res/drawable/ic_expand_less_22px.xml",
       "method": "deflate",
       "size": 840,
       "csize": 438,
-      "offset": 840673
+      "offset": 840805
     },
     {
       "name": "res/drawable/ic_expand_more_22px.xml",
       "method": "deflate",
       "size": 840,
       "csize": 437,
-      "offset": 841177
+      "offset": 841309
     },
     {
       "name": "res/drawable/ic_keyboard_black_24dp.xml",
       "method": "deflate",
       "size": 852,
       "csize": 437,
-      "offset": 841683
+      "offset": 841815
     },
     {
       "name": "res/drawable/ic_m3_chip_check.xml",
       "method": "deflate",
       "size": 704,
       "csize": 362,
-      "offset": 842183
+      "offset": 842315
     },
     {
       "name": "res/drawable/ic_m3_chip_checked_circle.xml",
       "method": "deflate",
       "size": 900,
       "csize": 411,
-      "offset": 842617
+      "offset": 842749
     },
     {
       "name": "res/drawable/ic_m3_chip_close.xml",
       "method": "deflate",
       "size": 648,
       "csize": 343,
-      "offset": 843091
+      "offset": 843223
     },
     {
       "name": "res/drawable/ic_mtrl_arrow_circle.xml",
       "method": "deflate",
       "size": 828,
       "csize": 455,
-      "offset": 843501
+      "offset": 843633
     },
     {
       "name": "res/drawable/ic_mtrl_checked_circle.xml",
       "method": "deflate",
       "size": 672,
       "csize": 367,
-      "offset": 844025
+      "offset": 844157
     },
     {
       "name": "res/drawable/ic_mtrl_chip_checked_black.xml",
       "method": "deflate",
       "size": 600,
       "csize": 320,
-      "offset": 844465
+      "offset": 844597
     },
     {
       "name": "res/drawable/ic_mtrl_chip_checked_circle.xml",
       "method": "deflate",
       "size": 940,
       "csize": 448,
-      "offset": 844859
+      "offset": 844991
     },
     {
       "name": "res/drawable/ic_mtrl_chip_close_circle.xml",
       "method": "deflate",
       "size": 808,
       "csize": 405,
-      "offset": 845379
+      "offset": 845511
     },
     {
       "name": "res/drawable/ic_search_black_24.xml",
       "method": "deflate",
       "size": 800,
       "csize": 444,
-      "offset": 845849
+      "offset": 845981
     },
     {
       "name": "res/drawable/icon_background.xml",
       "method": "deflate",
       "size": 372,
       "csize": 182,
-      "offset": 846355
+      "offset": 846487
     },
     {
       "name": "res/drawable/m3_avd_hide_password.xml",
       "method": "deflate",
       "size": 660,
       "csize": 300,
-      "offset": 846604
+      "offset": 846736
     },
     {
       "name": "res/drawable/m3_avd_show_password.xml",
       "method": "deflate",
       "size": 660,
       "csize": 301,
-      "offset": 846971
+      "offset": 847103
     },
     {
       "name": "res/drawable/m3_bottom_sheet_drag_handle.xml",
       "method": "deflate",
       "size": 628,
       "csize": 285,
-      "offset": 847346
+      "offset": 847478
     },
     {
       "name": "res/drawable/m3_password_eye.xml",
       "method": "deflate",
       "size": 816,
       "csize": 345,
-      "offset": 847693
+      "offset": 847825
     },
     {
       "name": "res/drawable/m3_popupmenu_background_overlay.xml",
       "method": "deflate",
       "size": 740,
       "csize": 324,
-      "offset": 848116
+      "offset": 848248
     },
     {
       "name": "res/drawable/m3_split_button_chevron_avd.xml",
       "method": "deflate",
       "size": 1136,
       "csize": 453,
-      "offset": 848514
+      "offset": 848646
     },
     {
       "name": "res/drawable/m3_tabs_line_indicator.xml",
       "method": "deflate",
       "size": 480,
       "csize": 230,
-      "offset": 849036
+      "offset": 849168
     },
     {
       "name": "res/drawable/m3_tabs_rounded_line_indicator.xml",
       "method": "deflate",
       "size": 956,
       "csize": 402,
-      "offset": 849343
+      "offset": 849475
     },
     {
       "name": "res/drawable/material_cursor_drawable.xml",
       "method": "deflate",
       "size": 588,
       "csize": 270,
-      "offset": 849816
+      "offset": 849948
     },
     {
       "name": "res/drawable/material_ic_calendar_black_24dp.xml",
       "method": "deflate",
       "size": 696,
       "csize": 381,
-      "offset": 850164
+      "offset": 850296
     },
     {
       "name": "res/drawable/material_ic_clear_black_24dp.xml",
       "method": "deflate",
       "size": 752,
       "csize": 376,
-      "offset": 850620
+      "offset": 850752
     },
     {
       "name": "res/drawable/material_ic_edit_black_24dp.xml",
       "method": "deflate",
       "size": 716,
       "csize": 385,
-      "offset": 851070
+      "offset": 851202
     },
     {
       "name": "res/drawable/material_ic_keyboard_arrow_left_black_24dp.xml",
       "method": "deflate",
       "size": 712,
       "csize": 374,
-      "offset": 851544
+      "offset": 851676
     },
     {
       "name": "res/drawable/material_ic_keyboard_arrow_right_black_24dp.xml",
       "method": "deflate",
       "size": 700,
       "csize": 364,
-      "offset": 852008
+      "offset": 852140
     },
     {
       "name": "res/drawable/material_ic_menu_arrow_down_black_24dp.xml",
       "method": "deflate",
       "size": 648,
       "csize": 334,
-      "offset": 852457
+      "offset": 852589
     },
     {
       "name": "res/drawable/material_ic_menu_arrow_up_black_24dp.xml",
       "method": "deflate",
       "size": 648,
       "csize": 334,
-      "offset": 852874
+      "offset": 853006
     },
     {
       "name": "res/drawable/mtrl_bottomsheet_drag_handle.xml",
       "method": "deflate",
       "size": 628,
       "csize": 279,
-      "offset": 853283
+      "offset": 853415
     },
     {
       "name": "res/drawable/mtrl_checkbox_button.xml",
       "method": "deflate",
       "size": 1332,
       "csize": 434,
-      "offset": 853629
+      "offset": 853761
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_checked_unchecked.xml",
       "method": "deflate",
       "size": 724,
       "csize": 282,
-      "offset": 854148
+      "offset": 854280
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_icon.xml",
       "method": "deflate",
       "size": 1572,
       "csize": 466,
-      "offset": 854502
+      "offset": 854634
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_icon_checked_indeterminate.xml",
       "method": "deflate",
       "size": 524,
       "csize": 254,
-      "offset": 855062
+      "offset": 855194
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_icon_checked_unchecked.xml",
       "method": "deflate",
       "size": 724,
       "csize": 281,
-      "offset": 855406
+      "offset": 855538
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_icon_indeterminate_checked.xml",
       "method": "deflate",
       "size": 524,
       "csize": 254,
-      "offset": 855781
+      "offset": 855913
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_icon_indeterminate_unchecked.xml",
       "method": "deflate",
       "size": 724,
       "csize": 281,
-      "offset": 856131
+      "offset": 856263
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_icon_unchecked_checked.xml",
       "method": "deflate",
       "size": 724,
       "csize": 282,
-      "offset": 856502
+      "offset": 856634
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_icon_unchecked_indeterminate.xml",
       "method": "deflate",
       "size": 724,
       "csize": 282,
-      "offset": 856880
+      "offset": 857012
     },
     {
       "name": "res/drawable/mtrl_checkbox_button_unchecked_checked.xml",
       "method": "deflate",
       "size": 724,
       "csize": 280,
-      "offset": 857247
+      "offset": 857379
     },
     {
       "name": "res/drawable/mtrl_dialog_background.xml",
       "method": "deflate",
       "size": 716,
       "csize": 327,
-      "offset": 857596
+      "offset": 857728
     },
     {
       "name": "res/drawable/mtrl_dropdown_arrow.xml",
       "method": "deflate",
       "size": 464,
       "csize": 232,
-      "offset": 857989
+      "offset": 858121
     },
     {
       "name": "res/drawable/mtrl_ic_arrow_drop_down.xml",
       "method": "deflate",
       "size": 564,
       "csize": 300,
-      "offset": 858291
+      "offset": 858423
     },
     {
       "name": "res/drawable/mtrl_ic_arrow_drop_up.xml",
       "method": "deflate",
       "size": 564,
       "csize": 299,
-      "offset": 858659
+      "offset": 858791
     },
     {
       "name": "res/drawable/mtrl_ic_cancel.xml",
       "method": "deflate",
       "size": 724,
       "csize": 379,
-      "offset": 859019
+      "offset": 859151
     },
     {
       "name": "res/drawable/mtrl_ic_check_mark.xml",
       "method": "deflate",
       "size": 744,
       "csize": 343,
-      "offset": 859463
+      "offset": 859595
     },
     {
       "name": "res/drawable/mtrl_ic_checkbox_checked.xml",
       "method": "deflate",
       "size": 904,
       "csize": 377,
-      "offset": 859877
+      "offset": 860009
     },
     {
       "name": "res/drawable/mtrl_ic_checkbox_unchecked.xml",
       "method": "deflate",
       "size": 612,
       "csize": 302,
-      "offset": 860327
+      "offset": 860459
     },
     {
       "name": "res/drawable/mtrl_ic_error.xml",
       "method": "deflate",
       "size": 644,
       "csize": 351,
-      "offset": 860689
+      "offset": 860821
     },
     {
       "name": "res/drawable/mtrl_ic_indeterminate.xml",
       "method": "deflate",
       "size": 744,
       "csize": 343,
-      "offset": 861108
+      "offset": 861240
     },
     {
       "name": "res/drawable/mtrl_navigation_bar_item_background.xml",
       "method": "deflate",
       "size": 264,
       "csize": 155,
-      "offset": 861533
+      "offset": 861665
     },
     {
       "name": "res/drawable/mtrl_popupmenu_background.xml",
       "method": "deflate",
       "size": 740,
       "csize": 324,
-      "offset": 861760
+      "offset": 861892
     },
     {
       "name": "res/drawable/mtrl_switch_thumb.xml",
       "method": "deflate",
       "size": 2004,
       "csize": 558,
-      "offset": 862148
+      "offset": 862280
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_checked.xml",
       "method": "deflate",
       "size": 744,
       "csize": 344,
-      "offset": 862778
+      "offset": 862910
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_checked_pressed.xml",
       "method": "deflate",
       "size": 524,
       "csize": 254,
-      "offset": 863202
+      "offset": 863334
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_checked_unchecked.xml",
       "method": "deflate",
       "size": 784,
       "csize": 333,
-      "offset": 863538
+      "offset": 863670
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_pressed.xml",
       "method": "deflate",
       "size": 744,
       "csize": 344,
-      "offset": 863943
+      "offset": 864075
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_pressed_checked.xml",
       "method": "deflate",
       "size": 524,
       "csize": 255,
-      "offset": 864367
+      "offset": 864499
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_pressed_unchecked.xml",
       "method": "deflate",
       "size": 524,
       "csize": 255,
-      "offset": 864704
+      "offset": 864836
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_unchecked.xml",
       "method": "deflate",
       "size": 744,
       "csize": 345,
-      "offset": 865033
+      "offset": 865165
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_unchecked_checked.xml",
       "method": "deflate",
       "size": 784,
       "csize": 335,
-      "offset": 865460
+      "offset": 865592
     },
     {
       "name": "res/drawable/mtrl_switch_thumb_unchecked_pressed.xml",
       "method": "deflate",
       "size": 524,
       "csize": 254,
-      "offset": 865877
+      "offset": 866009
     },
     {
       "name": "res/drawable/mtrl_switch_track.xml",
       "method": "deflate",
       "size": 588,
       "csize": 309,
-      "offset": 866195
+      "offset": 866327
     },
     {
       "name": "res/drawable/mtrl_switch_track_decoration.xml",
       "method": "deflate",
       "size": 636,
       "csize": 320,
-      "offset": 866579
+      "offset": 866711
     },
     {
       "name": "res/drawable/mtrl_tabs_default_indicator.xml",
       "method": "deflate",
       "size": 628,
       "csize": 265,
-      "offset": 866973
+      "offset": 867105
     },
     {
       "name": "res/drawable/navigation_empty_icon.xml",
       "method": "deflate",
       "size": 516,
       "csize": 245,
-      "offset": 867306
+      "offset": 867438
     },
     {
       "name": "res/drawable/notification_bg.xml",
       "method": "deflate",
       "size": 532,
       "csize": 254,
-      "offset": 867613
+      "offset": 867745
     },
     {
       "name": "res/drawable/notification_bg_low.xml",
       "method": "deflate",
       "size": 532,
       "csize": 254,
-      "offset": 867933
+      "offset": 868065
     },
     {
       "name": "res/drawable/notification_icon_background.xml",
       "method": "deflate",
       "size": 372,
       "csize": 185,
-      "offset": 868262
+      "offset": 868394
     },
     {
       "name": "res/drawable/notification_tile_bg.xml",
       "method": "deflate",
       "size": 304,
       "csize": 174,
-      "offset": 868514
+      "offset": 868646
     },
     {
       "name": "res/drawable/test_level_drawable.xml",
       "method": "deflate",
       "size": 448,
       "csize": 218,
-      "offset": 868754
+      "offset": 868886
     },
     {
       "name": "res/drawable/tooltip_frame_dark.xml",
       "method": "deflate",
       "size": 484,
       "csize": 225,
-      "offset": 869037
+      "offset": 869169
     },
     {
       "name": "res/drawable/tooltip_frame_light.xml",
       "method": "deflate",
       "size": 484,
       "csize": 225,
-      "offset": 869328
+      "offset": 869460
     },
     {
       "name": "res/interpolator/btn_checkbox_checked_mtrl_animation_interpolator_0.xml",
       "method": "deflate",
       "size": 316,
       "csize": 187,
-      "offset": 869654
+      "offset": 869786
     },
     {
       "name": "res/interpolator/btn_checkbox_checked_mtrl_animation_interpolator_1.xml",
       "method": "deflate",
       "size": 328,
       "csize": 190,
-      "offset": 869942
+      "offset": 870074
     },
     {
       "name": "res/interpolator/btn_checkbox_unchecked_mtrl_animation_interpolator_0.xml",
       "method": "deflate",
       "size": 316,
       "csize": 187,
-      "offset": 870235
+      "offset": 870367
     },
     {
       "name": "res/interpolator/btn_checkbox_unchecked_mtrl_animation_interpolator_1.xml",
       "method": "deflate",
       "size": 328,
       "csize": 190,
-      "offset": 870525
+      "offset": 870657
     },
     {
       "name": "res/interpolator/btn_radio_to_off_mtrl_animation_interpolator_0.xml",
       "method": "deflate",
       "size": 320,
       "csize": 190,
-      "offset": 870812
+      "offset": 870944
     },
     {
       "name": "res/interpolator/btn_radio_to_on_mtrl_animation_interpolator_0.xml",
       "method": "deflate",
       "size": 320,
       "csize": 190,
-      "offset": 871098
+      "offset": 871230
     },
     {
       "name": "res/interpolator/fast_out_slow_in.xml",
       "method": "deflate",
       "size": 400,
       "csize": 214,
-      "offset": 871355
+      "offset": 871487
     },
     {
       "name": "res/interpolator/m3_sys_motion_easing_emphasized.xml",
       "method": "deflate",
       "size": 280,
       "csize": 166,
-      "offset": 871651
+      "offset": 871783
     },
     {
       "name": "res/interpolator/m3_sys_motion_easing_emphasized_accelerate.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 871910
+      "offset": 872042
     },
     {
       "name": "res/interpolator/m3_sys_motion_easing_emphasized_decelerate.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 872214
+      "offset": 872346
     },
     {
       "name": "res/interpolator/m3_sys_motion_easing_linear.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 872503
+      "offset": 872635
     },
     {
       "name": "res/interpolator/m3_sys_motion_easing_standard.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 872794
+      "offset": 872926
     },
     {
       "name": "res/interpolator/m3_sys_motion_easing_standard_accelerate.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 873096
+      "offset": 873228
     },
     {
       "name": "res/interpolator/m3_sys_motion_easing_standard_decelerate.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 873398
+      "offset": 873530
     },
     {
       "name": "res/interpolator/mtrl_fast_out_linear_in.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 873683
+      "offset": 873815
     },
     {
       "name": "res/interpolator/mtrl_fast_out_slow_in.xml",
       "method": "deflate",
       "size": 400,
       "csize": 214,
-      "offset": 873966
+      "offset": 874098
     },
     {
       "name": "res/interpolator/mtrl_linear.xml",
       "method": "deflate",
       "size": 132,
       "csize": 75,
-      "offset": 874242
+      "offset": 874374
     },
     {
       "name": "res/interpolator/mtrl_linear_out_slow_in.xml",
       "method": "deflate",
       "size": 400,
       "csize": 211,
-      "offset": 874391
+      "offset": 874523
     },
     {
       "name": "res/layout-land/material_clock_period_toggle_land.xml",
       "method": "deflate",
       "size": 1232,
       "csize": 521,
-      "offset": 874685
+      "offset": 874817
     },
     {
       "name": "res/layout-land/material_timepicker.xml",
       "method": "deflate",
       "size": 1676,
       "csize": 674,
-      "offset": 875275
+      "offset": 875407
     },
     {
       "name": "res/layout-land/mtrl_picker_header_dialog.xml",
       "method": "deflate",
       "size": 1588,
       "csize": 638,
-      "offset": 876024
+      "offset": 876156
     },
     {
       "name": "res/layout-sw600dp-v13/design_layout_snackbar.xml",
       "method": "deflate",
       "size": 528,
       "csize": 298,
-      "offset": 876741
+      "offset": 876873
     },
     {
       "name": "res/layout-sw600dp-v13/mtrl_layout_snackbar.xml",
       "method": "deflate",
       "size": 492,
       "csize": 280,
-      "offset": 877116
+      "offset": 877248
     },
     {
       "name": "res/layout-v21/notification_action.xml",
       "method": "deflate",
       "size": 1052,
       "csize": 487,
-      "offset": 877464
+      "offset": 877596
     },
     {
       "name": "res/layout-v21/notification_action_tombstone.xml",
       "method": "deflate",
       "size": 1228,
       "csize": 540,
-      "offset": 878029
+      "offset": 878161
     },
     {
       "name": "res/layout-v21/notification_template_custom_big.xml",
       "method": "deflate",
       "size": 2456,
       "csize": 789,
-      "offset": 878650
+      "offset": 878782
     },
     {
       "name": "res/layout-v21/notification_template_icon_group.xml",
       "method": "deflate",
       "size": 988,
       "csize": 422,
-      "offset": 879520
+      "offset": 879652
     },
     {
       "name": "res/layout-v26/abc_screen_toolbar.xml",
       "method": "deflate",
       "size": 1560,
       "csize": 652,
-      "offset": 880009
+      "offset": 880141
     },
     {
       "name": "res/layout-v26/mtrl_calendar_month.xml",
       "method": "deflate",
       "size": 744,
       "csize": 418,
-      "offset": 880729
+      "offset": 880861
     },
     {
       "name": "res/layout-watch-v20/abc_alert_dialog_button_bar_material.xml",
       "method": "deflate",
       "size": 1208,
       "csize": 471,
-      "offset": 881238
+      "offset": 881370
     },
     {
       "name": "res/layout-watch-v20/abc_alert_dialog_title_material.xml",
       "method": "deflate",
       "size": 1352,
       "csize": 550,
-      "offset": 881795
+      "offset": 881927
     },
     {
       "name": "res/layout/abc_action_bar_title_item.xml",
       "method": "deflate",
       "size": 872,
       "csize": 388,
-      "offset": 882415
+      "offset": 882547
     },
     {
       "name": "res/layout/abc_action_bar_up_container.xml",
       "method": "deflate",
       "size": 440,
       "csize": 251,
-      "offset": 882875
+      "offset": 883007
     },
     {
       "name": "res/layout/abc_action_menu_item_layout.xml",
       "method": "deflate",
       "size": 768,
       "csize": 394,
-      "offset": 883198
+      "offset": 883330
     },
     {
       "name": "res/layout/abc_action_menu_layout.xml",
       "method": "deflate",
       "size": 576,
       "csize": 298,
-      "offset": 883659
+      "offset": 883791
     },
     {
       "name": "res/layout/abc_action_mode_bar.xml",
       "method": "deflate",
       "size": 464,
       "csize": 269,
-      "offset": 884021
+      "offset": 884153
     },
     {
       "name": "res/layout/abc_action_mode_close_item_material.xml",
       "method": "deflate",
       "size": 840,
       "csize": 430,
-      "offset": 884370
+      "offset": 884502
     },
     {
       "name": "res/layout/abc_activity_chooser_view.xml",
       "method": "deflate",
       "size": 1684,
       "csize": 596,
-      "offset": 884870
+      "offset": 885002
     },
     {
       "name": "res/layout/abc_activity_chooser_view_list_item.xml",
       "method": "deflate",
       "size": 1304,
       "csize": 569,
-      "offset": 885546
+      "offset": 885678
     },
     {
       "name": "res/layout/abc_alert_dialog_button_bar_material.xml",
       "method": "deflate",
       "size": 1584,
       "csize": 612,
-      "offset": 886196
+      "offset": 886328
     },
     {
       "name": "res/layout/abc_alert_dialog_material.xml",
       "method": "deflate",
       "size": 2648,
       "csize": 835,
-      "offset": 886878
+      "offset": 887010
     },
     {
       "name": "res/layout/abc_alert_dialog_title_material.xml",
       "method": "deflate",
       "size": 1560,
       "csize": 647,
-      "offset": 887789
+      "offset": 887921
     },
     {
       "name": "res/layout/abc_cascading_menu_item_layout.xml",
       "method": "deflate",
       "size": 1868,
       "csize": 714,
-      "offset": 888511
+      "offset": 888643
     },
     {
       "name": "res/layout/abc_dialog_title_material.xml",
       "method": "deflate",
       "size": 1116,
       "csize": 523,
-      "offset": 889295
+      "offset": 889427
     },
     {
       "name": "res/layout/abc_expanded_menu_layout.xml",
       "method": "deflate",
       "size": 388,
       "csize": 230,
-      "offset": 889887
+      "offset": 890019
     },
     {
       "name": "res/layout/abc_list_menu_item_checkbox.xml",
       "method": "deflate",
       "size": 528,
       "csize": 283,
-      "offset": 890189
+      "offset": 890321
     },
     {
       "name": "res/layout/abc_list_menu_item_icon.xml",
       "method": "deflate",
       "size": 780,
       "csize": 382,
-      "offset": 890540
+      "offset": 890672
     },
     {
       "name": "res/layout/abc_list_menu_item_layout.xml",
       "method": "deflate",
       "size": 1396,
       "csize": 596,
-      "offset": 890992
+      "offset": 891124
     },
     {
       "name": "res/layout/abc_list_menu_item_radio.xml",
       "method": "deflate",
       "size": 532,
       "csize": 287,
-      "offset": 891657
+      "offset": 891789
     },
     {
       "name": "res/layout/abc_popup_menu_header_item_layout.xml",
       "method": "deflate",
       "size": 848,
       "csize": 434,
-      "offset": 892022
+      "offset": 892154
     },
     {
       "name": "res/layout/abc_popup_menu_item_layout.xml",
       "method": "deflate",
       "size": 2072,
       "csize": 809,
-      "offset": 892527
+      "offset": 892659
     },
     {
       "name": "res/layout/abc_screen_content_include.xml",
       "method": "deflate",
       "size": 548,
       "csize": 297,
-      "offset": 893407
+      "offset": 893539
     },
     {
       "name": "res/layout/abc_screen_simple.xml",
       "method": "deflate",
       "size": 832,
       "csize": 394,
-      "offset": 893766
+      "offset": 893898
     },
     {
       "name": "res/layout/abc_screen_simple_overlay_action_mode.xml",
       "method": "deflate",
       "size": 792,
       "csize": 376,
-      "offset": 894242
+      "offset": 894374
     },
     {
       "name": "res/layout/abc_screen_toolbar.xml",
       "method": "deflate",
       "size": 1504,
       "csize": 626,
-      "offset": 894681
+      "offset": 894813
     },
     {
       "name": "res/layout/abc_search_dropdown_item_icons_2line.xml",
       "method": "deflate",
       "size": 1916,
       "csize": 668,
-      "offset": 895388
+      "offset": 895520
     },
     {
       "name": "res/layout/abc_search_view.xml",
       "method": "deflate",
       "size": 3472,
       "csize": 1104,
-      "offset": 896116
+      "offset": 896248
     },
     {
       "name": "res/layout/abc_select_dialog_material.xml",
       "method": "deflate",
       "size": 1020,
       "csize": 535,
-      "offset": 897291
+      "offset": 897423
     },
     {
       "name": "res/layout/abc_tooltip.xml",
       "method": "deflate",
       "size": 1056,
       "csize": 499,
-      "offset": 897882
+      "offset": 898014
     },
     {
       "name": "res/layout/browser_actions_context_menu_page.xml",
       "method": "deflate",
       "size": 1660,
       "csize": 693,
-      "offset": 898459
+      "offset": 898591
     },
     {
       "name": "res/layout/browser_actions_context_menu_row.xml",
       "method": "deflate",
       "size": 1212,
       "csize": 554,
-      "offset": 899229
+      "offset": 899361
     },
     {
       "name": "res/layout/custom_dialog.xml",
       "method": "deflate",
       "size": 612,
       "csize": 309,
-      "offset": 899841
+      "offset": 899973
     },
     {
       "name": "res/layout/design_bottom_navigation_item.xml",
       "method": "deflate",
       "size": 2356,
       "csize": 746,
-      "offset": 900224
+      "offset": 900356
     },
     {
       "name": "res/layout/design_bottom_sheet_dialog.xml",
       "method": "deflate",
       "size": 1224,
       "csize": 518,
-      "offset": 901041
+      "offset": 901173
     },
     {
       "name": "res/layout/design_layout_snackbar.xml",
       "method": "deflate",
       "size": 528,
       "csize": 299,
-      "offset": 901626
+      "offset": 901758
     },
     {
       "name": "res/layout/design_layout_snackbar_include.xml",
       "method": "deflate",
       "size": 1444,
       "csize": 666,
-      "offset": 902000
+      "offset": 902132
     },
     {
       "name": "res/layout/design_layout_tab_icon.xml",
       "method": "deflate",
       "size": 408,
       "csize": 242,
-      "offset": 902733
+      "offset": 902865
     },
     {
       "name": "res/layout/design_layout_tab_text.xml",
       "method": "deflate",
       "size": 436,
       "csize": 247,
-      "offset": 903042
+      "offset": 903174
     },
     {
       "name": "res/layout/design_menu_item_action_area.xml",
       "method": "deflate",
       "size": 320,
       "csize": 188,
-      "offset": 903362
+      "offset": 903494
     },
     {
       "name": "res/layout/design_navigation_item.xml",
       "method": "deflate",
       "size": 632,
       "csize": 351,
-      "offset": 903617
+      "offset": 903749
     },
     {
       "name": "res/layout/design_navigation_item_header.xml",
       "method": "deflate",
       "size": 440,
       "csize": 253,
-      "offset": 904042
+      "offset": 904174
     },
     {
       "name": "res/layout/design_navigation_item_separator.xml",
       "method": "deflate",
       "size": 472,
       "csize": 245,
-      "offset": 904372
+      "offset": 904504
     },
     {
       "name": "res/layout/design_navigation_item_subheader.xml",
       "method": "deflate",
       "size": 608,
       "csize": 338,
-      "offset": 904694
+      "offset": 904826
     },
     {
       "name": "res/layout/design_navigation_menu.xml",
       "method": "deflate",
       "size": 528,
       "csize": 304,
-      "offset": 905099
+      "offset": 905231
     },
     {
       "name": "res/layout/design_navigation_menu_item.xml",
       "method": "deflate",
       "size": 908,
       "csize": 461,
-      "offset": 905475
+      "offset": 905607
     },
     {
       "name": "res/layout/design_text_input_end_icon.xml",
       "method": "deflate",
       "size": 656,
       "csize": 368,
-      "offset": 906007
+      "offset": 906139
     },
     {
       "name": "res/layout/design_text_input_start_icon.xml",
       "method": "deflate",
       "size": 652,
       "csize": 363,
-      "offset": 906448
+      "offset": 906580
     },
     {
       "name": "res/layout/ime_base_split_test_activity.xml",
       "method": "deflate",
       "size": 364,
       "csize": 201,
-      "offset": 906884
+      "offset": 907016
     },
     {
       "name": "res/layout/ime_secondary_split_test_activity.xml",
       "method": "deflate",
       "size": 876,
       "csize": 418,
-      "offset": 907163
+      "offset": 907295
     },
     {
       "name": "res/layout/m3_alert_dialog.xml",
       "method": "deflate",
       "size": 2760,
       "csize": 875,
-      "offset": 907641
+      "offset": 907773
     },
     {
       "name": "res/layout/m3_alert_dialog_actions.xml",
       "method": "deflate",
       "size": 1584,
       "csize": 623,
-      "offset": 908584
+      "offset": 908716
     },
     {
       "name": "res/layout/m3_alert_dialog_title.xml",
       "method": "deflate",
       "size": 956,
       "csize": 412,
-      "offset": 909273
+      "offset": 909405
     },
     {
       "name": "res/layout/m3_auto_complete_simple_item.xml",
       "method": "deflate",
       "size": 612,
       "csize": 323,
-      "offset": 909758
+      "offset": 909890
     },
     {
       "name": "res/layout/m3_navigation_menu_divider.xml",
       "method": "deflate",
       "size": 712,
       "csize": 366,
-      "offset": 910152
+      "offset": 910284
     },
     {
       "name": "res/layout/m3_navigation_menu_subheader.xml",
       "method": "deflate",
       "size": 884,
       "csize": 458,
-      "offset": 910591
+      "offset": 910723
     },
     {
       "name": "res/layout/m3_side_sheet_dialog.xml",
       "method": "deflate",
       "size": 1140,
       "csize": 497,
-      "offset": 911114
+      "offset": 911246
     },
     {
       "name": "res/layout/material_chip_input_combo.xml",
       "method": "deflate",
       "size": 372,
       "csize": 225,
-      "offset": 911681
+      "offset": 911813
     },
     {
       "name": "res/layout/material_clock_display.xml",
       "method": "deflate",
       "size": 796,
       "csize": 353,
-      "offset": 911973
+      "offset": 912105
     },
     {
       "name": "res/layout/material_clock_display_divider.xml",
       "method": "deflate",
       "size": 444,
       "csize": 263,
-      "offset": 912401
+      "offset": 912533
     },
     {
       "name": "res/layout/material_clock_period_toggle.xml",
       "method": "deflate",
       "size": 1220,
       "csize": 540,
-      "offset": 912737
+      "offset": 912869
     },
     {
       "name": "res/layout/material_clockface_textview.xml",
       "method": "deflate",
       "size": 476,
       "csize": 273,
-      "offset": 913349
+      "offset": 913481
     },
     {
       "name": "res/layout/material_clockface_view.xml",
       "method": "deflate",
       "size": 1012,
       "csize": 471,
-      "offset": 913690
+      "offset": 913822
     },
     {
       "name": "res/layout/material_radial_view_group.xml",
       "method": "deflate",
       "size": 768,
       "csize": 353,
-      "offset": 914232
+      "offset": 914364
     },
     {
       "name": "res/layout/material_textinput_timepicker.xml",
       "method": "deflate",
       "size": 720,
       "csize": 351,
-      "offset": 914659
+      "offset": 914791
     },
     {
       "name": "res/layout/material_time_chip.xml",
       "method": "deflate",
       "size": 380,
       "csize": 230,
-      "offset": 915073
+      "offset": 915205
     },
     {
       "name": "res/layout/material_time_input.xml",
       "method": "deflate",
       "size": 956,
       "csize": 420,
-      "offset": 915367
+      "offset": 915499
     },
     {
       "name": "res/layout/material_timepicker.xml",
       "method": "deflate",
       "size": 1608,
       "csize": 664,
-      "offset": 915851
+      "offset": 915983
     },
     {
       "name": "res/layout/material_timepicker_dialog.xml",
       "method": "deflate",
       "size": 2892,
       "csize": 941,
-      "offset": 916586
+      "offset": 916718
     },
     {
       "name": "res/layout/material_timepicker_textinput_display.xml",
       "method": "deflate",
       "size": 728,
       "csize": 326,
-      "offset": 917609
+      "offset": 917741
     },
     {
       "name": "res/layout/mtrl_alert_dialog.xml",
       "method": "deflate",
       "size": 2476,
       "csize": 775,
-      "offset": 917997
+      "offset": 918129
     },
     {
       "name": "res/layout/mtrl_alert_dialog_actions.xml",
       "method": "deflate",
       "size": 1764,
       "csize": 686,
-      "offset": 918842
+      "offset": 918974
     },
     {
       "name": "res/layout/mtrl_alert_dialog_title.xml",
       "method": "deflate",
       "size": 956,
       "csize": 411,
-      "offset": 919596
+      "offset": 919728
     },
     {
       "name": "res/layout/mtrl_alert_select_dialog_item.xml",
       "method": "deflate",
       "size": 588,
       "csize": 317,
-      "offset": 920081
+      "offset": 920213
     },
     {
       "name": "res/layout/mtrl_alert_select_dialog_multichoice.xml",
       "method": "deflate",
       "size": 940,
       "csize": 469,
-      "offset": 920479
+      "offset": 920611
     },
     {
       "name": "res/layout/mtrl_alert_select_dialog_singlechoice.xml",
       "method": "deflate",
       "size": 940,
       "csize": 469,
-      "offset": 921030
+      "offset": 921162
     },
     {
       "name": "res/layout/mtrl_auto_complete_simple_item.xml",
       "method": "deflate",
       "size": 612,
       "csize": 324,
-      "offset": 921574
+      "offset": 921706
     },
     {
       "name": "res/layout/mtrl_calendar_day.xml",
       "method": "deflate",
       "size": 352,
       "csize": 206,
-      "offset": 921960
+      "offset": 922092
     },
     {
       "name": "res/layout/mtrl_calendar_day_of_week.xml",
       "method": "deflate",
       "size": 352,
       "csize": 206,
-      "offset": 922236
+      "offset": 922368
     },
     {
       "name": "res/layout/mtrl_calendar_days_of_week.xml",
       "method": "deflate",
       "size": 436,
       "csize": 256,
-      "offset": 922513
+      "offset": 922645
     },
     {
       "name": "res/layout/mtrl_calendar_horizontal.xml",
       "method": "deflate",
       "size": 1176,
       "csize": 444,
-      "offset": 922838
+      "offset": 922970
     },
     {
       "name": "res/layout/mtrl_calendar_month.xml",
       "method": "deflate",
       "size": 688,
       "csize": 392,
-      "offset": 923346
+      "offset": 923478
     },
     {
       "name": "res/layout/mtrl_calendar_month_labeled.xml",
       "method": "deflate",
       "size": 728,
       "csize": 366,
-      "offset": 923810
+      "offset": 923942
     },
     {
       "name": "res/layout/mtrl_calendar_month_navigation.xml",
       "method": "deflate",
       "size": 1804,
       "csize": 678,
-      "offset": 924251
+      "offset": 924383
     },
     {
       "name": "res/layout/mtrl_calendar_months.xml",
       "method": "deflate",
       "size": 428,
       "csize": 243,
-      "offset": 924994
+      "offset": 925126
     },
     {
       "name": "res/layout/mtrl_calendar_vertical.xml",
       "method": "deflate",
       "size": 740,
       "csize": 338,
-      "offset": 925304
+      "offset": 925436
     },
     {
       "name": "res/layout/mtrl_calendar_year.xml",
       "method": "deflate",
       "size": 352,
       "csize": 206,
-      "offset": 925705
+      "offset": 925837
     },
     {
       "name": "res/layout/mtrl_layout_snackbar.xml",
       "method": "deflate",
       "size": 492,
       "csize": 281,
-      "offset": 925976
+      "offset": 926108
     },
     {
       "name": "res/layout/mtrl_layout_snackbar_include.xml",
       "method": "deflate",
       "size": 952,
       "csize": 448,
-      "offset": 926330
+      "offset": 926462
     },
     {
       "name": "res/layout/mtrl_navigation_rail_item.xml",
       "method": "deflate",
       "size": 2432,
       "csize": 776,
-      "offset": 926848
+      "offset": 926980
     },
     {
       "name": "res/layout/mtrl_picker_actions.xml",
       "method": "deflate",
       "size": 984,
       "csize": 429,
-      "offset": 927688
+      "offset": 927820
     },
     {
       "name": "res/layout/mtrl_picker_dialog.xml",
       "method": "deflate",
       "size": 1172,
       "csize": 485,
-      "offset": 928180
+      "offset": 928312
     },
     {
       "name": "res/layout/mtrl_picker_fullscreen.xml",
       "method": "deflate",
       "size": 880,
       "csize": 418,
-      "offset": 928732
+      "offset": 928864
     },
     {
       "name": "res/layout/mtrl_picker_header_dialog.xml",
       "method": "deflate",
       "size": 1548,
       "csize": 628,
-      "offset": 929220
+      "offset": 929352
     },
     {
       "name": "res/layout/mtrl_picker_header_fullscreen.xml",
       "method": "deflate",
       "size": 2812,
       "csize": 1013,
-      "offset": 929922
+      "offset": 930054
     },
     {
       "name": "res/layout/mtrl_picker_header_selection_text.xml",
       "method": "deflate",
       "size": 668,
       "csize": 352,
-      "offset": 931013
+      "offset": 931145
     },
     {
       "name": "res/layout/mtrl_picker_header_title_text.xml",
       "method": "deflate",
       "size": 624,
       "csize": 317,
-      "offset": 931439
+      "offset": 931571
     },
     {
       "name": "res/layout/mtrl_picker_header_toggle.xml",
       "method": "deflate",
       "size": 528,
       "csize": 297,
-      "offset": 931826
+      "offset": 931958
     },
     {
       "name": "res/layout/mtrl_picker_text_input_date.xml",
       "method": "deflate",
       "size": 1104,
       "csize": 498,
-      "offset": 932195
+      "offset": 932327
     },
     {
       "name": "res/layout/mtrl_picker_text_input_date_range.xml",
       "method": "deflate",
       "size": 1696,
       "csize": 597,
-      "offset": 932771
+      "offset": 932903
     },
     {
       "name": "res/layout/mtrl_search_bar.xml",
       "method": "deflate",
       "size": 844,
       "csize": 356,
-      "offset": 933428
+      "offset": 933560
     },
     {
       "name": "res/layout/mtrl_search_view.xml",
       "method": "deflate",
       "size": 3444,
       "csize": 1132,
-      "offset": 933845
+      "offset": 933977
     },
     {
       "name": "res/layout/notification_template_part_chronometer.xml",
       "method": "deflate",
       "size": 440,
       "csize": 259,
-      "offset": 935060
+      "offset": 935192
     },
     {
       "name": "res/layout/notification_template_part_time.xml",
       "method": "deflate",
       "size": 440,
       "csize": 263,
-      "offset": 935395
+      "offset": 935527
     },
     {
       "name": "res/layout/select_dialog_item_material.xml",
       "method": "deflate",
       "size": 640,
       "csize": 351,
-      "offset": 935730
+      "offset": 935862
     },
     {
       "name": "res/layout/select_dialog_multichoice_material.xml",
       "method": "deflate",
       "size": 864,
       "csize": 445,
-      "offset": 936160
+      "offset": 936292
     },
     {
       "name": "res/layout/select_dialog_singlechoice_material.xml",
       "method": "deflate",
       "size": 864,
       "csize": 445,
-      "offset": 936685
+      "offset": 936817
     },
     {
       "name": "res/layout/splash_screen_view.xml",
       "method": "deflate",
       "size": 616,
       "csize": 312,
-      "offset": 937193
+      "offset": 937325
     },
     {
       "name": "res/layout/support_simple_spinner_dropdown_item.xml",
       "method": "deflate",
       "size": 464,
       "csize": 269,
-      "offset": 937586
+      "offset": 937718
     },
     {
       "name": "res/mipmap-anydpi-v26/ic_launcher.xml",
       "method": "deflate",
       "size": 448,
       "csize": 219,
-      "offset": 937922
+      "offset": 938054
     },
     {
       "name": "res/mipmap-hdpi-v4/ic_launcher.png",
       "method": "stored",
       "size": 208,
       "csize": 208,
-      "offset": 938208
+      "offset": 938340
     },
     {
       "name": "res/mipmap-hdpi-v4/ic_launcher_background.png",
       "method": "stored",
       "size": 120,
       "csize": 120,
-      "offset": 938492
+      "offset": 938624
     },
     {
       "name": "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
       "method": "stored",
       "size": 362,
       "csize": 362,
-      "offset": 938688
+      "offset": 938820
     },
     {
       "name": "res/mipmap-mdpi-v4/ic_launcher.png",
       "method": "stored",
       "size": 234,
       "csize": 234,
-      "offset": 939116
+      "offset": 939248
     },
     {
       "name": "res/mipmap-mdpi-v4/ic_launcher_background.png",
       "method": "stored",
       "size": 106,
       "csize": 106,
-      "offset": 939428
+      "offset": 939560
     },
     {
       "name": "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
       "method": "stored",
       "size": 258,
       "csize": 258,
-      "offset": 939612
+      "offset": 939744
     },
     {
       "name": "res/mipmap-xhdpi-v4/ic_launcher.png",
       "method": "stored",
       "size": 255,
       "csize": 255,
-      "offset": 939936
+      "offset": 940068
     },
     {
       "name": "res/mipmap-xhdpi-v4/ic_launcher_background.png",
       "method": "stored",
       "size": 140,
       "csize": 140,
-      "offset": 940268
+      "offset": 940400
     },
     {
       "name": "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
       "method": "stored",
       "size": 464,
       "csize": 464,
-      "offset": 940484
+      "offset": 940616
     },
     {
       "name": "res/mipmap-xxhdpi-v4/ic_launcher.png",
       "method": "stored",
       "size": 366,
       "csize": 366,
-      "offset": 941016
+      "offset": 941148
     },
     {
       "name": "res/mipmap-xxhdpi-v4/ic_launcher_background.png",
       "method": "stored",
       "size": 197,
       "csize": 197,
-      "offset": 941460
+      "offset": 941592
     },
     {
       "name": "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
       "method": "stored",
       "size": 693,
       "csize": 693,
-      "offset": 941736
+      "offset": 941868
     },
     {
       "name": "res/mipmap-xxxhdpi-v4/ic_launcher.png",
       "method": "stored",
       "size": 487,
       "csize": 487,
-      "offset": 942496
+      "offset": 942628
     },
     {
       "name": "res/mipmap-xxxhdpi-v4/ic_launcher_background.png",
       "method": "stored",
       "size": 275,
       "csize": 275,
-      "offset": 943064
+      "offset": 943196
     },
     {
       "name": "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png",
       "method": "stored",
       "size": 903,
       "csize": 903,
-      "offset": 943420
+      "offset": 943552
     },
     {
       "name": "res/xml/backup_rules.xml",
       "method": "deflate",
       "size": 1000,
       "csize": 315,
-      "offset": 944377
+      "offset": 944509
     },
     {
       "name": "res/xml/data_extraction_rules.xml",
       "method": "deflate",
       "size": 1760,
       "csize": 406,
-      "offset": 944755
+      "offset": 944887
     },
     {
       "name": "res/xml/file_paths.xml",
       "method": "deflate",
       "size": 400,
       "csize": 204,
-      "offset": 945213
+      "offset": 945345
     },
     {
       "name": "res/xml/image_share_filepaths.xml",
       "method": "deflate",
       "size": 308,
       "csize": 163,
-      "offset": 945480
+      "offset": 945612
     },
     {
       "name": "res/xml/m3_button_group_child_size_change.xml",
       "method": "deflate",
       "size": 572,
       "csize": 268,
-      "offset": 945718
+      "offset": 945850
     },
     {
       "name": "res/xml/m3_split_button_inner_corner_size_state_list.xml",
       "method": "deflate",
       "size": 740,
       "csize": 312,
-      "offset": 946072
+      "offset": 946204
     },
     {
       "name": "res/xml/m3expressive_button_shape_state_list.xml",
       "method": "deflate",
       "size": 700,
       "csize": 293,
-      "offset": 946462
+      "offset": 946594
     },
     {
       "name": "res/xml/m3expressive_connected_buttons_inner_corner_size_state_list.xml",
       "method": "deflate",
       "size": 740,
       "csize": 315,
-      "offset": 946856
+      "offset": 946988
     },
     {
       "name": "resources.arsc",
       "method": "stored",
       "size": 1191812,
       "csize": 1191812,
-      "offset": 947216,
+      "offset": 947348,
       "align4": true
     },
     {
@@ -6059,392 +6059,392 @@
       "method": "deflate",
       "size": 1738,
       "csize": 782,
-      "offset": 2139075
+      "offset": 2139207
     },
     {
       "name": "META-INF/androidx.activity_activity-ktx.version",
       "method": "deflate",
       "size": 7,
       "csize": 9,
-      "offset": 2139934
+      "offset": 2140066
     },
     {
       "name": "META-INF/androidx.activity_activity.version",
       "method": "deflate",
       "size": 7,
       "csize": 9,
-      "offset": 2140016
+      "offset": 2140148
     },
     {
       "name": "META-INF/androidx.annotation_annotation-experimental.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140115
+      "offset": 2140247
     },
     {
       "name": "META-INF/androidx.appcompat_appcompat-resources.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140208
+      "offset": 2140340
     },
     {
       "name": "META-INF/androidx.appcompat_appcompat.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140291
+      "offset": 2140423
     },
     {
       "name": "META-INF/androidx.arch.core_core-runtime.version",
       "method": "deflate",
       "size": 67,
       "csize": 61,
-      "offset": 2140377
+      "offset": 2140509
     },
     {
       "name": "META-INF/androidx.browser_browser.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140509
+      "offset": 2140641
     },
     {
       "name": "META-INF/androidx.cardview_cardview.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140590
+      "offset": 2140722
     },
     {
       "name": "META-INF/androidx.coordinatorlayout_coordinatorlayout.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140689
+      "offset": 2140821
     },
     {
       "name": "META-INF/androidx.core_core-ktx.version",
       "method": "deflate",
       "size": 7,
       "csize": 9,
-      "offset": 2140766
+      "offset": 2140898
     },
     {
       "name": "META-INF/androidx.core_core-splashscreen.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140853
+      "offset": 2140985
     },
     {
       "name": "META-INF/androidx.core_core-viewtree.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2140935
+      "offset": 2141067
     },
     {
       "name": "META-INF/androidx.core_core.version",
       "method": "deflate",
       "size": 7,
       "csize": 9,
-      "offset": 2141008
+      "offset": 2141140
     },
     {
       "name": "META-INF/androidx.cursoradapter_cursoradapter.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141100
+      "offset": 2141232
     },
     {
       "name": "META-INF/androidx.customview_customview.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141185
+      "offset": 2141317
     },
     {
       "name": "META-INF/androidx.drawerlayout_drawerlayout.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141274
+      "offset": 2141406
     },
     {
       "name": "META-INF/androidx.dynamicanimation_dynamicanimation.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141371
+      "offset": 2141503
     },
     {
       "name": "META-INF/androidx.emoji2_emoji2-views-helper.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141461
+      "offset": 2141593
     },
     {
       "name": "META-INF/androidx.emoji2_emoji2.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141538
+      "offset": 2141670
     },
     {
       "name": "META-INF/androidx.fragment_fragment.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141619
+      "offset": 2141751
     },
     {
       "name": "META-INF/androidx.graphics_graphics-shapes.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141707
+      "offset": 2141839
     },
     {
       "name": "META-INF/androidx.interpolator_interpolator.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2141796
+      "offset": 2141928
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-livedata-core.version",
       "method": "deflate",
       "size": 78,
       "csize": 67,
-      "offset": 2141893
+      "offset": 2142025
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-livedata.version",
       "method": "deflate",
       "size": 73,
       "csize": 62,
-      "offset": 2142044
+      "offset": 2142176
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-process.version",
       "method": "deflate",
       "size": 72,
       "csize": 60,
-      "offset": 2142189
+      "offset": 2142321
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-runtime-ktx.version",
       "method": "deflate",
       "size": 76,
       "csize": 65,
-      "offset": 2142336
+      "offset": 2142468
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-runtime.version",
       "method": "deflate",
       "size": 72,
       "csize": 61,
-      "offset": 2142484
+      "offset": 2142616
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-viewmodel-ktx.version",
       "method": "deflate",
       "size": 78,
       "csize": 67,
-      "offset": 2142634
+      "offset": 2142766
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version",
       "method": "deflate",
       "size": 85,
       "csize": 74,
-      "offset": 2142797
+      "offset": 2142929
     },
     {
       "name": "META-INF/androidx.lifecycle_lifecycle-viewmodel.version",
       "method": "deflate",
       "size": 74,
       "csize": 63,
-      "offset": 2142956
+      "offset": 2143088
     },
     {
       "name": "META-INF/androidx.loader_loader.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143088
+      "offset": 2143220
     },
     {
       "name": "META-INF/androidx.profileinstaller_profileinstaller.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143185
+      "offset": 2143317
     },
     {
       "name": "META-INF/androidx.recyclerview_recyclerview.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143274
+      "offset": 2143406
     },
     {
       "name": "META-INF/androidx.savedstate_savedstate-ktx.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143363
+      "offset": 2143495
     },
     {
       "name": "META-INF/androidx.savedstate_savedstate.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143448
+      "offset": 2143580
     },
     {
       "name": "META-INF/androidx.startup_startup-runtime.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143535
+      "offset": 2143667
     },
     {
       "name": "META-INF/androidx.tracing_tracing.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143614
+      "offset": 2143746
     },
     {
       "name": "META-INF/androidx.transition_transition.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143699
+      "offset": 2143831
     },
     {
       "name": "META-INF/androidx.vectordrawable_vectordrawable-animated.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143801
+      "offset": 2143933
     },
     {
       "name": "META-INF/androidx.vectordrawable_vectordrawable.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143894
+      "offset": 2144026
     },
     {
       "name": "META-INF/androidx.versionedparcelable_versionedparcelable.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2143997
+      "offset": 2144129
     },
     {
       "name": "META-INF/androidx.viewpager2_viewpager2.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2144082
+      "offset": 2144214
     },
     {
       "name": "META-INF/androidx.viewpager_viewpager.version",
       "method": "deflate",
       "size": 6,
       "csize": 8,
-      "offset": 2144165
+      "offset": 2144297
     },
     {
       "name": "META-INF/androidx.webkit_webkit.version",
       "method": "deflate",
       "size": 7,
       "csize": 9,
-      "offset": 2144242
+      "offset": 2144374
     },
     {
       "name": "META-INF/com.google.android.material_material.version",
       "method": "deflate",
       "size": 7,
       "csize": 9,
-      "offset": 2144334
+      "offset": 2144466
     },
     {
       "name": "META-INF/kotlinx_coroutines_android.version",
       "method": "deflate",
       "size": 5,
       "csize": 7,
-      "offset": 2144416
+      "offset": 2144548
     },
     {
       "name": "META-INF/kotlinx_coroutines_core.version",
       "method": "deflate",
       "size": 5,
       "csize": 7,
-      "offset": 2144493
+      "offset": 2144625
     },
     {
       "name": "kotlin/annotation/annotation.kotlin_builtins",
       "method": "deflate",
       "size": 1006,
       "csize": 533,
-      "offset": 2144574
+      "offset": 2144706
     },
     {
       "name": "kotlin/collections/collections.kotlin_builtins",
       "method": "deflate",
       "size": 8308,
       "csize": 1834,
-      "offset": 2145183
+      "offset": 2145315
     },
     {
       "name": "kotlin/concurrent/atomics/atomics.kotlin_builtins",
       "method": "deflate",
       "size": 2674,
       "csize": 1082,
-      "offset": 2147096
+      "offset": 2147228
     },
     {
       "name": "kotlin/coroutines/coroutines.kotlin_builtins",
       "method": "deflate",
       "size": 137,
       "csize": 116,
-      "offset": 2148252
+      "offset": 2148384
     },
     {
       "name": "kotlin/internal/internal.kotlin_builtins",
       "method": "deflate",
       "size": 590,
       "csize": 357,
-      "offset": 2148438
+      "offset": 2148570
     },
     {
       "name": "kotlin/kotlin.kotlin_builtins",
       "method": "deflate",
       "size": 29399,
       "csize": 5342,
-      "offset": 2148854
+      "offset": 2148986
     },
     {
       "name": "kotlin/ranges/ranges.kotlin_builtins",
       "method": "deflate",
       "size": 4184,
       "csize": 1354,
-      "offset": 2154262
+      "offset": 2154394
     },
     {
       "name": "kotlin/reflect/reflect.kotlin_builtins",
       "method": "deflate",
       "size": 4827,
       "csize": 1435,
-      "offset": 2155684
+      "offset": 2155816
     }
   ],
   "contract": {

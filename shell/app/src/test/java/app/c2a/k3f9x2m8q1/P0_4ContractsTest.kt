@@ -36,6 +36,17 @@ class P0_4ContractsTest {
     }
 
     @Test
+    fun externalAppLinksAreLimitedToSupportedSchemes() {
+        assertTrue(C2ABridge.isExternalAppScheme("tel"))
+        assertTrue(C2ABridge.isExternalAppScheme("MAILTO"))
+        assertTrue(C2ABridge.isExternalAppScheme("sms"))
+        assertTrue(C2ABridge.isExternalAppScheme("intent"))
+        assertFalse(C2ABridge.isExternalAppScheme("https"))
+        assertFalse(C2ABridge.isExternalAppScheme("javascript"))
+        assertFalse(C2ABridge.isExternalAppScheme(null))
+    }
+
+    @Test
     fun trustedAssetOriginRequiresHttpsExactOriginAndAssetsPath() {
         assertTrue(C2ABridge.isTrustedAssetOrigin("https", C2ABridge.INTERNAL_ASSET_HOST, -1, null, "/assets/index.html"))
         assertFalse(C2ABridge.isTrustedAssetOrigin("http", C2ABridge.INTERNAL_ASSET_HOST, -1, null, "/assets/index.html"))
