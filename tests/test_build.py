@@ -193,13 +193,13 @@ def test_dry_run_report_includes_explicit_slug_change_warning(
     assert main(
         [
             "build", str(FIXTURE), "--name", "Slug Name", "--slug", "separate-package",
-            "--dry-run", "--out", str(out),
+            "--strict", "--dry-run", "--out", str(out),
         ]
     ) == 0
 
     report = json.loads(next(out.glob("*.report.json")).read_text(encoding="utf-8"))
     warning = next(item for item in report["warnings"] if item["code"] == "PACKAGE_SLUG_CHANGED")
-    assert warning["severity"] == "warn"
+    assert warning["severity"] == "info"
     assert "separatepackage" in warning["detail"]
 
 

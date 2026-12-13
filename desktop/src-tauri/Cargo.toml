@@ -1,6 +1,6 @@
 [package]
 name = "c2a-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "Convert standalone HTML apps into Android APKs with c2a."
 license = "MIT"
 authors = ["c2a contributors"]
@@ -15,3 +15,11 @@ serde_json = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-shell = "2"
 url = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+] }

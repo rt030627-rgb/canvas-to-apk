@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import time
 from html.parser import HTMLParser
 from pathlib import Path
@@ -9,8 +10,14 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
+from c2a.web import server as server_module
 from c2a.web.jobs import MAX_HTML_BYTES, JobManager
-from c2a.web.preview import PreviewServer, preview_csp, ui_origin_from_host
+from c2a.web.preview import (
+    PreviewServer,
+    _canonical_host,
+    preview_csp,
+    ui_origin_from_host,
+)
 from c2a.web.server import (
     MAX_REQUEST_BYTES,
     SESSION_COOKIE,
@@ -133,6 +140,13 @@ def test_build_allowed_hosts_follow_bind_and_port(monkeypatch: pytest.MonkeyPatc
     assert "192.168.1.12:9000" in build_allowed_hosts("0.0.0.0", 9000)
     assert "[2001:db8::5]:9000" in build_allowed_hosts("0.0.0.0", 9000)
     assert "127.0.0.1:8787" not in build_allowed_hosts("127.0.0.1", 9000)
+
+
+def test_preferred_lan_ip_chooses_private_address_when_route_probe_has_no_match(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("c2a.web.server.socket.socket", lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("no route")))
+    assert server_module.preferred_lan_ip({"8.8.8.8", "172.24.4.5", "192.168.1.12"}, version=4) == "172.24.4.5"
 
 
 def test_api_guard_rejects_bad_host_origin_and_missing_auth(tmp_path: Path) -> None:
@@ -423,7 +437,8 @@ def test_preview_server_returns_html_as_static_text_with_dynamic_csp(tmp_path: P
     (preview / "index.html").write_bytes(payload)
     server = PreviewServer(
         "127.0.0.1", 0, tmp_path, "http://127.0.0.1:9000",
-        allowed_hosts={"127.0.0.1:9000"}, session_id=PREVIEW_SESSION,
+        allowed_hosts={"127.0.0.1:9000", "localhost:9000", "[::1]:9000", "192.168.1.12:9000"},
+        session_id=PREVIEW_SESSION,
     )
     server.start()
     try:
@@ -433,6 +448,9 @@ def test_preview_server_returns_html_as_static_text_with_dynamic_csp(tmp_path: P
             assert response.read() == payload
             csp = response.headers["Content-Security-Policy"]
             assert "frame-ancestors http://127.0.0.1:9000" in csp
+            assert "http://localhost:9000" in csp
+            assert "http://[::1]:9000" in csp
+            assert "http://192.168.1.12:9000" in csp
             assert response.headers["Content-Type"].startswith("text/html")
 
         for headers in ({}, {"Cookie": "c2a_sess=other-session"},
@@ -440,6 +458,30 @@ def test_preview_server_returns_html_as_static_text_with_dynamic_csp(tmp_path: P
             with pytest.raises(HTTPError) as denied:
                 urlopen(Request(url, headers=headers))
             assert denied.value.code == 403
+    finally:
+        server.close()
+
+
+def test_preview_rejects_negative_chunk_size_and_malformed_host_port(tmp_path: Path) -> None:
+    server = PreviewServer(
+        "127.0.0.1", 0, tmp_path, "http://127.0.0.1:9000",
+        allowed_hosts={"127.0.0.1:9000"}, session_id=PREVIEW_SESSION,
+    )
+    server.start()
+    try:
+        port = server.httpd.server_address[1]
+        with socket.create_connection(("127.0.0.1", port), timeout=2) as connection:
+            connection.sendall(
+                b"POST /preview-live HTTP/1.1\r\n"
+                + f"Host: 127.0.0.1:{port}\r\n".encode()
+                + b"Origin: http://127.0.0.1:9000\r\n"
+                + f"Cookie: c2a_sess={PREVIEW_SESSION}\r\n".encode()
+                + b"Content-Type: text/plain\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n-1\r\n"
+            )
+            response = connection.recv(4096)
+        assert b"400" in response.split(b"\r\n", 1)[0]
+        assert _canonical_host("127.0.0.1:" + "9" * 5000) is None
+        assert _canonical_host("[::1]:999999999999") is None
     finally:
         server.close()
 
@@ -499,6 +541,36 @@ def test_preview_server_accepts_live_html_only_from_ui_origin(tmp_path: Path) ->
             with pytest.raises(HTTPError) as denied_session:
                 urlopen(missing_or_wrong_session)
             assert denied_session.value.code == 403
+    finally:
+        server.close()
+
+
+def test_preview_live_html_obeys_total_stored_byte_quota(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import c2a.web.preview as preview_module
+
+    monkeypatch.setattr(preview_module, "_MAX_STORED_BYTES", 5)
+    monkeypatch.setattr("c2a.web.jobs._with_preview_fit", lambda html: html)
+    server = PreviewServer(
+        "127.0.0.1", 0, tmp_path, "http://127.0.0.1:9000",
+        allowed_hosts={"127.0.0.1:9000"}, session_id=PREVIEW_SESSION,
+    )
+    server.start()
+    try:
+        port = server.httpd.server_address[1]
+        url = f"http://127.0.0.1:{port}/preview-live"
+        headers = {
+            "Origin": "http://127.0.0.1:9000",
+            "Content-Type": "text/plain",
+            "Cookie": f"c2a_sess={PREVIEW_SESSION}",
+        }
+        with urlopen(Request(url, data=b"abc", headers=headers, method="POST")) as response:
+            assert response.status == 201
+        with pytest.raises(HTTPError) as limited:
+            urlopen(Request(url, data=b"def", headers=headers, method="POST"))
+        assert limited.value.code == 413
+        assert sum(path.stat().st_size for path in tmp_path.glob("*/preview/index.html")) == 3
     finally:
         server.close()
 

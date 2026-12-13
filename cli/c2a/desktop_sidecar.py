@@ -79,6 +79,19 @@ def _preview_port(host: str, requested: int, excluded: set[int]) -> int:
     raise OSError("기본 serve 포트를 피하는 프리뷰 임시 포트를 선택하지 못했습니다")
 
 
+def _windows_parent_pid() -> int | None:
+    """Prefer the Tauri PID over getppid(), which may identify a onefile bootloader."""
+    configured = os.environ.get("C2A_PARENT_PID")
+    if configured is None:
+        pid = os.getppid()
+    else:
+        try:
+            pid = int(configured)
+        except ValueError:
+            return None
+    return pid if pid > 0 else None
+
+
 def _watch_windows_parent(stop_requested: threading.Event) -> threading.Thread | None:
     """Signal shutdown when the Windows desktop process that launched us exits."""
     if sys.platform not in {"win32", "nt"}:
@@ -86,8 +99,8 @@ def _watch_windows_parent(stop_requested: threading.Event) -> threading.Thread |
 
     import ctypes
 
-    parent_pid = os.getppid()
-    if parent_pid <= 0:
+    parent_pid = _windows_parent_pid()
+    if parent_pid is None:
         return None
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     open_process = kernel32.OpenProcess

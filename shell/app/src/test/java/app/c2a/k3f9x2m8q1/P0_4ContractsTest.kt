@@ -45,6 +45,26 @@ class P0_4ContractsTest {
     }
 
     @Test
+    fun webMessagesRequireExactTrustedOriginAndTopLevelFrame() {
+        assertTrue(C2ABridge.isTrustedMessageCaller(C2ABridge.TRUSTED_ORIGIN, true))
+        assertFalse(C2ABridge.isTrustedMessageCaller(C2ABridge.TRUSTED_ORIGIN, false))
+        assertFalse(C2ABridge.isTrustedMessageCaller("https://appassets.androidplatform.net.evil", true))
+        assertFalse(C2ABridge.isTrustedMessageCaller("https://example.com", true))
+        assertFalse(C2ABridge.isTrustedMessageCaller("about:blank", true))
+        assertFalse(C2ABridge.isTrustedMessageCaller(null, true))
+    }
+
+    @Test
+    fun webMessageContractAcceptsOnlyKnownMethodsAndRejectsMalformedInput() {
+        assertTrue(C2ABridge.isSupportedMethod("share"))
+        assertTrue(C2ABridge.isSupportedMethod("saveChunk"))
+        assertFalse(C2ABridge.isSupportedMethod("unknown"))
+        assertEquals(null, C2ABridge.parseRequest("{\"method\":\"toast\",\"args\":{}}"))
+        assertEquals(null, C2ABridge.parseRequest("{\"method\":\"unknown\",\"args\":[]}"))
+        assertEquals(null, C2ABridge.parseRequest("not-json"))
+    }
+
+    @Test
     fun externalRequestsRequireMainFrameUserGesture() {
         assertTrue(C2ABridge.mayLaunchExternalRequest(true, true))
         assertFalse(C2ABridge.mayLaunchExternalRequest(true, false))

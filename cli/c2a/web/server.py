@@ -66,6 +66,7 @@ _ALLOWED_OPTIONS = {
 
 def lan_ips() -> set[str]:
     candidates: set[str] = set()
+    virtual_prefixes = ("docker", "br-", "veth", "virbr", "cni", "podman", "lxc", "tailscale", "zt")
     try:
         candidates.update(socket.gethostbyname_ex(socket.gethostname())[2])
     except OSError:
@@ -81,6 +82,8 @@ def lan_ips() -> set[str]:
 
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
                 for _index, interface in socket.if_nameindex():
+                    if interface.lower().startswith(virtual_prefixes):
+                        continue
                     request = struct.pack("256s", interface.encode("utf-8")[:15])
                     response = fcntl.ioctl(probe.fileno(), 0x8915, request)
                     candidates.add(socket.inet_ntoa(response[20:24]))
@@ -123,6 +126,49 @@ def lan_ips() -> set[str]:
             continue
         ips.add(str(address))
     return ips
+
+
+def preferred_lan_ip(addresses: set[str], *, version: int | None = None) -> str | None:
+    """Pick a LAN-facing address, preferring the active route over private bridges."""
+    parsed: dict[str, ipaddress.IPv4Address | ipaddress.IPv6Address] = {}
+    for value in addresses:
+        try:
+            address = ipaddress.ip_address(value.split("%", 1)[0])
+        except ValueError:
+            continue
+        if version is None or address.version == version:
+            parsed[str(address)] = address
+    if not parsed:
+        return None
+
+    family_destinations = {
+        4: (socket.AF_INET, ("198.51.100.1", 9)),
+        6: (socket.AF_INET6, ("2001:db8::1", 9)),
+    }
+    versions = (version,) if version in family_destinations else (4, 6)
+    for candidate_version in versions:
+        family, destination = family_destinations[candidate_version]
+        try:
+            with socket.socket(family, socket.SOCK_DGRAM) as probe:
+                probe.connect(destination)
+                route_address = probe.getsockname()[0].split("%", 1)[0]
+            if route_address in parsed:
+                return route_address
+        except OSError:
+            continue
+
+    private_networks = (
+        ipaddress.ip_network("10.0.0.0/8"),
+        ipaddress.ip_network("172.16.0.0/12"),
+        ipaddress.ip_network("192.168.0.0/16"),
+    )
+
+    def priority(item: tuple[str, ipaddress.IPv4Address | ipaddress.IPv6Address]) -> tuple[int, int, str]:
+        text, address = item
+        private = isinstance(address, ipaddress.IPv4Address) and any(address in network for network in private_networks)
+        return (0 if private else 1, 0 if address.version == 4 else 1, text)
+
+    return min(parsed.items(), key=priority)[0]
 
 
 def build_allowed_hosts(host: str, port: int) -> set[str]:

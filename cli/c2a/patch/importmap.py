@@ -20,6 +20,16 @@ DEFAULT_IMPORTS: dict[str, str] = {
     "tailwind-merge": "https://esm.sh/tailwind-merge@3.3.1",
 }
 
+# These digests are for the exact, version-pinned esm.sh responses above.
+# Import maps cannot carry SRI, so merge_importmap emits modulepreload links
+# for the effective default React entries instead.
+DEFAULT_REACT_SRI: dict[str, str] = {
+    DEFAULT_IMPORTS["react"]: "sha384-KVkvYdXusBE7M2O6SNeQf3c8g/IGbtcfLq7uO6kY/ZU8BTUXmvRQyhSlJKaNkKln",
+    DEFAULT_IMPORTS["react-dom"]: "sha384-JAs4y2GErziv393+waHV2t3y17YZpJasCDmTwL5F6yIonwB6y2nh7BYjk+IRtmgA",
+    DEFAULT_IMPORTS["react-dom/client"]: "sha384-JBGKysmIgtRzzio/GRBY+vOICMjf5QnPgg8wQAljEKScWF1zAp3YB32BEINY0qIN",
+    DEFAULT_IMPORTS["react/jsx-runtime"]: "sha384-o/nwTntLUU6eFq3woDkrm6sNJvAUqRhqUc8RcuRHaa6fs7S/14vzfPvgmQk3BBKQ",
+}
+
 _IMPORT_SIDE_EFFECT = re.compile(r"\bimport\s*(?:\(\s*)?['\"]([^'\"]+)['\"]", re.DOTALL)
 _IMPORT_FROM = re.compile(r"\b(?:import|export)\b(?:(?!;).)*?\bfrom\s*['\"]([^'\"]+)['\"]", re.DOTALL)
 
@@ -72,6 +82,29 @@ def _script_tag(mapping: dict[str, Any], opening: str | None = None) -> str:
         opening = set_opening_attr(opening, "type", "importmap")
         opening = set_opening_attr(opening, "id", "c2a-importmap")
     return opening + payload + "</script>"
+
+
+def _react_preload_tags(source: str, mapping: dict[str, Any]) -> str:
+    imports = mapping.get("imports", {})
+    if not isinstance(imports, dict):
+        return ""
+    document = scan_html(source)
+    existing = {
+        node.attrs.get("href")
+        for node in document.by_tag("link")
+        if (node.attrs.get("rel") or "").lower() == "modulepreload"
+    }
+    tags: list[str] = []
+    for specifier in ("react", "react-dom", "react-dom/client", "react/jsx-runtime"):
+        url = imports.get(specifier)
+        integrity = DEFAULT_REACT_SRI.get(url)
+        if not isinstance(url, str) or integrity is None or url in existing:
+            continue
+        tags.append(
+            f'<link rel="modulepreload" href="{url}" integrity="{integrity}" crossorigin="anonymous">'
+        )
+        existing.add(url)
+    return "".join(tags)
 
 
 def merge_importmap(
@@ -174,6 +207,11 @@ def merge_importmap(
         if existing_first is not None:
             edits.append((existing_first.start, first_end or existing_first.open_end, ""))
         edits.append((target, target, rebuilt))
+    preload_tags = _react_preload_tags(source, merged)
+    if preload_tags:
+        head = document.head()
+        if head is not None:
+            edits.append((head.open_end, head.open_end, preload_tags))
     output = apply_edits(source, edits)
     mode = "merged" if maps or prior_c2a_maps else "created"
     return output, {"mode": mode, "sources": ["esm.sh"]}, warnings

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import gc
+import json
+import multiprocessing
 import os
 import signal
 import subprocess
@@ -46,6 +48,21 @@ def _headers() -> dict[str, str]:
 def _set_real_build_environment(monkeypatch: pytest.MonkeyPatch, home: Path) -> None:
     monkeypatch.setenv("C2A_HOME", str(home))
     monkeypatch.setenv("ANDROID_HOME", str(ANDROID_SDK))
+
+
+def test_disposable_build_has_its_own_session_not_the_pool_supervisor(tmp_path: Path) -> None:
+    if os.name == "nt" or not hasattr(os, "getpgrp"):
+        pytest.skip("POSIX session isolation test")
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    try:
+        job = _wait(manager, _submit(manager, "isolated worker").id)
+        assert job.status == "done"
+        assert job.report is not None
+        worker = job.report["build"]
+        assert worker["workerGroup"] == worker["workerPid"]
+        assert worker["workerGroup"] != os.getpgrp()
+    finally:
+        manager.close()
 
 
 def test_default_worker_pool_uses_half_cpus_and_one_task_per_child(tmp_path: Path) -> None:
@@ -170,7 +187,12 @@ def _fake_build(options, *, on_step=None):
     work.mkdir(parents=True, exist_ok=True)
     (work / "index.html").write_text("<html><body>preview</body></html>", encoding="utf-8")
     report = {
-        "build": {"package": "app.c2a.fake000000", "versionCode": 1},
+        "build": {
+            "package": "app.c2a.fake000000",
+            "versionCode": 1,
+            "workerPid": os.getpid(),
+            "workerGroup": os.getpgrp() if hasattr(os, "getpgrp") else None,
+        },
         "input": {"title": "fake"},
         "analysis": {"hosts": []},
         "warnings": [],
@@ -187,6 +209,27 @@ def _fake_build(options, *, on_step=None):
         work_path=work,
         steps=(),
     )
+
+
+def _blocking_build(options, *, on_step=None):
+    time.sleep(30)
+    raise AssertionError("the blocking build should be terminated by the test")
+
+
+def _run_pool_supervisor_for_test(job_dir: str) -> None:
+    directory = Path(job_dir)
+    result = jobs_module._run_in_pool(
+        str(directory),
+        str(directory / "input" / "input.html"),
+        str(directory / "out"),
+        str(directory / "preview"),
+        str(directory / "work"),
+        "pool supervisor isolation",
+        {},
+        None,
+        _blocking_build,
+    )
+    (directory / "supervisor-result.json").write_text(json.dumps(result), encoding="utf-8")
 
 
 def _oversize_build(options, *, on_step=None):
@@ -323,6 +366,37 @@ def test_killing_one_worker_errors_only_its_job_and_server_stays_alive(tmp_path:
         assert health.status_code == 200
         assert health.json()["ok"] is True
     assert not [item for item in root.iterdir() if item.is_dir()]
+
+
+def test_killing_build_process_group_leaves_pool_supervisor_alive(tmp_path: Path) -> None:
+    if os.name == "nt" or not hasattr(os, "killpg"):
+        pytest.skip("POSIX process-group isolation test")
+    job_dir = tmp_path / "job"
+    (job_dir / "input").mkdir(parents=True)
+    (job_dir / "input" / "input.html").write_text("<html/>", encoding="utf-8")
+    (job_dir / "out").mkdir()
+    (job_dir / "preview").mkdir()
+    supervisor = multiprocessing.get_context("spawn").Process(
+        target=_run_pool_supervisor_for_test,
+        args=(str(job_dir),),
+    )
+    supervisor.start()
+    try:
+        marker = job_dir / "worker.json"
+        deadline = time.monotonic() + 10
+        while not marker.is_file() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert marker.is_file(), "build worker PID was not published"
+        worker_pid = int(json.loads(marker.read_text(encoding="utf-8"))["pid"])
+        _kill_process(worker_pid)
+        supervisor.join(timeout=10)
+        assert supervisor.exitcode == 0
+        result = json.loads((job_dir / "supervisor-result.json").read_text(encoding="utf-8"))
+        assert result["ok"] is False
+    finally:
+        if supervisor.is_alive():
+            supervisor.kill()
+            supervisor.join(timeout=5)
 
 
 def test_timeout_terminates_worker_and_returns_e0702(tmp_path: Path) -> None:

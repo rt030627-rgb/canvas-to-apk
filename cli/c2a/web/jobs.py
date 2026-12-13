@@ -122,6 +122,10 @@ def _job_build_process(
     result_path = job_dir / "result.json"
     build_fn = build_callable or build_module.build_apk
     try:
+        if os.name != "nt":
+            # Isolate the disposable build and its compiler descendants from
+            # the pool supervisor that must remain available for other jobs.
+            os.setsid()
         build_options = build_module.BuildOptions(
             input_path=str(input_path),
             name=name,
@@ -224,8 +228,6 @@ def _run_in_pool(
     build_callable: Callable[..., Any] | None,
 ) -> dict[str, Any]:
     """Pool supervisor: one task per disposable child, so a killed build is isolated."""
-    if os.name != "nt":
-        os.setsid()
     job_dir = Path(job_dir_text)
     child = multiprocessing.get_context("spawn").Process(
         target=_job_build_process,
@@ -623,9 +625,8 @@ def _kill_process(pid: int) -> None:
             )
         else:
             try:
-                # The marker records the disposable child PID.  Its process
-                # group is created by the pool supervisor, so do not assume
-                # pid == pgid.
+                # The disposable build child owns its session, so killing its
+                # process group does not kill the pool supervisor.
                 pgid = os.getpgid(pid)
                 if pgid > 1 and pgid != os.getpgrp():
                     os.killpg(pgid, signal.SIGKILL)

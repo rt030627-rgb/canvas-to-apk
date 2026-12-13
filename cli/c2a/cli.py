@@ -262,7 +262,7 @@ def _serve_command(args: argparse.Namespace) -> int:
         import uvicorn
 
         from .web.preview import PreviewServer, ui_origin_from_host
-        from .web.server import create_app, lan_ips
+        from .web.server import create_app, lan_ips, preferred_lan_ip
     except ImportError as exc:
         raise C2AError("E0001", "웹 의존성이 없습니다", "pip install 'c2a[web]'을 실행하세요") from exc
 
@@ -280,10 +280,10 @@ def _serve_command(args: argparse.Namespace) -> int:
     bind_host = args.host.strip().lower()
     if bind_host == "0.0.0.0":
         addresses = sorted(lan_ips())
-        advertised_host = addresses[0] if addresses else "127.0.0.1"
+        advertised_host = preferred_lan_ip(set(addresses), version=4) or "127.0.0.1"
     elif bind_host == "::":
         addresses = sorted(lan_ips())
-        ipv6 = next((item for item in addresses if ":" in item), None)
+        ipv6 = preferred_lan_ip(set(addresses), version=6)
         advertised_host = f"[{ipv6}]" if ipv6 else "[::1]"
     elif ":" in bind_host and not bind_host.startswith("["):
         advertised_host = f"[{bind_host}]"

@@ -10,7 +10,77 @@ use tauri::{AppHandle, Manager, RunEvent, Runtime, WebviewUrl, WebviewWindowBuil
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
-struct SidecarChild(Mutex<Option<CommandChild>>);
+#[cfg(windows)]
+struct WindowsKillOnCloseJob(windows_sys::Win32::Foundation::HANDLE);
+
+#[cfg(windows)]
+unsafe impl Send for WindowsKillOnCloseJob {}
+
+#[cfg(windows)]
+unsafe impl Sync for WindowsKillOnCloseJob {}
+
+#[cfg(windows)]
+impl WindowsKillOnCloseJob {
+    fn attach(pid: u32) -> std::io::Result<Self> {
+        use std::mem::size_of;
+        use std::ptr;
+        use windows_sys::Win32::{
+            Foundation::CloseHandle,
+            System::{
+                JobObjects::{
+                    AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+                    SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+                    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                },
+                Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE},
+            },
+        };
+
+        let handle = unsafe { CreateJobObjectW(ptr::null(), ptr::null()) };
+        if handle.is_null() {
+            return Err(std::io::Error::last_os_error());
+        }
+        let job = Self(handle);
+        let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let configured = unsafe {
+            SetInformationJobObject(
+                job.0,
+                JobObjectExtendedLimitInformation,
+                &limits as *const _ as *const std::ffi::c_void,
+                size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            )
+        };
+        if configured == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+
+        let process = unsafe { OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid) };
+        if process.is_null() {
+            return Err(std::io::Error::last_os_error());
+        }
+        let assigned = unsafe { AssignProcessToJobObject(job.0, process) };
+        let error = (assigned == 0).then(std::io::Error::last_os_error);
+        unsafe { CloseHandle(process) };
+        if let Some(error) = error {
+            return Err(error);
+        }
+        Ok(job)
+    }
+}
+
+#[cfg(windows)]
+impl Drop for WindowsKillOnCloseJob {
+    fn drop(&mut self) {
+        unsafe { windows_sys::Win32::Foundation::CloseHandle(self.0) };
+    }
+}
+
+struct SidecarChild {
+    child: Mutex<Option<CommandChild>>,
+    #[cfg(windows)]
+    job: Mutex<Option<WindowsKillOnCloseJob>>,
+}
 
 fn log_desktop_message(message: &str) {
     let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") else {
@@ -54,21 +124,27 @@ fn stop_sidecar<R: Runtime>(app: &AppHandle<R>) {
     let Some(state) = app.try_state::<SidecarChild>() else {
         return;
     };
-    let Ok(mut child_slot) = state.0.lock() else {
-        eprintln!("SIDECAR_STOP_ERROR mutex poisoned");
-        log_desktop_error("SIDECAR_STOP_ERROR mutex poisoned");
-        return;
-    };
-    let Some(child) = child_slot.take() else {
-        return;
-    };
-    match child.kill() {
-        Ok(()) => println!("SIDECAR_TERMINATED"),
-        Err(error) => {
-            eprintln!("SIDECAR_STOP_ERROR {error}");
-            log_desktop_error(&format!("SIDECAR_STOP_ERROR {error}"));
+    match state.child.lock() {
+        Ok(mut child_slot) => {
+            if let Some(child) = child_slot.take() {
+                match child.kill() {
+                    Ok(()) => println!("SIDECAR_TERMINATED"),
+                    Err(error) => {
+                        eprintln!("SIDECAR_STOP_ERROR {error}");
+                        log_desktop_error(&format!("SIDECAR_STOP_ERROR {error}"));
+                    }
+                }
+            }
         }
-    }
+        Err(_) => {
+            eprintln!("SIDECAR_STOP_ERROR mutex poisoned");
+            log_desktop_error("SIDECAR_STOP_ERROR mutex poisoned");
+        }
+    };
+    #[cfg(windows)]
+    if let Ok(mut job_slot) = state.job.lock() {
+        job_slot.take();
+    };
 }
 
 fn main() {
@@ -86,13 +162,27 @@ fn main() {
             })?;
             let (mut events, child) = command
                 .args(["--host", "127.0.0.1", "--port", "0", "--preview-port", "0"])
+                .env("C2A_PARENT_PID", std::process::id().to_string())
                 .set_process_group(true)
                 .spawn()
                 .map_err(|error| {
                     log_desktop_error(&format!("SIDECAR_SPAWN_ERROR {error}"));
                     std::io::Error::other(error.to_string())
                 })?;
-            app.manage(SidecarChild(Mutex::new(Some(child))));
+            #[cfg(windows)]
+            let job = match WindowsKillOnCloseJob::attach(child.pid()) {
+                Ok(job) => job,
+                Err(error) => {
+                    let _ = child.kill();
+                    log_desktop_error(&format!("SIDECAR_JOB_OBJECT_ERROR {error}"));
+                    return Err(error.into());
+                }
+            };
+            app.manage(SidecarChild {
+                child: Mutex::new(Some(child)),
+                #[cfg(windows)]
+                job: Mutex::new(Some(job)),
+            });
 
             let (ready_sender, ready_receiver) = mpsc::channel::<Result<String, String>>();
             tauri::async_runtime::spawn(async move {

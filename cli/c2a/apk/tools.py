@@ -86,9 +86,10 @@ def _prepare_command(
     if suffix == ".jar":
         return [find_java(), "-jar", str(target), *command[1:]]
     if windows and suffix in {".bat", ".cmd"}:
-        jar = _apksigner_jar_near(target) if target.is_file() else None
-        if jar is not None:
-            return [find_java(), "-jar", str(jar), *command[1:]]
+        if target.stem.casefold() == "apksigner":
+            jar = _apksigner_jar_near(target) if target.is_file() else None
+            if jar is not None:
+                return [find_java(), "-jar", str(jar), *command[1:]]
         if env is None:
             raise ValueError("Windows batch 실행에는 격리된 환경 변수가 필요합니다")
         if any('"' in argument for argument in command):

@@ -45,6 +45,9 @@ def test_fixture_06_react_umd_is_inserted_after_charset_and_before_inline_script
     charset_end = html.index(">", html.index("<meta charset")) + 1
     assert html[charset_end:].startswith('<script id="c2a-react"')
     assert html.index("id=\"c2a-react-dom\"") < html.index("const App =")
+    assert 'integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"' in html
+    assert 'integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"' in html
+    assert html.count('crossorigin="anonymous"') >= 2
     assert result.report["transform"]["react"]["mode"] == "inject"
     assert result.report["offline"]["needed"] is True
 
@@ -116,6 +119,21 @@ def test_react_esm_adds_importmap_before_module_shim():
     assert result.report["transform"]["react"]["mode"] == "esm"
     assert result.html.index('type="importmap"') < result.html.index('id="c2a-react"')
     assert _id_count(result.html, "c2a-importmap") == 1
+    assert result.html.count('rel="modulepreload"') == 4
+    assert 'href="https://esm.sh/react@19.0.0"' in result.html
+    assert 'integrity="sha384-KVkvYdXusBE7M2O6SNeQf3c8g/IGbtcfLq7uO6kY/ZU8BTUXmvRQyhSlJKaNkKln"' in result.html
+
+    repatched = patch_html(result.html, PatchOptions(**FIXED, react="esm"))
+    assert repatched.html.count('rel="modulepreload"') == 4
+
+
+def test_react_esm_user_importmap_override_skips_preload_for_overridden_react():
+    html = '''<!doctype html><html><head>
+<script type="importmap">{"imports":{"react":"/vendor/react.js"}}</script>
+</head><body></body></html>'''
+    result = patch_html(html, PatchOptions(**FIXED, react="esm"))
+    assert '"react":"/vendor/react.js"' in result.html
+    assert 'href="https://esm.sh/react@19.0.0"' not in result.html
 
 
 def test_viewport_and_selectable_options_are_exact_and_idempotent():

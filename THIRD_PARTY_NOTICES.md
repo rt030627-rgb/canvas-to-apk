@@ -28,7 +28,7 @@ The canonical Android template is built from the versions pinned in [`shell/grad
 | `com.google.android.material:material` | 1.13.0 | Apache License 2.0; [Material Components for Android](https://github.com/material-components/material-components-android) |
 | `junit:junit` (test only) | 4.13.2 | Eclipse Public License 1.0; [JUnit 4](https://github.com/junit-team/junit4) |
 
-Kotlin is used by the Android source and is supplied by the Gradle/Kotlin toolchain rather than as a project-owned source file. Kotlin standard library/compiler artifacts are under the Apache License 2.0; see the Kotlin distribution's `license` and `license/third_party` files for the complete text. The Android SDK, Build Tools, Gradle distribution, and Kotlin toolchain are build-time dependencies and are not embedded in the template APK.
+The Android runtime resolves `org.jetbrains.kotlin:kotlin-stdlib:2.2.10` (the Kotlin Gradle plugin also supplies compiler support) under the Apache License 2.0. The stdlib runtime is packaged in the template APK; see the Kotlin distribution's `license` and `license/third_party` files for the complete text. The Android SDK, Build Tools, Gradle distribution, and Kotlin compiler toolchain are build-time dependencies and are not embedded in the template APK. A concise in-APK notice is included at `assets/THIRD_PARTY_NOTICES.txt`.
 
 ## Python dependencies
 

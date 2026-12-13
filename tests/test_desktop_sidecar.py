@@ -35,6 +35,18 @@ def test_windows_parent_watcher_is_not_loaded_on_linux(monkeypatch) -> None:
     assert not stop_requested.is_set()
 
 
+def test_windows_parent_pid_prefers_tauri_pid_over_onefile_bootloader(monkeypatch) -> None:
+    monkeypatch.setenv("C2A_PARENT_PID", "12345")
+    monkeypatch.setattr(desktop_sidecar.os, "getppid", lambda: 67890)
+    assert desktop_sidecar._windows_parent_pid() == 12345
+
+
+def test_windows_parent_pid_rejects_invalid_tauri_value(monkeypatch) -> None:
+    monkeypatch.setenv("C2A_PARENT_PID", "not-a-pid")
+    monkeypatch.setattr(desktop_sidecar.os, "getppid", lambda: 67890)
+    assert desktop_sidecar._windows_parent_pid() is None
+
+
 def test_guide_payload_keeps_serve_preview_default_port() -> None:
     payload = guide_payload(
         bind_host="127.0.0.1",

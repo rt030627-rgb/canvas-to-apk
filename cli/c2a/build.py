@@ -622,13 +622,13 @@ def _build_apk_unlocked(
     if options.slug is not None and _slug(options.slug) != _slug(options.name):
         slug_warnings.append({
             "code": "PACKAGE_SLUG_CHANGED",
-            "severity": "warn",
+            "severity": "info",
             "detail": f"명시한 package slug {_slug(options.slug)!r}이 앱 이름 {_slug(options.name)!r}과 달라 package={package}를 사용합니다",
         })
     if isinstance(old_name, str) and old_name and old_name != app_name:
         slug_warnings.append({
             "code": "PACKAGE_SLUG_COLLISION",
-            "severity": "warn",
+            "severity": "info",
             "detail": f"package={package}가 기존 앱 {old_name!r}에 사용 중이며 {app_name!r}으로 덮어씁니다",
         })
 

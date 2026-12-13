@@ -128,9 +128,12 @@ class MainActivity : ComponentActivity() {
         web = webView
 
         val bridge = C2ABridge(this, webView, downloads)
-        webView.addJavascriptInterface(bridge, "C2A")
+        // WebMessageListener is caller-aware; never fall back to a globally callable
+        // JavascriptInterface when the WebView provider does not support it.
+        bridge.installWebMessageListener()
         val shellChromeClient = ShellChromeClient(
             act = this,
+            isTrustedTopLevel = { isTrustedTopLevelPage() },
             launchSingle = { mimeTypes -> openSingleDocument.launch(mimeTypes) },
             launchMultiple = { mimeTypes -> openMultipleDocuments.launch(mimeTypes) },
             launchCamera = { intent -> captureImage.launch(intent) }
@@ -138,7 +141,9 @@ class MainActivity : ComponentActivity() {
         chromeClient = shellChromeClient
         webView.webChromeClient = shellChromeClient
         webView.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            handleRemoteDownload(url, userAgent, contentDisposition, mimeType)
+            if (isTrustedTopLevelPage()) {
+                handleRemoteDownload(url, userAgent, contentDisposition, mimeType)
+            }
         })
 
         val container = FrameLayout(this).apply {
@@ -327,6 +332,9 @@ class MainActivity : ComponentActivity() {
         downloads.enqueueRemote(url, userAgent, contentDisposition, mime)
     }
 
+    internal fun isTrustedTopLevelPage(): Boolean =
+        ::web.isInitialized && C2ABridge.isTrustedAssetUrl(Uri.parse(web.url ?: ""))
+
     override fun onDestroy() {
         chromeClient?.dispose()
         if (::downloads.isInitialized) downloads.close()
@@ -339,7 +347,13 @@ class MainActivity : ComponentActivity() {
         // Recover the SAF-owned cache file if the Activity dies while its picker is open.
         pending?.file?.delete()
         if (::web.isInitialized) {
-            web.removeJavascriptInterface("C2A")
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                runCatching {
+                    androidx.webkit.WebViewCompat.removeWebMessageListener(
+                        web, C2ABridge.NATIVE_OBJECT
+                    )
+                }
+            }
             web.destroy()
         }
         super.onDestroy()

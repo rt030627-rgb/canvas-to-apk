@@ -160,6 +160,18 @@ def test_direct_apksigner_jar_is_invoked_through_java(monkeypatch: pytest.Monkey
     assert prepared == [java, "-jar", jar, "verify", "signed.apk"]
 
 
+def test_non_apksigner_batch_is_not_replaced_by_nearby_apksigner_jar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    directory = tmp_path / "SDK"
+    directory.mkdir()
+    (directory / "apksigner.jar").write_bytes(b"jar")
+    launcher = directory / "zipalign.bat"
+    launcher.write_text("@echo off\n", encoding="utf-8")
+    prepared = apk_tools._prepare_command([str(launcher), "-v", "4"], is_windows=True, env={})
+    assert prepared[:4] == ["cmd.exe", "/d", "/s", "/c"]
+
+
 def test_sign_failure_removes_partial_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     source = tmp_path / "unsigned.apk"
     key = tmp_path / "key.p12"

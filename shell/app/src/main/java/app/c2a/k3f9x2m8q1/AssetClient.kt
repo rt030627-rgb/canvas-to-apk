@@ -1,6 +1,5 @@
 package app.c2a.k3f9x2m8q1
 
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.WebResourceRequest
@@ -30,9 +29,11 @@ internal class AssetClient(
 
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
+        // This callback is for the top-level navigation. Trust only the exact
+        // appassets page; about:blank/srcdoc and non-appasset URLs stay denied.
         val trusted = url?.let {
             runCatching { C2ABridge.isTrustedAssetUrl(Uri.parse(it)) }.getOrDefault(false)
-        } ?: false
+        } == true
         onTrustedChanged(trusted)
         bridge.trusted = trusted
     }
@@ -44,11 +45,16 @@ internal class AssetClient(
             historyCleared = true
         }
         act.applyInsetsNow(view) // Reinject immersive CSS insets after each page load.
+        bridge.initializeTrustedWrapper(view)
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val uri = request.url
-        if (!request.isForMainFrame) return true
+        if (!request.isForMainFrame) {
+            // Permit ordinary HTTP(S) subframe embedding; consume every other
+            // scheme so frames cannot trigger external intents.
+            return uri.scheme?.lowercase() !in WEB_SCHEMES
+        }
         return when (uri.scheme) {
             "http", "https" -> {
                 if (C2ABridge.isTrustedAssetUrl(uri)) {
@@ -58,19 +64,11 @@ internal class AssetClient(
                     true
                 } else true
             }
-            "intent" -> {
-                if (C2ABridge.mayLaunchExternalRequest(request.isForMainFrame, request.hasGesture())) {
-                    act.tryStartIntent(uri) // P0-4 compile-time stub.
-                }
-                true
-            }
-            "tel", "mailto", "sms" -> {
-                if (C2ABridge.mayLaunchExternalRequest(request.isForMainFrame, request.hasGesture())) {
-                    runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                }
-                true
-            }
-            else -> false
+            else -> true
         }
+    }
+
+    private companion object {
+        val WEB_SCHEMES = setOf("http", "https")
     }
 }

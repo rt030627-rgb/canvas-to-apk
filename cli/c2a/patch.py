@@ -28,6 +28,10 @@ REACT_UMD_URLS = (
     "https://unpkg.com/react@{version}/umd/react.production.min.js",
     "https://unpkg.com/react-dom@{version}/umd/react-dom.production.min.js",
 )
+REACT_UMD_SRI = {
+    "https://unpkg.com/react@18.3.1/umd/react.production.min.js": "sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z",
+    "https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js": "sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1",
+}
 _REACT_VERSION_RE = re.compile(r"^18\.\d+\.\d+$")
 _REACT_SCRIPT_RE = re.compile(r"\breact(?:-dom)?(?:[@./_-]|$)", re.IGNORECASE)
 _BABEL_CDN_RE = re.compile(r"babel[^/]*\.js(?:[?#]|$)", re.IGNORECASE)
@@ -163,9 +167,13 @@ def _insert_react_umd(source: str, version: str) -> str:
     else:
         position = head.open_end
     react_url, react_dom_url = (template.format(version=version) for template in REACT_UMD_URLS)
+    react_integrity = REACT_UMD_SRI.get(react_url)
+    react_dom_integrity = REACT_UMD_SRI.get(react_dom_url)
+    react_attrs = f' integrity="{react_integrity}"' if react_integrity else ""
+    react_dom_attrs = f' integrity="{react_dom_integrity}"' if react_dom_integrity else ""
     tags = (
-        f'<script id="c2a-react" src="{react_url}" crossorigin></script>'
-        f'<script id="c2a-react-dom" src="{react_dom_url}" crossorigin></script>'
+        f'<script id="c2a-react" src="{react_url}"{react_attrs} crossorigin="anonymous"></script>'
+        f'<script id="c2a-react-dom" src="{react_dom_url}"{react_dom_attrs} crossorigin="anonymous"></script>'
     )
     return apply_edits(source, [(position, position, tags)])
 

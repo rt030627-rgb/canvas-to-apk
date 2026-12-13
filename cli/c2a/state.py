@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import getpass
+import ctypes
 import json
+import locale
 import os
 import re
 import subprocess
@@ -20,6 +21,7 @@ from .errors import C2AError
 from .paths import repo_root
 
 _PACKAGE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_WINDOWS_SID_RE = re.compile(r"\bS-\d-\d+(?:-\d+)+\b", re.IGNORECASE)
 
 
 def home_dir() -> Path:
@@ -208,18 +210,93 @@ def _ensure_layout(*, migrate: bool = True) -> None:
         _migrate_legacy()
 
 
+def _current_windows_sid() -> str | None:
+    """Read the current Windows account SID without depending on its display name."""
+    try:
+        result = subprocess.run(
+            ["whoami", "/user", "/fo", "csv", "/nh"],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding=locale.getpreferredencoding(False),
+            errors="replace",
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    matches = _WINDOWS_SID_RE.findall((result.stdout or "") + "\n" + (result.stderr or ""))
+    return matches[0].upper() if len(matches) == 1 else None
+
+
+def _account_sid(account: str) -> str | None:
+    """Resolve an icacls display principal to a SID for identity comparison."""
+    if _WINDOWS_SID_RE.fullmatch(account):
+        return account.upper()
+    if os.name != "nt":
+        return None
+    try:
+        advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        lookup = advapi32.LookupAccountNameW
+        lookup.argtypes = [
+            ctypes.c_wchar_p,
+            ctypes.c_wchar_p,
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.c_wchar_p,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.POINTER(ctypes.c_uint32),
+        ]
+        lookup.restype = ctypes.c_int
+        sid_size = ctypes.c_uint32(0)
+        domain_size = ctypes.c_uint32(0)
+        sid_use = ctypes.c_uint32(0)
+        lookup(None, account, None, ctypes.byref(sid_size), None, ctypes.byref(domain_size), ctypes.byref(sid_use))
+        sid_buffer = ctypes.create_string_buffer(sid_size.value)
+        domain_buffer = ctypes.create_unicode_buffer(max(1, domain_size.value))
+        if not lookup(
+            None,
+            account,
+            sid_buffer,
+            ctypes.byref(sid_size),
+            domain_buffer,
+            ctypes.byref(domain_size),
+            ctypes.byref(sid_use),
+        ):
+            return None
+        convert = advapi32.ConvertSidToStringSidW
+        convert.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_wchar_p)]
+        convert.restype = ctypes.c_int
+        sid_text = ctypes.c_wchar_p()
+        if not convert(sid_buffer, ctypes.byref(sid_text)):
+            return None
+        try:
+            return sid_text.value.upper() if sid_text.value else None
+        finally:
+            kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+            kernel32.LocalFree.restype = ctypes.c_void_p
+            kernel32.LocalFree(sid_text)
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
 def protect_private_file(path: str | Path) -> bool:
     """Apply owner-only POSIX mode or a single read/write Windows ACL grant."""
     target = Path(path)
     try:
         if os.name == "nt":
-            username = os.environ.get("USERNAME") or getpass.getuser()
+            user_sid = _current_windows_sid()
+            if user_sid is None:
+                print(f"경고: {target.name} 현재 사용자 SID를 확인하지 못했습니다.", file=sys.stderr)
+                return False
+            encoding = locale.getpreferredencoding(False)
             result = subprocess.run(
-                ["icacls", str(target), "/inheritance:r", "/grant:r", f"{username}:(R,W)"],
+                ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{user_sid}:(R,W)"],
                 check=False,
                 capture_output=True,
                 text=True,
-                encoding="utf-8",
+                encoding=encoding,
                 errors="replace",
             )
             if result.returncode != 0:
@@ -233,7 +310,7 @@ def protect_private_file(path: str | Path) -> bool:
                 check=False,
                 capture_output=True,
                 text=True,
-                encoding="utf-8",
+                encoding=encoding,
                 errors="replace",
             )
             if verified.returncode != 0:
@@ -256,9 +333,9 @@ def protect_private_file(path: str | Path) -> bool:
                 )
                 return False
             principal, rights = entries[0]
-            if principal.rsplit("\\", 1)[-1].casefold() != username.casefold() or rights != {"R", "W"}:
+            if _account_sid(principal) != user_sid or rights != {"R", "W"}:
                 print(
-                    f"경고: {target.name} ACL의 계정 또는 권한이 요청과 일치하지 않습니다.",
+                    f"경고: {target.name} ACL의 사용자 SID 또는 권한이 요청과 일치하지 않습니다.",
                     file=sys.stderr,
                 )
                 return False
@@ -397,17 +474,22 @@ def list_pkgs() -> list[str]:
 
 
 def forget(pkg: str) -> bool:
-    """Remove just this package's state and state backup, never its signing key."""
+    """Forget package metadata while retaining its monotonic signing-key generation."""
     _safe_pkg(pkg)
     with package_lock(pkg):
         _ensure_layout()
         path = _state_path(pkg)
-        existed = path.exists() or path.with_name(path.name + ".bak").exists()
-        for candidate in (path, path.with_name(path.name + ".bak")):
-            try:
-                candidate.unlink()
-            except FileNotFoundError:
-                pass
+        backup = path.with_name(path.name + ".bak")
+        existed = path.exists() or backup.exists()
+        current = load(pkg) if path.exists() else {}
+        generation = current.get("keyGeneration", 0)
+        if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
+            raise C2AError("E0504", f"state의 keyGeneration 값이 올바르지 않습니다: {pkg}", "상태 파일의 키 세대를 확인하세요")
+        if generation:
+            _atomic_json(path, {"keyGeneration": generation}, backup=False)
+        else:
+            path.unlink(missing_ok=True)
+        backup.unlink(missing_ok=True)
         return existed
 
 
@@ -424,17 +506,12 @@ def _rotate_key_locked(pkg: str) -> bool:
     _ensure_layout()
     key_path = keys_dir() / f"{pkg}.p12"
     existed = key_path.exists()
-    try:
-        key_path.unlink()
-    except FileNotFoundError:
-        pass
-    state_path = _state_path(pkg)
-    if state_path.exists():
-        st = load(pkg)
-        generation = st.get("keyGeneration", 0)
-        if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
-            raise C2AError("E0504", f"state의 keyGeneration 값이 올바르지 않습니다: {pkg}", "상태 파일의 키 세대를 확인하세요")
-        st["keyGeneration"] = generation + 1
-        st.pop("certSha256", None)
-        save(pkg, st)
+    st = load(pkg)
+    generation = st.get("keyGeneration", 0)
+    if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
+        raise C2AError("E0504", f"state의 keyGeneration 값이 올바르지 않습니다: {pkg}", "상태 파일의 키 세대를 확인하세요")
+    st["keyGeneration"] = generation + 1
+    st.pop("certSha256", None)
+    save(pkg, st)
+    key_path.unlink(missing_ok=True)
     return existed

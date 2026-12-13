@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Native dialogs and guarded document/camera selection for the shell WebView. */
 internal class ShellChromeClient(
     private val act: MainActivity,
+    private val isTrustedTopLevel: () -> Boolean,
     private val launchSingle: (Array<String>) -> Unit,
     private val launchMultiple: (Array<String>) -> Unit,
     private val launchCamera: (Intent) -> Unit
@@ -134,7 +135,7 @@ internal class ShellChromeClient(
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: FileChooserParams
     ): Boolean {
-        if (act.isFinishing || act.isDestroyed || chooserBusy) {
+        if (!isTrustedTopLevel() || act.isFinishing || act.isDestroyed || chooserBusy) {
             filePathCallback.onReceiveValue(null)
             return true
         }

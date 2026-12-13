@@ -18,6 +18,7 @@ _SESSION_COOKIE = "c2a_sess"
 _MAX_LIVE_BYTES = 30 * 1024 * 1024
 _MAX_LIVE_REQUESTS = 120
 _LIVE_WINDOW_SECONDS = 60.0
+_MAX_STORED_BYTES = 256 * 1024 * 1024
 
 
 class _IPv6ThreadingHTTPServer(ThreadingHTTPServer):
@@ -77,7 +78,10 @@ def _canonical_host(value: str, default_port: int | None = None) -> str | None:
         rest = value[close + 1:]
         if not rest.startswith(":") or not rest[1:].isdigit():
             return None
-        port = int(rest[1:])
+        try:
+            port = int(rest[1:])
+        except ValueError:
+            return None
         authority = f"[{host}]:{port}"
     else:
         if value.count(":") != 1:
@@ -85,11 +89,29 @@ def _canonical_host(value: str, default_port: int | None = None) -> str | None:
         host, port_text = value.rsplit(":", 1)
         if not host or not port_text.isdigit():
             return None
-        port = int(port_text)
+        try:
+            port = int(port_text)
+        except ValueError:
+            return None
         authority = f"{host}:{port}"
     if not 1 <= port <= 65535:
         return None
     return authority
+
+
+def _stored_preview_bytes(root: Path) -> int:
+    total = 0
+    try:
+        paths = root.glob("*/preview/index.html")
+        for path in paths:
+            try:
+                if path.is_file():
+                    total += path.stat().st_size
+            except OSError:
+                continue
+    except OSError:
+        return 0
+    return total
 
 
 def _canonical_origin(value: str) -> str | None:
@@ -215,6 +237,9 @@ class _PreviewHandler(BaseHTTPRequestHandler):
                 except (ValueError, IndexError):
                     self._send_simple(400, "invalid chunked body")
                     return
+                if size < 0:
+                    self._send_simple(400, "invalid chunked body")
+                    return
                 if size == 0:
                     self.rfile.readline(2)
                     break
@@ -240,13 +265,22 @@ class _PreviewHandler(BaseHTTPRequestHandler):
         preview_id = uuid.uuid4().hex
         directory = self.server.storage_root / preview_id  # type: ignore[attr-defined]
         preview_dir = directory / "preview"
-        try:
-            preview_dir.mkdir(parents=True, mode=0o700)
-            (directory / ".created_at").write_text(str(time.time()), encoding="ascii")
-            (preview_dir / "index.html").write_bytes(_with_preview_fit(bytes(raw)))
-        except OSError:
-            self._send_simple(500, "storage")
-            return
+        stored_html = _with_preview_fit(bytes(raw))
+        with self.server.storage_lock:  # type: ignore[attr-defined]
+            storage_root = self.server.storage_root  # type: ignore[attr-defined]
+            if _stored_preview_bytes(storage_root) + len(stored_html) > _MAX_STORED_BYTES:
+                self._send_simple(413, "preview storage quota")
+                return
+            try:
+                preview_dir.mkdir(parents=True, mode=0o700)
+                (directory / ".created_at").write_text(str(time.time()), encoding="ascii")
+                (preview_dir / "index.html").write_bytes(stored_html)
+            except OSError:
+                import shutil
+
+                shutil.rmtree(directory, ignore_errors=True)
+                self._send_simple(500, "storage")
+                return
         body = json.dumps({"id": preview_id}).encode("utf-8")
         self.send_response(201)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -306,7 +340,8 @@ class PreviewServer:
         self.httpd.allowed_origins = ui_origins  # type: ignore[attr-defined]
         self.httpd.session_id = session_id  # type: ignore[attr-defined]
         self.httpd.preview_authority = _preview_authority(host, actual_port)  # type: ignore[attr-defined]
-        self.httpd.csp = preview_csp(ui_origin)  # type: ignore[attr-defined]
+        self.httpd.csp = preview_csp(ui_origins)  # type: ignore[attr-defined]
+        self.httpd.storage_lock = threading.Lock()  # type: ignore[attr-defined]
         self.httpd.quota_lock = threading.Lock()  # type: ignore[attr-defined]
         self.httpd.quota = {}  # type: ignore[attr-defined]
         self.thread = threading.Thread(target=self.httpd.serve_forever, name="c2a-preview", daemon=True)

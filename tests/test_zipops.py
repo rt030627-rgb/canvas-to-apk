@@ -42,8 +42,9 @@ def test_template_declares_all_fifteen_v4_icons_and_zip_contains_them() -> None:
     assert len(set(icons)) == 15
     assert all("-v4/" in name for name in icons)
     assert all(archive.has(name) for name in icons)
+    assert archive.has("assets/THIRD_PARTY_NOTICES.txt")
     assert archive.method("resources.arsc") == zipfile.ZIP_STORED
-    assert len(archive.names()) == 919
+    assert len(archive.names()) == 920
 
 
 def test_surgical_rewrite_preserves_order_payloads_and_stored_alignment(tmp_path: Path) -> None:

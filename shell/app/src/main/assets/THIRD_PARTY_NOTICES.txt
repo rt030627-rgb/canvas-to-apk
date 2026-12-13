@@ -1,0 +1,7 @@
+c2a Android shell third-party notices
+
+Kotlin standard library 2.2.10 and Kotlin compiler/runtime support are distributed under the Apache License 2.0. The complete license text is provided by the Kotlin distribution and its license/third_party files.
+
+AndroidX and Material dependencies are distributed under the Apache License 2.0. JUnit 4.13.2, used only for tests, is distributed under the Eclipse Public License 1.0.
+
+This notice is informational; dependency license texts remain with their upstream distributions.
