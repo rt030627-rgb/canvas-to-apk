@@ -32,13 +32,13 @@ jobs:
 
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0 platforms;android-36'
 
       - name: Install Android Build Tools required by real-build tests
         run: |
           set +o pipefail
           yes | sdkmanager --licenses
-          set -o pipefail
-          sdkmanager --install "build-tools;36.0.0" "platform-tools" "platforms;android-36"
 
       - name: Install project and test dependencies
         run: |
