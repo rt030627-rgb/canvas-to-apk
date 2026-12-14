@@ -213,6 +213,15 @@ def test_windows_dacl_rejects_access_denied_ace(tmp_path, monkeypatch, capfd):
     assert fake.free_calls == [0x2222]
 
 
+def test_windows_dacl_quiet_suppresses_warnings(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, ace_type=1)
+
+    assert not state._verify_windows_file_dacl(
+        tmp_path / "master.key", "S-1-5-21-100-200-300-1001", quiet=True
+    )
+    assert capfd.readouterr().err == ""
+
+
 def test_windows_dacl_rejects_inherited_ace(tmp_path, monkeypatch, capfd):
     _install_fake_win32_acl(monkeypatch, ace_flags=0x10)
 
@@ -275,23 +284,55 @@ def test_windows_dacl_logs_security_api_return_code_without_stale_last_error(
     assert "GetLastError=1234" not in error
 
 
-def test_windows_protect_private_file_runs_icacls_once_then_checks_native_dacl(
+def test_windows_protect_private_file_skips_icacls_for_already_restricted_file(
+    tmp_path, monkeypatch
+):
+    target = tmp_path / "existing.p12"
+    current_sid = "S-1-5-21-100-200-300-1001"
+    verification_calls = []
+    icacls_calls = []
+
+    def verify(path, sid, *, quiet=False):
+        verification_calls.append((path, sid, quiet))
+        return path == target and sid == current_sid and quiet
+
+    def fake_run(args, **kwargs):
+        icacls_calls.append((args, kwargs))
+        return SimpleNamespace(returncode=5, stdout="", stderr="Access denied")
+
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={}))
+    monkeypatch.setattr(state, "_current_windows_sid", lambda: current_sid)
+    monkeypatch.setattr(state.subprocess, "run", fake_run)
+    monkeypatch.setattr(state, "_verify_windows_file_dacl", verify)
+
+    assert state.protect_private_file(target)
+    assert verification_calls == [(target, current_sid, True)]
+    assert icacls_calls == []
+
+
+def test_windows_protect_private_file_runs_icacls_then_rechecks_native_dacl(
     tmp_path, monkeypatch
 ):
     target = tmp_path / "master.key"
     calls = []
+    verification_calls = []
     current_sid = "S-1-5-21-100-200-300-1001"
 
     def fake_run(args, **kwargs):
         calls.append((args, kwargs))
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
+    def verify(path, sid, *, quiet=False):
+        verification_calls.append((path, sid, quiet))
+        return path == target and sid == current_sid and not quiet
+
     monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={}))
     monkeypatch.setattr(state, "_current_windows_sid", lambda: current_sid)
     monkeypatch.setattr(state.subprocess, "run", fake_run)
-    monkeypatch.setattr(state, "_verify_windows_file_dacl", lambda path, sid: path == target and sid == current_sid)
+    monkeypatch.setattr(state, "_verify_windows_file_dacl", verify)
 
     assert state.protect_private_file(target)
+    assert verification_calls == [(target, current_sid, True), (target, current_sid, False)]
     assert len(calls) == 1
     assert calls[0][0] == ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{current_sid}:(R,W)"]
     assert calls[0][1]["encoding"] == "oem"
@@ -308,7 +349,7 @@ def test_windows_protect_private_file_fails_when_native_dacl_verification_fails(
         "run",
         lambda *_args, **_kwargs: SimpleNamespace(returncode=0, stdout="", stderr=""),
     )
-    monkeypatch.setattr(state, "_verify_windows_file_dacl", lambda *_args: False)
+    monkeypatch.setattr(state, "_verify_windows_file_dacl", lambda *_args, **_kwargs: False)
 
     assert not state.protect_private_file(target)
 
@@ -317,6 +358,7 @@ def test_windows_protect_private_file_logs_icacls_exit_and_stderr(tmp_path, monk
     target = tmp_path / "master.key"
     monkeypatch.setattr(state, "os", SimpleNamespace(name="nt", environ={}))
     monkeypatch.setattr(state, "_current_windows_sid", lambda: "S-1-5-21-1-2-3-1001")
+    monkeypatch.setattr(state, "_verify_windows_file_dacl", lambda *_args, **_kwargs: False)
     monkeypatch.setattr(
         state.subprocess,
         "run",

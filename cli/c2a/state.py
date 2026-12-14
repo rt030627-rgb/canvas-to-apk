@@ -286,8 +286,14 @@ def _windows_last_error() -> int:
     return int(get_last_error()) if get_last_error is not None else 0
 
 
-def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
+def _verify_windows_file_dacl(
+    path: str | Path, user_sid: str, *, quiet: bool = False
+) -> bool:
     """Verify one explicit read/write ACE for the current user, without parsing icacls text."""
+    def _warn(*args: Any, **kwargs: Any) -> None:
+        if not quiet:
+            print(*args, **kwargs)
+
     target = Path(path)
     try:
         advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
@@ -316,7 +322,7 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         local_free.argtypes = [ctypes.c_void_p]
         local_free.restype = ctypes.c_void_p
     except (AttributeError, OSError) as exc:
-        print(f"Warning: {target.name} Failed to load the Win32 ACL API: {exc}", file=sys.stderr)
+        _warn(f"Warning: {target.name} Failed to load the Win32 ACL API: {exc}", file=sys.stderr)
         return False
 
     security_descriptor = ctypes.c_void_p()
@@ -335,13 +341,13 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
             ctypes.byref(security_descriptor),
         )
         if status != 0:
-            print(
+            _warn(
                 f"Warning: {target.name} GetNamedSecurityInfoW failed: Return code={status}.",
                 file=sys.stderr,
             )
             return False
         if not dacl.value:
-            print(f"Warning: {target.name} No DACL.", file=sys.stderr)
+            _warn(f"Warning: {target.name} No DACL.", file=sys.stderr)
             return False
 
         acl_info = _ACL_SIZE_INFORMATION()
@@ -351,13 +357,13 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
             ctypes.sizeof(acl_info),
             _ACL_SIZE_INFORMATION_CLASS,
         ):
-            print(
+            _warn(
                 f"Warning: {target.name} GetAclInformation failed: GetLastError={_windows_last_error()}",
                 file=sys.stderr,
             )
             return False
         if acl_info.AceCount != 1:
-            print(
+            _warn(
                 f"Warning: {target.name} DACL AceCount={acl_info.AceCount}; Not a single ACE.",
                 file=sys.stderr,
             )
@@ -365,17 +371,17 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
 
         ace_pointer = ctypes.c_void_p()
         if not get_ace(dacl, 0, ctypes.byref(ace_pointer)):
-            print(f"Warning: {target.name} GetAce failed: GetLastError={_windows_last_error()}", file=sys.stderr)
+            _warn(f"Warning: {target.name} GetAce failed: GetLastError={_windows_last_error()}", file=sys.stderr)
             return False
         ace = ctypes.cast(ace_pointer, ctypes.POINTER(_ACCESS_ALLOWED_ACE)).contents
         if ace.AceType != _ACCESS_ALLOWED_ACE_TYPE:
-            print(
+            _warn(
                 f"Warning: {target.name} ACE type is not ACCESS_ALLOWED_ACE: AceType={ace.AceType}.",
                 file=sys.stderr,
             )
             return False
         if ace.AceFlags & _INHERITED_ACE:
-            print(
+            _warn(
                 f"Warning: {target.name} ACE has an inheritance flag: AceFlags=0x{ace.AceFlags:02x}.",
                 file=sys.stderr,
             )
@@ -383,7 +389,7 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
 
         minimum_ace_size = ctypes.sizeof(_ACCESS_ALLOWED_ACE) + 8
         if ace.AceSize < minimum_ace_size:
-            print(
+            _warn(
                 f"Warning: {target.name} ACE is too small to contain the SID: AceSize={ace.AceSize}.",
                 file=sys.stderr,
             )
@@ -392,14 +398,14 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         sid_address = ctypes.cast(ace_pointer, ctypes.c_void_p).value + 8
         sid_pointer = ctypes.c_void_p(sid_address)
         if not convert_sid(sid_pointer, ctypes.byref(sid_string)):
-            print(
+            _warn(
                 f"Warning: {target.name} ConvertSidToStringSidW failed: GetLastError={_windows_last_error()}.",
                 file=sys.stderr,
             )
             return False
         actual_sid = sid_string.value or ""
         if actual_sid.upper() != user_sid.upper():
-            print(
+            _warn(
                 f"Warning: {target.name} ACE SID mismatch: expected={user_sid}, actual={actual_sid}.",
                 file=sys.stderr,
             )
@@ -410,7 +416,7 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         missing_mask = required_mask & ~mask
         unexpected_mask = mask & ~_WINDOWS_RW_ACL_MASK
         if missing_mask:
-            print(
+            _warn(
                 f"Warning: {target.name} ACL mask 0x{mask:08x} is missing required read/write permissions "
                 f"(missing=0x{missing_mask:08x}).",
                 file=sys.stderr,
@@ -423,7 +429,7 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
             if unexpected_mask & _WRITE_OWNER:
                 extra_rights.append("WRITE_OWNER")
             detail = f" ({', '.join(extra_rights)})" if extra_rights else ""
-            print(
+            _warn(
                 f"Warning: {target.name} ACL mask 0x{mask:08x} contains permissions that are not allowed "
                 f"(extra=0x{unexpected_mask:08x}{detail}).",
                 file=sys.stderr,
@@ -431,29 +437,29 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
             return False
         return True
     except (AttributeError, OSError, TypeError, ValueError) as exc:
-        print(f"Warning: {target.name} Win32 DACL revalidation failed: {exc}", file=sys.stderr)
+        _warn(f"Warning: {target.name} Win32 DACL revalidation failed: {exc}", file=sys.stderr)
         return False
     finally:
         if sid_string:
             try:
                 if local_free(ctypes.cast(sid_string, ctypes.c_void_p)):
-                    print(
+                    _warn(
                         f"Warning: failed to free the SID string for {target.name}: "
                         f"GetLastError={_windows_last_error()}",
                         file=sys.stderr,
                     )
             except (OSError, TypeError, ValueError) as exc:
-                print(f"Warning: {target.name} Error releasing SID string memory: {exc}", file=sys.stderr)
+                _warn(f"Warning: {target.name} Error releasing SID string memory: {exc}", file=sys.stderr)
         if security_descriptor.value:
             try:
                 if local_free(security_descriptor):
-                    print(
+                    _warn(
                         f"Warning: failed to free the security descriptor for {target.name}: "
                         f"GetLastError={_windows_last_error()}",
                         file=sys.stderr,
                     )
             except (OSError, TypeError, ValueError) as exc:
-                print(f"Warning: {target.name} Error uninitializing security descriptor memory: {exc}", file=sys.stderr)
+                _warn(f"Warning: {target.name} Error uninitializing security descriptor memory: {exc}", file=sys.stderr)
 
 
 def protect_private_file(path: str | Path) -> bool:
@@ -465,6 +471,8 @@ def protect_private_file(path: str | Path) -> bool:
             if user_sid is None:
                 print(f"Warning: {target.name} The current user's SID could not be verified.", file=sys.stderr)
                 return False
+            if _verify_windows_file_dacl(target, user_sid, quiet=True):
+                return True
             result = subprocess.run(
                 ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{user_sid}:(R,W)"],
                 check=False,
