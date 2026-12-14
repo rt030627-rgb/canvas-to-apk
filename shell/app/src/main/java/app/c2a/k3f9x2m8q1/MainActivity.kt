@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                 pending.mime
             )
         } else {
-            Toast.makeText(this, "다운로드 권한이 필요합니다", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.download_permission_required), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -185,7 +185,7 @@ class MainActivity : ComponentActivity() {
                         lastBackAt = now
                         Toast.makeText(
                             this@MainActivity,
-                            "한 번 더 누르면 종료됩니다",
+                            getString(R.string.press_back_again_to_exit),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -205,7 +205,7 @@ class MainActivity : ComponentActivity() {
             .recoverCatching {
                 startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            .onFailure { Toast.makeText(this, "링크를 열 수 없습니다", Toast.LENGTH_SHORT).show() }
+            .onFailure { Toast.makeText(this, getString(R.string.unable_to_open_link), Toast.LENGTH_SHORT).show() }
     }
 
     /** Parse intent:// only as an implicit browsable VIEW intent with no selector/component. */
@@ -268,7 +268,7 @@ class MainActivity : ComponentActivity() {
                 createDocument.launch(intent)
             } catch (e: Exception) {
                 takePendingSaf(pending)?.file?.delete()
-                Toast.makeText(this, "저장 대화상자를 열 수 없습니다", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.unable_to_open_save_dialog), Toast.LENGTH_LONG).show()
             }
         }
         return true
@@ -285,15 +285,15 @@ class MainActivity : ComponentActivity() {
         try {
             val uri = result.data?.data
             if (result.resultCode != Activity.RESULT_OK || uri == null) {
-                Toast.makeText(this, "저장 취소", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.save_cancelled), Toast.LENGTH_SHORT).show()
                 return
             }
             val output = contentResolver.openOutputStream(uri, "w")
-                ?: throw IllegalStateException("선택한 위치에 쓸 수 없습니다")
+                ?: throw IllegalStateException(getString(R.string.cannot_write_selected_location))
             output.use { destination -> pending.file.inputStream().use { it.copyTo(destination) } }
-            Toast.makeText(this, "저장됨: $uri", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.saved_uri, uri), Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
-            Toast.makeText(this, "저장 실패: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.save_failed, e.message), Toast.LENGTH_LONG).show()
         } finally {
             // R2: SAF temp ownership ends only inside this result callback.
             pending.file.delete()
@@ -322,7 +322,7 @@ class MainActivity : ComponentActivity() {
             checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
         ) {
             if (pendingRemoteDownload != null) {
-                Toast.makeText(this, "다운로드 권한 요청이 진행 중입니다", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.download_permission_request_in_progress), Toast.LENGTH_SHORT).show()
                 return
             }
             pendingRemoteDownload = request

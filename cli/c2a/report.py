@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 import sys
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from typing import Any, TextIO
+
+from .i18n import translate
 
 
 @dataclass(frozen=True)
@@ -20,6 +23,20 @@ class CheckResult:
         return asdict(self)
 
 
+def _display_width(value: str) -> int:
+    """Return terminal columns, counting wide East Asian characters as two."""
+    width = 0
+    for character in value:
+        if unicodedata.combining(character) or character in {"\u200d", "\ufe0f"}:
+            continue
+        width += 2 if unicodedata.east_asian_width(character) in {"W", "F"} else 1
+    return width
+
+
+def _pad(value: str, width: int) -> str:
+    return value + " " * max(0, width - _display_width(value))
+
+
 def print_table(
     rows: Iterable[CheckResult],
     *,
@@ -27,14 +44,21 @@ def print_table(
 ) -> None:
     stream = stream or sys.stdout
     items = list(rows)
-    name_width = max([len("Item"), *(len(item.name) for item in items)])
-    status_width = max([len("Result"), *(len(item.status) for item in items)])
-    print(f"{'Item':<{name_width}}  {'Result':<{status_width}} Description", file=stream)
-    print(f"{'-' * name_width}  {'-' * status_width}  {'-' * 32}", file=stream)
+    headers = (translate("Item"), translate("Result"), translate("Description"))
+    rendered: list[tuple[str, str, str]] = []
     for item in items:
         marker = {"ok": "OK", "warn": "WARN", "error": "FAIL"}.get(item.status, item.status)
-        suffix = f" ({item.code})" if item.code else ""
-        print(f"{item.name:<{name_width}}  {marker:<{status_width}}  {item.detail}{suffix}", file=stream)
+        detail = translate(item.detail)
+        if item.code:
+            detail += f" ({item.code})"
+        rendered.append((translate(item.name), marker, detail))
+
+    name_width = max(_display_width(headers[0]), *(_display_width(row[0]) for row in rendered))
+    status_width = max(_display_width(headers[1]), *(_display_width(row[1]) for row in rendered))
+    print(f"{_pad(headers[0], name_width)}  {_pad(headers[1], status_width)}  {headers[2]}", file=stream)
+    print(f"{'-' * name_width}  {'-' * status_width}  {'-' * max(32, _display_width(headers[2]))}", file=stream)
+    for name, marker, detail in rendered:
+        print(f"{_pad(name, name_width)}  {_pad(marker, status_width)}  {detail}", file=stream)
 
 
 def print_ndjson(

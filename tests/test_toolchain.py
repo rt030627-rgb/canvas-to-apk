@@ -73,6 +73,29 @@ def test_managed_apksigner_jar_is_found_in_lib_directory(tmp_path: Path, monkeyp
     assert paths.managed_tool_candidates("apksigner")[0] == jar
 
 
+def test_linux_build_tools_copy_lib64_beside_zipalign(tmp_path: Path) -> None:
+    extracted = tmp_path / "extracted" / "build-tools"
+    _write_executable(extracted / "zipalign")
+    _write_executable(extracted / "aapt2")
+    (extracted / "lib" / "apksigner.jar").parent.mkdir(parents=True)
+    (extracted / "lib" / "apksigner.jar").write_bytes(b"jar")
+    (extracted / "lib64" / "libc++.so").parent.mkdir(parents=True)
+    (extracted / "lib64" / "libc++.so").write_bytes(b"libc++")
+
+    target = tmp_path / "prepared"
+    tools = toolchain._prepare_build_tools(extracted.parent, target, toolchain.PlatformSpec(
+        system="linux",
+        arch="x64",
+        google_host="linux",
+        adoptium_os="linux",
+        build_tools_url="https://example.test/build-tools.zip",
+        build_tools_sha1="0" * 40,
+    ))
+
+    assert tools["zipalign"] == target / "zipalign"
+    assert (target / "lib64" / "libc++.so").read_bytes() == b"libc++"
+
+
 def test_find_java_skips_versions_below_17(monkeypatch: pytest.MonkeyPatch) -> None:
     old_java = Path("/system/java11")
     managed_java = Path("/managed/java17")

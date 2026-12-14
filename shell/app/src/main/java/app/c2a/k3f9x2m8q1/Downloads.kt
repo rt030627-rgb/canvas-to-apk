@@ -72,12 +72,12 @@ class Downloads(private val act: MainActivity) {
         val bytes = try {
             if (b64.isEmpty()) ByteArray(0) else Base64.decode(b64, Base64.DEFAULT)
         } catch (e: IllegalArgumentException) {
-            toast("저장 데이터 형식이 올바르지 않습니다")
+            toast(act.getString(R.string.invalid_saved_data_format))
             return
         }
         if (bytes.size.toLong() > MAX) {
             abort(transferId)
-            toast("100MB 초과 파일은 저장할 수 없습니다")
+            toast(act.getString(R.string.file_too_large))
             return
         }
 
@@ -87,7 +87,7 @@ class Downloads(private val act: MainActivity) {
             val written = existing?.written ?: 0L
             if (!canAcceptBytes(written, bytes.size.toLong())) {
                 abort(transferId)
-                toast("100MB 초과 파일은 저장할 수 없습니다")
+                toast(act.getString(R.string.file_too_large))
                 return@post
             }
 
@@ -97,7 +97,7 @@ class Downloads(private val act: MainActivity) {
                     Tx(name, mime, file, file.outputStream()).also { txs[transferId] = it }
                 }
             } catch (e: Exception) {
-                toast("저장 실패: ${e.message}")
+                toast(act.getString(R.string.save_failed, e.message))
                 return@post
             }
 
@@ -107,7 +107,7 @@ class Downloads(private val act: MainActivity) {
                 tx.written += bytes.size
             } catch (e: Exception) {
                 abort(transferId)
-                toast("저장 실패: ${e.message}")
+                toast(act.getString(R.string.save_failed, e.message))
                 return@post
             }
             if (!isLast) return@post
@@ -118,16 +118,16 @@ class Downloads(private val act: MainActivity) {
                 tx.out.close()
             } catch (e: Exception) {
                 tx.file.delete()
-                toast("저장 실패: ${e.message}")
+                toast(act.getString(R.string.save_failed, e.message))
                 return@post
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 try {
                     publish(tx.file, tx.name, tx.mime)
-                    toast("저장됨: Downloads/c2a/${tx.name}")
+                    toast(act.getString(R.string.saved_download_path, tx.name))
                 } catch (e: Exception) {
-                    toast("저장 실패: ${e.message}")
+                    toast(act.getString(R.string.save_failed, e.message))
                 } finally {
                     tx.file.delete()
                 }
@@ -137,11 +137,11 @@ class Downloads(private val act: MainActivity) {
                     val accepted = act.requestSafSave(tx.file, tx.name, tx.mime)
                     if (!accepted) {
                         tx.file.delete()
-                        toast("저장 중입니다 — 대화상자를 닫은 뒤 다시 시도하세요")
+                        toast(act.getString(R.string.saving_in_progress_retry))
                     }
                 } catch (e: Exception) {
                     tx.file.delete()
-                    toast("저장 대화상자를 열 수 없습니다: ${e.message}")
+                    toast(act.getString(R.string.unable_to_open_save_dialog_with_error, e.message))
                 }
             }
         }
@@ -157,10 +157,10 @@ class Downloads(private val act: MainActivity) {
             ?: "download_${System.currentTimeMillis()}"
         try {
             val manager = act.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
-                ?: throw IOException("DownloadManager를 사용할 수 없습니다")
+                ?: throw IOException(act.getString(R.string.download_manager_unavailable))
             val request = DownloadManager.Request(uri)
                 .setTitle(name)
-                .setDescription("c2a 다운로드")
+                .setDescription(act.getString(R.string.c2a_download_description))
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "c2a/$name")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             if (!mime.isNullOrBlank()) request.setMimeType(mime.take(C2ABridge.MAX_MIME_LENGTH))
@@ -169,9 +169,9 @@ class Downloads(private val act: MainActivity) {
                 CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
             }
             manager.enqueue(request)
-            toast("다운로드 시작: $name")
+            toast(act.getString(R.string.download_started, name))
         } catch (e: Exception) {
-            toast("다운로드를 시작할 수 없습니다: ${e.message}")
+            toast(act.getString(R.string.download_start_failed, e.message))
         }
     }
 
@@ -184,15 +184,15 @@ class Downloads(private val act: MainActivity) {
                 put(MediaStore.Downloads.MIME_TYPE, mime.ifBlank { "application/octet-stream" })
                 put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/c2a")
                 put(MediaStore.Downloads.IS_PENDING, 1)
-            }) ?: throw IOException("MediaStore insert 실패")
+            }) ?: throw IOException(act.getString(R.string.media_store_insert_failed))
 
         try {
-            val output = resolver.openOutputStream(uri, "w") ?: throw IOException("출력 스트림을 열 수 없습니다")
+            val output = resolver.openOutputStream(uri, "w") ?: throw IOException(act.getString(R.string.output_stream_unavailable))
             output.use { destination -> file.inputStream().use { it.copyTo(destination) } }
             val published = resolver.update(uri, android.content.ContentValues().apply {
                 put(MediaStore.Downloads.IS_PENDING, 0)
             }, null, null)
-            if (published <= 0) throw IOException("다운로드 공개 처리 실패")
+            if (published <= 0) throw IOException(act.getString(R.string.download_publish_failed))
         } catch (e: Exception) {
             resolver.delete(uri, null, null)
             throw e

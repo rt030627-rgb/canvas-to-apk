@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_permission_required">다운로드 권한이 필요합니다</string>
+    <string name="press_back_again_to_exit">한 번 더 누르면 종료됩니다</string>
+    <string name="unable_to_open_link">링크를 열 수 없습니다</string>
+    <string name="unable_to_open_save_dialog">저장 대화상자를 열 수 없습니다</string>
+    <string name="save_cancelled">저장 취소</string>
+    <string name="cannot_write_selected_location">선택한 위치에 쓸 수 없습니다</string>
+    <string name="saved_uri">저장됨: %1$s</string>
+    <string name="save_failed">저장 실패: %1$s</string>
+    <string name="download_permission_request_in_progress">다운로드 권한 요청이 진행 중입니다</string>
+    <string name="invalid_saved_data_format">저장 데이터 형식이 올바르지 않습니다</string>
+    <string name="file_too_large">100MB 초과 파일은 저장할 수 없습니다</string>
+    <string name="saved_download_path">저장됨: Downloads/c2a/%1$s</string>
+    <string name="saving_in_progress_retry">저장 중입니다 — 대화상자를 닫은 뒤 다시 시도하세요</string>
+    <string name="unable_to_open_save_dialog_with_error">저장 대화상자를 열 수 없습니다: %1$s</string>
+    <string name="download_manager_unavailable">DownloadManager를 사용할 수 없습니다</string>
+    <string name="c2a_download_description">c2a 다운로드</string>
+    <string name="download_started">다운로드 시작: %1$s</string>
+    <string name="download_start_failed">다운로드를 시작할 수 없습니다: %1$s</string>
+    <string name="media_store_insert_failed">MediaStore 삽입 실패</string>
+    <string name="output_stream_unavailable">출력 스트림을 열 수 없습니다</string>
+    <string name="download_publish_failed">다운로드 공개 처리 실패</string>
+    <string name="confirm">확인</string>
+    <string name="cancel">취소</string>
+    <string name="copy_content_too_long">복사할 내용이 너무 깁니다</string>
+    <string name="copied">복사됨</string>
+</resources>

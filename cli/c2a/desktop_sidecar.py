@@ -15,6 +15,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from .i18n import ensure_utf8_streams
+
 DEFAULT_LANGUAGE = "en"
 SUPPORTED_LANGUAGES = frozenset({"en", "ko"})
 
@@ -294,6 +296,7 @@ def run_sidecar(
 
 
 def main(argv: list[str] | None = None) -> int:
+    ensure_utf8_streams()
     parser = argparse.ArgumentParser(description="c2a desktop web sidecar")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=0, help="API port; 0 selects an available port")

@@ -89,12 +89,12 @@ class C2ABridge(
 
     private fun copy(text: String) = guard {
         if (text.toByteArray(StandardCharsets.UTF_8).size > MAX_COPY_BYTES) {
-            Toast.makeText(act, "복사할 내용이 너무 깁니다", Toast.LENGTH_SHORT).show()
+            Toast.makeText(act, act.getString(R.string.copy_content_too_long), Toast.LENGTH_SHORT).show()
             return@guard
         }
         act.getSystemService(ClipboardManager::class.java)
             .setPrimaryClip(ClipData.newPlainText("c2a", text))
-        Toast.makeText(act, "복사됨", Toast.LENGTH_SHORT).show()
+        Toast.makeText(act, act.getString(R.string.copied), Toast.LENGTH_SHORT).show()
     }
 
     private fun share(text: String, url: String?) = guard {

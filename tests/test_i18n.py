@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import asyncio
 import re
+import xml.etree.ElementTree as ET
 from collections import Counter
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from c2a import build as build_module
+from c2a import cli as cli_module
+from c2a import desktop_sidecar as sidecar_module
 from c2a import i18n
 from c2a.cli import _parser
+from c2a.report import CheckResult, _display_width, print_table
 from c2a.web import jobs as jobs_module
 from c2a.web import server as server_module
 from c2a.web.jobs import JobManager
@@ -40,12 +46,133 @@ def test_dynamic_messages_and_cli_help_use_complete_translations() -> None:
         assert "아이콘 및 테마 배경색 (#RRGGBB)" in help_text
 
 
+def test_translate_does_not_rewrite_arbitrary_substrings() -> None:
+    with i18n.language_context("ko"):
+        assert i18n.translate("/Office/") == "/Office/"
+        assert i18n.translate("A path contains /Office/ and stays intact") == "A path contains /Office/ and stays intact"
+        assert i18n.translate("zipalign not found.") == "필요한 도구가 설치되어 있지 않습니다: zipalign."
+
+
+def test_root_help_detects_language_before_help_exits(monkeypatch, capsys) -> None:
+    monkeypatch.setenv("C2A_LANG", "en")
+    with pytest.raises(SystemExit) as caught:
+        cli_module.main(["--help", "--lang", "ko"])
+    assert caught.value.code == 0
+    help_text = capsys.readouterr().out
+    assert "사용법:" in help_text
+    assert "위치 인수:" in help_text
+    assert "옵션:" in help_text
+    assert "도움말을 표시하고 종료합니다" in help_text
+    assert all(len(line) <= 80 for line in help_text.splitlines())
+
+
+def test_doctor_table_translates_cells_and_aligns_korean_width() -> None:
+    output = StringIO()
+    rows = [
+        CheckResult("adb", "warn", "Check ANDROID_HOME/PATH or run c2a setup.", "E0202"),
+        CheckResult("Android SDK", "ok", "Build tools are available."),
+    ]
+    with i18n.language_context("ko"):
+        print_table(rows, stream=output)
+    lines = output.getvalue().splitlines()
+    assert "항목" in lines[0] and "결과" in lines[0] and "설명" in lines[0]
+    adb_line = next(line for line in lines if line.startswith("adb"))
+    assert "WARN" in adb_line and "E0202" in adb_line
+    assert "ANDROID_HOME/PATH" in adb_line
+    header_result_column = _display_width(lines[0][: lines[0].index("결과")])
+    row_result_column = _display_width(adb_line[: adb_line.index("WARN")])
+    assert header_result_column == row_result_column
+
+
+def test_utf8_stream_reconfiguration_is_safe(monkeypatch) -> None:
+    class LegacyStream:
+        def __init__(self) -> None:
+            self.encoding = "cp1252"
+            self.errors = "strict"
+
+        def reconfigure(self, *, encoding: str, errors: str) -> None:
+            self.encoding = encoding
+            self.errors = errors
+
+    stdout, stderr = LegacyStream(), LegacyStream()
+    monkeypatch.setattr(i18n.sys, "stdout", stdout)
+    monkeypatch.setattr(i18n.sys, "stderr", stderr)
+    i18n.ensure_utf8_streams()
+    assert (stdout.encoding, stdout.errors) == ("utf-8", "replace")
+    assert (stderr.encoding, stderr.errors) == ("utf-8", "replace")
+
+
+def test_cli_reconfigures_legacy_stream_before_localization_wrapper(monkeypatch) -> None:
+    class LegacyStream:
+        def __init__(self) -> None:
+            self.encoding = "cp1252"
+            self.errors = "strict"
+            self.output: list[str] = []
+
+        def reconfigure(self, *, encoding: str, errors: str) -> None:
+            self.encoding = encoding
+            self.errors = errors
+
+        def write(self, value: str) -> int:
+            self.output.append(value)
+            return len(value)
+
+        def flush(self) -> None:
+            return None
+
+    stdout, stderr = LegacyStream(), LegacyStream()
+    monkeypatch.setattr(i18n.sys, "stdout", stdout)
+    monkeypatch.setattr(i18n.sys, "stderr", stderr)
+    with pytest.raises(SystemExit) as caught:
+        cli_module.main(["--help", "--lang", "ko"])
+    assert caught.value.code == 0
+    assert stdout.encoding == "utf-8" and stdout.errors == "replace"
+    assert "사용법:" in "".join(stdout.output)
+
+
+def test_cli_and_sidecar_call_utf8_guard(monkeypatch, capsys) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(cli_module, "ensure_utf8_streams", lambda: calls.append("cli"))
+    monkeypatch.setattr(sidecar_module, "ensure_utf8_streams", lambda: calls.append("sidecar"))
+    with pytest.raises(SystemExit) as version_exit:
+        cli_module.main(["--version"])
+    assert version_exit.value.code == 0
+    with pytest.raises(SystemExit):
+        sidecar_module.main(["--help"])
+    capsys.readouterr()
+    assert calls == ["cli", "sidecar"]
+
+
+def test_android_string_resources_are_complete_and_referenced() -> None:
+    res_root = ROOT / "shell" / "app" / "src" / "main" / "res"
+
+    def resource_keys(path: Path) -> set[str]:
+        root = ET.parse(path).getroot()
+        return {node.attrib["name"] for node in root.findall("string")}
+
+    english = resource_keys(res_root / "values" / "strings.xml")
+    korean = resource_keys(res_root / "values-ko" / "strings.xml")
+    assert english
+    assert english == korean
+    references: set[str] = set()
+    for source in (ROOT / "shell" / "app" / "src" / "main" / "java").rglob("*.kt"):
+        references.update(re.findall(r"R\.string\.([A-Za-z0-9_]+)", source.read_text(encoding="utf-8")))
+    assert references <= english
+
+
 def test_source_has_no_raw_hangul_outside_localization_assets() -> None:
-    roots = (ROOT / "cli" / "c2a", ROOT / "desktop" / "ui", ROOT / "desktop" / "src-tauri" / "src")
+    roots = (
+        ROOT / "cli" / "c2a",
+        ROOT / "desktop" / "ui",
+        ROOT / "desktop" / "src-tauri" / "src",
+        ROOT / "shell" / "app" / "src",
+    )
     findings: list[str] = []
     for root in roots:
         for path in root.rglob("*"):
             if not path.is_file() or path.name == "i18n.py" or path.name.endswith("-ko.svg"):
+                continue
+            if path.parent == ROOT / "shell" / "app" / "src" / "main" / "res" / "values-ko":
                 continue
             try:
                 text = path.read_text(encoding="utf-8")
@@ -193,3 +320,11 @@ def test_api_language_snapshot_sse_localization_and_svg_serving(tmp_path, monkey
     assert "localStorage.getItem('c2a_lang')" in html
     assert "localStorage.setItem('c2a_lang',lang)" in html
     assert "X-C2A-Lang" in html
+    assert 'data-i18n-source="Connected to c2a serve."' in html
+    assert "line.dataset.i18nSource=message" in html
+    assert '"Full bleed":"\\uc804\\uccb4 \\ucc44\\uc6c0"' in html
+    assert '"Small · basic · 360×800":"\\uc18c\\ud615 · \\uae30\\ubcf8 · 360×800"' in html
+    assert '"Foldable unfolded · 708×823":"\\ud3f4\\ub354\\ube14 \\ud3bc\\uce68 · 708×823"' in html
+    assert '"Add HTML to see\\n{width}×{height} approximate preview"' in html
+    assert "logLine('Build complete · APK ready')" in html
+    assert "logLine('Build complete · APK ready','',true)" not in html

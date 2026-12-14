@@ -2584,7 +2584,7 @@ def _template_pattern(template: str) -> re.Pattern[str]:
 
 
 def translate(message: str, language: str | None = None) -> str:
-    """Translate a catalog message, including interpolated placeholders and embedded phrases."""
+    """Translate only an exact catalog message or a complete parameterized template."""
     lang = get_language() if language is None else normalize_language(language)
     if lang == "en" or not message:
         return message
@@ -2602,13 +2602,7 @@ def translate(message: str, language: str | None = None) -> str:
                 return translated.format(**match.groupdict())
             except (KeyError, ValueError):
                 return message
-    # CLI rows and composite messages often contain a translatable label plus
-    # a stable identifier or dynamic value. Replace longest complete phrases.
-    result = message
-    for english, translated in sorted(KO.items(), key=lambda item: len(item[0]), reverse=True):
-        if "{" not in english and english in result:
-            result = result.replace(english, translated)
-    return result
+    return message
 
 
 def translate_value(value: Any, language: str | None = None) -> Any:
@@ -2651,6 +2645,18 @@ class _LocalizedStream:
         return getattr(self._stream, name)
 
 
+def ensure_utf8_streams() -> None:
+    """Request UTF-8 output where supported without breaking wrapped streams."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if not callable(reconfigure):
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 @contextmanager
 def localized_streams() -> Iterator[None]:
     """Translate CLI output in place and restore streams even when argparse exits."""
@@ -2660,3 +2666,19 @@ def localized_streams() -> Iterator[None]:
         yield
     finally:
         sys.stdout, sys.stderr = stdout, stderr
+
+# argparse's built-in labels are translated as complete units before formatting.
+EN.update({
+    "Description": "Description",
+    "usage: ": "usage: ",
+    "positional arguments": "positional arguments",
+    "options": "options",
+    "show this help message and exit": "show this help message and exit",
+})
+KO.update({
+    "Description": "설명",
+    "usage: ": "사용법: ",
+    "positional arguments": "위치 인수",
+    "options": "옵션",
+    "show this help message and exit": "도움말을 표시하고 종료합니다",
+})

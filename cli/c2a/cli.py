@@ -14,6 +14,7 @@ from . import state as state_module
 from . import toolchain as toolchain_module
 from .errors import C2AError
 from .i18n import (
+    ensure_utf8_streams,
     language_context,
     localized_streams,
     normalize_language,
@@ -32,9 +33,49 @@ class _LanguageAction(argparse.Action):
         set_language(language)
 
 
+class _I18nHelpFormatter(argparse.HelpFormatter):
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("width", 80)
+        super().__init__(*args, **kwargs)
+
+    def _format_usage(self, usage, actions, groups, prefix):
+        if prefix is None:
+            prefix = translate("usage: ")
+        return super()._format_usage(usage, actions, groups, prefix)
+
+    def _format_text(self, text: str) -> str:
+        return super()._format_text(translate(text))
+
+    def _expand_help(self, action: argparse.Action) -> str:
+        original = action.help
+        if isinstance(original, str):
+            action.help = translate(original)
+        try:
+            return super()._expand_help(action)
+        finally:
+            action.help = original
+
+    def start_section(self, heading: str) -> None:
+        super().start_section(translate(heading))
+
+
 class _I18nArgumentParser(argparse.ArgumentParser):
-    def format_help(self) -> str:
-        return translate(super().format_help())
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("formatter_class", _I18nHelpFormatter)
+        super().__init__(*args, **kwargs)
+        for action in self._actions:
+            if action.dest == "help" and isinstance(action.help, str):
+                action.help = translate(action.help)
+
+
+def _language_from_argv(argv: Sequence[str]) -> str | None:
+    selected: str | None = None
+    for index, argument in enumerate(argv):
+        if argument == "--lang" and index + 1 < len(argv):
+            selected = argv[index + 1]
+        elif argument.startswith("--lang="):
+            selected = argument.partition("=")[2]
+    return normalize_language(selected) if selected is not None else None
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -371,9 +412,14 @@ def _setup_command(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    ensure_utf8_streams()
     with language_context(resolve_language()), localized_streams():
+        language_override = _language_from_argv(arguments)
+        if language_override is not None:
+            set_language(language_override)
         parser = _parser()
-        args = parser.parse_args(argv)
+        args = parser.parse_args(arguments)
         explicit_language = getattr(args, "lang", None)
         if explicit_language is not None:
             set_language(explicit_language)

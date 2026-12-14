@@ -322,6 +322,8 @@ def _prepare_build_tools(extracted: Path, target: Path, spec: PlatformSpec) -> d
     shutil.copy2(zipalign, target_zipalign)
     shutil.copy2(aapt2, target_aapt2)
     shutil.copy2(apksigner, target_apksigner)
+    if spec.system == "linux":
+        shutil.copytree(zipalign.parent / "lib64", target / "lib64")
     if spec.system != "windows":
         target_zipalign.chmod(target_zipalign.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         target_aapt2.chmod(target_aapt2.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)

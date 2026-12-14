@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_permission_required">Download permission is required</string>
+    <string name="press_back_again_to_exit">Press back again to exit</string>
+    <string name="unable_to_open_link">Unable to open link</string>
+    <string name="unable_to_open_save_dialog">Unable to open save dialog</string>
+    <string name="save_cancelled">Save cancelled</string>
+    <string name="cannot_write_selected_location">Cannot write to the selected location</string>
+    <string name="saved_uri">Saved: %1$s</string>
+    <string name="save_failed">Save failed: %1$s</string>
+    <string name="download_permission_request_in_progress">A download permission request is already in progress</string>
+    <string name="invalid_saved_data_format">The saved data format is invalid</string>
+    <string name="file_too_large">Files over 100 MB cannot be saved</string>
+    <string name="saved_download_path">Saved: Downloads/c2a/%1$s</string>
+    <string name="saving_in_progress_retry">Saving is in progress — close the dialog and try again</string>
+    <string name="unable_to_open_save_dialog_with_error">Unable to open save dialog: %1$s</string>
+    <string name="download_manager_unavailable">DownloadManager is unavailable</string>
+    <string name="c2a_download_description">c2a download</string>
+    <string name="download_started">Download started: %1$s</string>
+    <string name="download_start_failed">Unable to start download: %1$s</string>
+    <string name="media_store_insert_failed">MediaStore insert failed</string>
+    <string name="output_stream_unavailable">Output stream is unavailable</string>
+    <string name="download_publish_failed">Failed to publish download</string>
+    <string name="confirm">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="copy_content_too_long">The content is too long to copy</string>
+    <string name="copied">Copied</string>
+</resources>

@@ -60,7 +60,7 @@ internal class ShellChromeClient(
         return try {
             val dialog = MaterialAlertDialogBuilder(act)
                 .setMessage(message.orEmpty())
-                .setPositiveButton("확인") { _, _ -> pending.confirm() }
+                .setPositiveButton(act.getString(R.string.confirm)) { _, _ -> pending.confirm() }
                 .setCancelable(false)
                 .create()
             pending.dialog = dialog
@@ -83,8 +83,8 @@ internal class ShellChromeClient(
         return try {
             val dialog = MaterialAlertDialogBuilder(act)
                 .setMessage(message.orEmpty())
-                .setPositiveButton("확인") { _, _ -> pending.confirm() }
-                .setNegativeButton("취소") { _, _ -> pending.cancel() }
+                .setPositiveButton(act.getString(R.string.confirm)) { _, _ -> pending.confirm() }
+                .setNegativeButton(act.getString(R.string.cancel)) { _, _ -> pending.cancel() }
                 .setOnCancelListener { pending.cancel() }
                 .create()
             pending.dialog = dialog
@@ -117,8 +117,8 @@ internal class ShellChromeClient(
             val dialog = MaterialAlertDialogBuilder(act)
                 .setMessage(message.orEmpty())
                 .setView(input)
-                .setPositiveButton("확인") { _, _ -> pending.confirm(input.text.toString()) }
-                .setNegativeButton("취소") { _, _ -> pending.cancel() }
+                .setPositiveButton(act.getString(R.string.confirm)) { _, _ -> pending.confirm(input.text.toString()) }
+                .setNegativeButton(act.getString(R.string.cancel)) { _, _ -> pending.cancel() }
                 .setOnCancelListener { pending.cancel() }
                 .create()
             pending.dialog = dialog
