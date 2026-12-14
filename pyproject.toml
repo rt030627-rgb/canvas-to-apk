@@ -31,4 +31,5 @@ include = ["c2a*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["device: 실기 필요(기본 skip)"]

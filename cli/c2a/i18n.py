@@ -2584,7 +2584,7 @@ def _template_pattern(template: str) -> re.Pattern[str]:
 
 
 def translate(message: str, language: str | None = None) -> str:
-    """Translate only an exact catalog message or a complete parameterized template."""
+    """Translate exact messages, complete templates, and catalogued dynamic prefixes."""
     lang = get_language() if language is None else normalize_language(language)
     if lang == "en" or not message:
         return message
@@ -2602,6 +2602,21 @@ def translate(message: str, language: str | None = None) -> str:
                 return translated.format(**match.groupdict())
             except (KeyError, ValueError):
                 return message
+    # Some dynamic messages are assembled as ``prefix + value`` rather than
+    # formatted from a ``{value}`` template. Match only anchored catalog
+    # prefixes and prefer the most specific one, preserving the runtime value.
+    prefixes = sorted(
+        (
+            (source, translated)
+            for source, translated in KO.items()
+            if translated != source and "{" not in source and source.endswith((" ", ":", "="))
+        ),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+    for source, translated in prefixes:
+        if message.startswith(source):
+            return translated + message[len(source) :]
     return message
 
 
@@ -2670,6 +2685,8 @@ def localized_streams() -> Iterator[None]:
 # argparse's built-in labels are translated as complete units before formatting.
 EN.update({
     "Description": "Description",
+    "Canvas HTML to Android APK converter": "Canvas HTML to Android APK converter",
+    "Output language (en or ko)": "Output language (en or ko)",
     "usage: ": "usage: ",
     "positional arguments": "positional arguments",
     "options": "options",
@@ -2677,6 +2694,8 @@ EN.update({
 })
 KO.update({
     "Description": "설명",
+    "Canvas HTML to Android APK converter": "Canvas HTML을 Android APK로 변환하는 도구",
+    "Output language (en or ko)": "출력 언어 (en 또는 ko)",
     "usage: ": "사용법: ",
     "positional arguments": "위치 인수",
     "options": "옵션",

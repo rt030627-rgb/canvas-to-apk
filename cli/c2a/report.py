@@ -90,6 +90,8 @@ def print_error(code: str, message: str, hint: str = "", *, json_mode: bool = Fa
         if hint:
             print(json.dumps({"t": "step", "step": "hint", "message": hint}, ensure_ascii=False))
         return
+    message = translate(message)
+    hint = translate(hint) if hint else hint
     print(f"✖ {code} {message}", file=sys.stderr)
     if hint:
         print(f"  → {hint}", file=sys.stderr)

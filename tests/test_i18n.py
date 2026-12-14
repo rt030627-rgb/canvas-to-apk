@@ -39,6 +39,8 @@ def test_dynamic_messages_and_cli_help_use_complete_translations() -> None:
     with i18n.language_context("ko"):
         assert i18n.translate("zipalign not found.") == "필요한 도구가 설치되어 있지 않습니다: zipalign."
         assert i18n.translate("Input exceeds 30 MB (12.25 MB)") == "입력 용량이 30MB를 초과했습니다(12.25 MB)."
+        assert i18n.translate("Input file not found: /missing/app.html") == "입력 파일을 찾을 수 없습니다: /missing/app.html"
+        assert i18n.translate("Fixed-width candidate: 320px") == "고정 폭 후보: 320px"
         parser = _parser()
         build_parser = parser._subparsers._group_actions[0].choices["build"]
         help_text = build_parser.format_help()
@@ -53,6 +55,19 @@ def test_translate_does_not_rewrite_arbitrary_substrings() -> None:
         assert i18n.translate("zipalign not found.") == "필요한 도구가 설치되어 있지 않습니다: zipalign."
 
 
+def test_all_catalogued_dynamic_prefixes_preserve_runtime_values() -> None:
+    prefixes = [
+        (source, translated)
+        for source, translated in i18n.KO.items()
+        if source != translated and "{" not in source and source.endswith((" ", ":", "="))
+    ]
+    assert prefixes
+    with i18n.language_context("ko"):
+        for source, translated in prefixes:
+            value = "runtime-value"
+            assert i18n.translate(source + value) == translated + value
+
+
 def test_root_help_detects_language_before_help_exits(monkeypatch, capsys) -> None:
     monkeypatch.setenv("C2A_LANG", "en")
     with pytest.raises(SystemExit) as caught:
@@ -63,7 +78,22 @@ def test_root_help_detects_language_before_help_exits(monkeypatch, capsys) -> No
     assert "위치 인수:" in help_text
     assert "옵션:" in help_text
     assert "도움말을 표시하고 종료합니다" in help_text
+    assert "Canvas HTML을 Android APK로 변환하는 도구" in help_text
+    assert "출력 언어 (en 또는 ko)" in help_text
     assert all(len(line) <= 80 for line in help_text.splitlines())
+
+
+def test_build_missing_input_error_is_translated(monkeypatch, capsys, tmp_path) -> None:
+    missing_input = tmp_path / "missing.html"
+    monkeypatch.setattr(build_module, "_package_and_salt", lambda _options: ("app.c2a.i18ntest", None))
+
+    exit_code = cli_module.main(["--lang", "ko", "build", str(missing_input), "--name", "Demo"])
+
+    assert exit_code == 1
+    error_output = capsys.readouterr().err
+    assert f"입력 파일을 찾을 수 없습니다: {missing_input}" in error_output
+    assert "경로와 파일명을 확인하세요" in error_output
+    assert "Input file not found:" not in error_output
 
 
 def test_doctor_table_translates_cells_and_aligns_korean_width() -> None:

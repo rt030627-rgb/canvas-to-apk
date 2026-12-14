@@ -80,6 +80,24 @@ def check_rows(apk: Path, manifest_path: Path) -> list[tuple[str, bool, str]]:
     return rows
 
 
+def check_distribution_copies(root: Path | None = None) -> list[tuple[str, bool, str]]:
+    """Require packaged template assets to be byte-identical to the repository sources."""
+    repo_root = root or Path(__file__).resolve().parents[1]
+    pairs = (
+        ("template APK SHA-256 copies match", repo_root / "template/template.apk", repo_root / "cli/c2a/templates/template.apk"),
+        ("manifest SHA-256 copies match", repo_root / "template/manifest.json", repo_root / "cli/c2a/templates/manifest.json"),
+    )
+    rows: list[tuple[str, bool, str]] = []
+    for label, source, packaged in pairs:
+        if not source.is_file() or not packaged.is_file():
+            rows.append((label, False, f"source exists={source.is_file()}; packaged exists={packaged.is_file()}"))
+            continue
+        source_sha = _sha256(source)
+        packaged_sha = _sha256(packaged)
+        rows.append((label, source_sha == packaged_sha, f"source={source_sha}; packaged={packaged_sha}"))
+    return rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", nargs="?", type=Path, default=TEMPLATE_APK)
@@ -87,6 +105,7 @@ def main() -> int:
     args = parser.parse_args()
     manifest_path = args.manifest or (args.apk.parent / "manifest.json" if args.apk.name == "template.apk" else MANIFEST_JSON)
     rows = check_rows(args.apk, manifest_path)
+    rows.extend(check_distribution_copies())
     print(f"{'RESULT':<7}  {'CHECK':<34}  DETAILS")
     print("-" * 112)
     failed = False
