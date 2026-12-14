@@ -16,12 +16,12 @@ Convert a standalone HTML app into an Android APK with a desktop app, local web 
 Download the latest installer from [GitHub Releases](https://github.com/rt030627-rgb/canvas-to-apk/releases).
 
 - **Windows:** run the `.exe` installer.
-- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.1.3_amd64.deb`.
+- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.1.4_amd64.deb`.
 - **Other Linux distributions:** make the `.AppImage` executable and launch it:
 
   ```bash
-  chmod +x ./c2a_0.1.3_amd64.AppImage
-  ./c2a_0.1.3_amd64.AppImage
+  chmod +x ./c2a_0.1.4_amd64.AppImage
+  ./c2a_0.1.4_amd64.AppImage
   ```
 
 ### Python CLI and local web UI
@@ -29,7 +29,7 @@ Download the latest installer from [GitHub Releases](https://github.com/rt030627
 Python 3.11 or newer is required. Install the published wheel with the web extra, then prepare the Android build tools and Java 17:
 
 ```bash
-python -m pip install "./c2a-0.1.3-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.1.4-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve

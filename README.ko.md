@@ -9,15 +9,15 @@ Gemini Canvas·Claude Artifacts 등에서 만든 단일 HTML 앱을 Android APK�
 GitHub Releases에서 사용하는 운영체제에 맞는 설치 파일을 받으세요.
 
 - **Windows:** `.exe` 설치 프로그램을 실행합니다.
-- **Ubuntu/Debian:** `.deb` 파일을 설치합니다. 예: `sudo apt install ./c2a_0.1.3_amd64.deb`
-- **기타 Linux:** `.AppImage` 파일에 실행 권한을 주고 실행합니다. 예: `chmod +x ./c2a_0.1.3_amd64.AppImage && ./c2a_0.1.3_amd64.AppImage`
+- **Ubuntu/Debian:** `.deb` 파일을 설치합니다. 예: `sudo apt install ./c2a_0.1.4_amd64.deb`
+- **기타 Linux:** `.AppImage` 파일에 실행 권한을 주고 실행합니다. 예: `chmod +x ./c2a_0.1.4_amd64.AppImage && ./c2a_0.1.4_amd64.AppImage`
 
 ### Python CLI와 웹 UI
 
 Python 3.11 이상에서 배포 wheel을 설치한 뒤 Android 빌드 도구를 준비합니다.
 
 ```powershell
-python -m pip install "./c2a-0.1.3-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.1.4-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve
@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File desktop/scripts/build-windows.ps1
 ./desktop/scripts/build-linux.sh
 ```
 
-산출물은 `desktop/src-tauri/target/release/bundle/` 아래에 생성됩니다. `desktop/src-tauri/tauri.conf.json`의 버전과 각 패키지 메타데이터는 `0.1.3`으로 맞춰져 있습니다.
+산출물은 `desktop/src-tauri/target/release/bundle/` 아래에 생성됩니다. `desktop/src-tauri/tauri.conf.json`의 버전과 각 패키지 메타데이터는 `0.1.4`로 맞춰져 있습니다.
 
 ## 라이선스
 
