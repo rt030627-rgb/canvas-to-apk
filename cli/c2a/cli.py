@@ -245,14 +245,22 @@ def _inspect_command(args: argparse.Namespace) -> int:
         return 0
 
     analysis = result.analysis
-    print(f"Input: {result.input_path} ({analysis.bytes} bytes)")
-    print(f"Title : {analysis.title or '(Empty)'}")
-    print(f"JSX: {analysis.jsx.found} ({analysis.jsx.confidence}, blocks={analysis.jsx.blocks})")
-    print(f"React Global: {analysis.react.global_used}; React script: {analysis.react.script_present}")
-    print(f"External host: {', '.join(analysis.hosts) if analysis.hosts else '(Empty)'}")
-    print(f"relative reference {', '.join(analysis.relative_refs) if analysis.relative_refs else '(Empty)'}")
+    print(translate(f"Input: {result.input_path} ({analysis.bytes} bytes)"))
+    title = analysis.title if analysis.title else translate("(Empty)")
+    print(translate(f"Title : {title}"))
+    found = translate(str(analysis.jsx.found))
+    confidence = translate(analysis.jsx.confidence)
+    print(translate(f"JSX: {found} ({confidence}, blocks={analysis.jsx.blocks})"))
+    react_global = translate(str(analysis.react.global_used))
+    react_script = translate(str(analysis.react.script_present))
+    print(translate(f"React Global: {react_global}; React script: {react_script}"))
+    hosts = ", ".join(analysis.hosts) if analysis.hosts else translate("(Empty)")
+    print(translate(f"External host: {hosts}"))
+    references = ", ".join(analysis.relative_refs) if analysis.relative_refs else translate("(Empty)")
+    print(translate(f"relative reference {references}"))
     for warning in result.warnings:
-        print(f"[{warning.severity}] {warning.code}: {translate(warning.detail)}")
+        severity = translate(warning.severity.casefold())
+        print(f"[{severity}] {warning.code}: {translate(warning.detail)}")
     return 0
 
 

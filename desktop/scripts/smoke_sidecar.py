@@ -68,7 +68,7 @@ def main() -> int:
     if os.name == "nt":
         binary = binary.with_suffix(".exe")
     if not binary.is_file():
-        raise SystemExit(f"사이드카 실행 파일이 없습니다: {binary}")
+        raise SystemExit(f"Sidecar executable not found: {binary}")
 
     temporary_root = Path.home() / ".local" / "share"
     temporary_root.mkdir(parents=True, exist_ok=True)
@@ -118,18 +118,18 @@ def main() -> int:
                 if event.get("event") == "ready":
                     ready = event
             if ready is None:
-                raise TimeoutError(f"사이드카 준비 실패(exit={process.poll()})")
+                raise TimeoutError(f"Sidecar startup failed (exit={process.poll()})")
 
             pid = int(ready["pid"])
             sidecar_pid = pid
             api_port = int(ready["apiPort"])
             expected_home = xdg_root / "c2a"
             if not _is_launcher_child(pid, process.pid):
-                raise AssertionError(f"사이드카 PID가 실행 파일 자식이 아닙니다: launcher={process.pid}, sidecar={pid}")
+                raise AssertionError(f"Sidecar PID is not a child of the executable: launcher={process.pid}, sidecar={pid}")
             if Path(str(ready["c2aHome"])) != expected_home:
-                raise AssertionError(f"사이드카 C2A_HOME 경로 불일치: expected={expected_home}")
+                raise AssertionError(f"Sidecar C2A_HOME path mismatch: expected={expected_home}")
             if ready.get("template") != "ok":
-                raise AssertionError(f"PyInstaller 템플릿 APK를 읽지 못했습니다: {ready.get('template')}")
+                raise AssertionError(f"Could not read PyInstaller template APK: {ready.get('template')}")
 
             cookies = http.cookiejar.CookieJar()
             opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
@@ -138,15 +138,15 @@ def main() -> int:
             csp = ui_response.headers.get("Content-Security-Policy", "")
             ui_base = urlunsplit((*urlsplit(ui_response.geturl())[:2], "", "", ""))
             if ui_response.status != 200 or "c2a" not in ui_body.lower():
-                raise AssertionError("인증 토큰 URL로 기존 c2a UI를 열지 못했습니다")
+                raise AssertionError("Could not open the existing c2a UI with its authenticated URL")
 
             with opener.open(f"{ui_base}/api/guide", timeout=5) as response:
                 guide = json.loads(response.read().decode("utf-8"))
             preview_port = int(guide["connection"]["previewPort"])
             if api_port in {8787, 8788} or preview_port in {api_port, 8787, 8788}:
-                raise AssertionError(f"sidecar가 기본 serve 포트를 사용했습니다: api={api_port}, preview={preview_port}")
+                raise AssertionError(f"Sidecar used a default serve port: api={api_port}, preview={preview_port}")
             if f"http://127.0.0.1:{preview_port}" not in csp:
-                raise AssertionError(f"CSP가 실제 프리뷰 포트를 허용하지 않습니다: {csp}")
+                raise AssertionError(f"CSP does not allow the actual preview port: {csp}")
 
             preview_url = f"http://127.0.0.1:{preview_port}/preview-live"
             request = urllib.request.Request(
@@ -158,13 +158,13 @@ def main() -> int:
             with urllib.request.urlopen(request, timeout=5) as response:
                 created = json.loads(response.read().decode("utf-8"))
                 if response.status != 201:
-                    raise AssertionError(f"프리뷰 생성 실패: HTTP {response.status}")
+                    raise AssertionError(f"Preview creation failed: HTTP {response.status}")
             with urllib.request.urlopen(f"http://127.0.0.1:{preview_port}/preview/{created['id']}/", timeout=5) as response:
                 if response.status != 200 or b"sidecar smoke" not in response.read():
-                    raise AssertionError("프리뷰 HTML을 읽지 못했습니다")
+                    raise AssertionError("Could not read preview HTML")
 
             if not expected_home.is_dir() or not (expected_home / "web" / "jobs").is_dir():
-                raise AssertionError(f"사이드카 C2A_HOME 디렉터리가 생성되지 않았습니다: {expected_home}")
+                raise AssertionError(f"Sidecar C2A_HOME directory was not created: {expected_home}")
             safe_url = f"http://127.0.0.1:{api_port}/?t=<redacted>"
             print(f"SIDECAR_READY pid={pid} api_port={api_port} preview_port={preview_port} template=ok")
             print(f"UI_AUTH_OK url={safe_url} guide_preview_port={preview_port} csp=ok")
@@ -193,7 +193,7 @@ def main() -> int:
                 time.sleep(0.1)
             if exit_code != 0 or not stopped or process.poll() is None or _pid_alive(pid):
                 raise AssertionError(
-                    f"사이드카 종료 검증 실패: launcher_exit={exit_code}, stopped={stopped}, sidecar_alive={_pid_alive(pid)}"
+                    f"Sidecar shutdown verification failed: launcher_exit={exit_code}, stopped={stopped}, sidecar_alive={_pid_alive(pid)}"
                 )
             print(f"SIDECAR_TERMINATED pid={pid} exit={exit_code} stopped_event=ok")
             return 0

@@ -172,6 +172,8 @@ fn main() {
                 .args(["--host", "127.0.0.1", "--port", "0", "--preview-port", "0"])
                 .env("C2A_PARENT_PID", std::process::id().to_string())
                 .env("C2A_LANG", desktop_language())
+                .env("PYTHONUTF8", "1")
+                .env("PYTHONIOENCODING", "utf-8")
                 .set_process_group(true)
                 .spawn()
                 .map_err(|error| {
@@ -304,7 +306,7 @@ fn main() {
                     return Err(std::io::Error::other(format!("Sidecar startup timed out: {error}")).into());
                 }
             };
-            let parsed = match url::Url::parse(&target) {
+            let mut parsed = match url::Url::parse(&target) {
                 Ok(parsed) => parsed,
                 Err(error) => {
                     log_desktop_error(&format!("SIDECAR_INVALID_URL {target}: {error}"));
@@ -312,6 +314,9 @@ fn main() {
                     return Err(std::io::Error::other(error).into());
                 }
             };
+            parsed
+                .query_pairs_mut()
+                .append_pair("lang", &desktop_language());
             if parsed.scheme() != "http"
                 || parsed.host_str() != Some("127.0.0.1")
                 || parsed.query_pairs().all(|(key, value)| key != "t" || value.is_empty())

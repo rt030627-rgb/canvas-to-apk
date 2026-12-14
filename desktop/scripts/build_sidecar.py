@@ -23,15 +23,15 @@ def native_target() -> str:
         return "aarch64-apple-darwin" if machine in {"arm64", "aarch64"} else "x86_64-apple-darwin"
     if sys.platform.startswith("linux"):
         return "aarch64-unknown-linux-gnu" if machine in {"aarch64", "arm64"} else "x86_64-unknown-linux-gnu"
-    raise SystemExit(f"지원하지 않는 빌드 호스트: {sys.platform}/{machine}")
+    raise SystemExit(f"Unsupported build host: {sys.platform}/{machine}")
 
 
 def validate_native_target(target: str) -> None:
     host = native_target()
     if target != host:
         raise SystemExit(
-            f"PyInstaller는 크로스 컴파일하지 않습니다: 요청 타깃 {target}, 현재 Python 호스트 {host}. "
-            "대상 OS/아키텍처에서 이 스크립트를 실행하세요."
+            f"PyInstaller does not cross-compile: requested target {target}, current Python host {host}. "
+            "Run this script on the target OS/architecture."
         )
 
 
@@ -95,7 +95,7 @@ def build(target: str) -> Path:
 
     built = dist / ("c2a-sidecar.exe" if "windows" in target else "c2a-sidecar")
     if not built.is_file():
-        raise SystemExit(f"PyInstaller 산출물이 없습니다: {built}")
+        raise SystemExit(f"PyInstaller output was not found: {built}")
     suffix = ".exe" if "windows" in target else ""
     destination = BINARIES / f"c2a-sidecar-{target}{suffix}"
     shutil.copy2(built, destination)

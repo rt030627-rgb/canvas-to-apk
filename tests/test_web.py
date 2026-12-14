@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import socket
 import time
 from html.parser import HTMLParser
@@ -355,7 +356,19 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
     assert "connect-src https:" in csp
     assert "base-uri 'none'" in csp
     assert ui_origin_from_host("::1", 9000) == "http://[::1]:9000"
+    ipv6_loopback_csp = preview_csp("http://[::1]:9000")
+    assert "frame-ancestors 'none'" in ipv6_loopback_csp
+    assert "http://[::1]:9000" not in ipv6_loopback_csp
     assert "frame-ancestors 'none'" in preview_csp("http://127.0.0.1:9000/path")
+
+
+def test_live_preview_post_uses_only_simple_content_type_header() -> None:
+    html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    request = html[html.index("await fetch(previewSubmitUrl()") :]
+    headers = re.search(r"headers:\{([^}]*)\}", request)
+
+    assert headers is not None
+    assert headers.group(1) == "'Content-Type':'text/plain;charset=UTF-8'"
 
 
 def test_public_root_has_no_token_and_install_guide_data_is_authenticated(
@@ -457,7 +470,7 @@ def test_preview_server_returns_html_as_static_text_with_dynamic_csp(tmp_path: P
             csp = response.headers["Content-Security-Policy"]
             assert "frame-ancestors http://127.0.0.1:9000" in csp
             assert "http://localhost:9000" in csp
-            assert "http://[::1]:9000" in csp
+            assert "http://[::1]:9000" not in csp
             assert "http://192.168.1.12:9000" in csp
             assert response.headers["Content-Type"].startswith("text/html")
 

@@ -1,5 +1,57 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>c2a</title><style>body{font:15px system-ui,sans-serif;margin:2rem;color:#172033}.language-toggle{margin-top:1rem}button{padding:.4rem .7rem}</style></head>
-  <body><p id="message">The c2a desktop app opens the existing web UI after the sidecar is ready.</p><div class="language-toggle" role="group" aria-label="Language"><button type="button" id="en" aria-pressed="true">EN</button><button type="button" id="ko" aria-pressed="false">&#xd55c;&#xad6d;&#xc5b4;</button></div><script>const ko='c2a \ub370\uc2a4\ud06c\ud1b1 \uc571\uc740 \uc0ac\uc774\ub4dc\uce74 \uc900\ube44 \ud6c4 \uae30\uc874 \uc6f9 UI\ub97c \uc5fd\ub2c8\ub2e4.';const en='The c2a desktop app opens the existing web UI after the sidecar is ready.';const message=document.querySelector('#message');const enButton=document.querySelector('#en');const koButton=document.querySelector('#ko');const storedLanguage=localStorage.getItem('c2a_lang');let lang=storedLanguage==='ko'||storedLanguage==='en'?storedLanguage:'en';function render(){document.documentElement.lang=lang;message.textContent=lang==='ko'?ko:en;enButton.setAttribute('aria-pressed',String(lang==='en'));koButton.setAttribute('aria-pressed',String(lang==='ko'))}enButton.onclick=()=>{lang='en';localStorage.setItem('c2a_lang',lang);render()};koButton.onclick=()=>{lang='ko';localStorage.setItem('c2a_lang',lang);render()};render();</script></body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>c2a</title>
+    <style>
+      body{font:15px system-ui,sans-serif;margin:2rem;color:#172033}
+      .language-toggle{margin-top:1rem}
+      button{padding:.4rem .7rem}
+    </style>
+  </head>
+  <body>
+    <p id="message">The c2a desktop app opens the existing web UI after the sidecar is ready.</p>
+    <div class="language-toggle" role="group" aria-label="Language">
+      <button type="button" id="en" aria-pressed="true">EN</button>
+      <button type="button" id="ko" aria-pressed="false">&#xd55c;&#xad6d;&#xc5b4;</button>
+    </div>
+    <script>
+      const ko='c2a \ub370\uc2a4\ud06c\ud1b1 \uc571\uc740 \uc0ac\uc774\ub4dc\uce74 \uc900\ube44 \ud6c4 \uae30\uc874 \uc6f9 UI\ub97c \uc5fd\ub2c8\ub2e4.';
+      const en='The c2a desktop app opens the existing web UI after the sidecar is ready.';
+      const message=document.querySelector('#message');
+      const enButton=document.querySelector('#en');
+      const koButton=document.querySelector('#ko');
+      const storedLanguage=localStorage.getItem('c2a_lang');
+      const queryLanguage=new URLSearchParams(location.search).get('lang');
+      let lang=queryLanguage==='ko'||queryLanguage==='en'?queryLanguage:storedLanguage==='ko'||storedLanguage==='en'?storedLanguage:'en';
+      function render(){
+        document.documentElement.lang=lang;
+        message.textContent=lang==='ko'?ko:en;
+        enButton.setAttribute('aria-pressed',String(lang==='en'));
+        koButton.setAttribute('aria-pressed',String(lang==='ko'));
+      }
+      function navigateToUi(input){
+        let target;
+        try{target=new URL(input,location.href)}catch{return false}
+        if(target.protocol!=='http:'||target.hostname!=='127.0.0.1'||!target.port)return false;
+        target.searchParams.set('lang',lang);
+        location.assign(target.href);
+        return true;
+      }
+      window.c2aNavigateToUi=navigateToUi;
+      document.addEventListener('click',event=>{
+        const link=event.target.closest('a[href]');
+        if(!link)return;
+        const target=new URL(link.href,location.href);
+        if(target.protocol==='http:'&&target.hostname==='127.0.0.1'&&target.port){
+          event.preventDefault();
+          navigateToUi(target.href);
+        }
+      });
+      enButton.onclick=()=>{lang='en';localStorage.setItem('c2a_lang',lang);render()};
+      koButton.onclick=()=>{lang='ko';localStorage.setItem('c2a_lang',lang);render()};
+      render();
+    </script>
+  </body>
 </html>

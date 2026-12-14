@@ -114,6 +114,8 @@ def _install_fake_win32_acl(
     ace_mask=state._WINDOWS_RW_ACL_MASK,
     ace_count=1,
     actual_sid="S-1-5-21-100-200-300-1001",
+    owner_sid="S-1-5-21-100-200-300-1001",
+    dacl_pointer=0x1111,
     get_acl_info_result=1,
     get_ace_result=1,
     security_status=0,
@@ -138,12 +140,19 @@ def _install_fake_win32_acl(
     ace.Mask = ace_mask
     free_calls = []
     sid_buffers = []
+    converted_addresses = []
+    security_information = []
+    owner_sid_buffer = ctypes.create_unicode_buffer(owner_sid)
+    owner_sid_address = ctypes.addressof(owner_sid_buffer)
+    ace_sid_address = ctypes.addressof(ace_bytes) + 8
 
     def set_pointer(argument, value):
         ctypes.cast(argument, ctypes.POINTER(ctypes.c_void_p)).contents.value = value
 
-    def get_security(_path, _object_type, _security_info, _owner, _group, dacl, descriptor):
-        set_pointer(dacl, 0x1111)
+    def get_security(_path, _object_type, security_info, owner_pointer, _group, dacl, descriptor):
+        security_information.append(security_info)
+        set_pointer(owner_pointer, owner_sid_address)
+        set_pointer(dacl, dacl_pointer)
         set_pointer(descriptor, 0x2222)
         return security_status
 
@@ -156,7 +165,15 @@ def _install_fake_win32_acl(
         return get_ace_result
 
     def convert_sid(_sid, sid_string):
-        buffer = ctypes.create_unicode_buffer(actual_sid)
+        address = ctypes.cast(_sid, ctypes.c_void_p).value
+        converted_addresses.append(address)
+        if address == owner_sid_address:
+            converted_sid = owner_sid
+        elif address == ace_sid_address:
+            converted_sid = actual_sid
+        else:
+            return 0
+        buffer = ctypes.create_unicode_buffer(converted_sid)
         sid_buffers.append(buffer)
         set_pointer(sid_string, ctypes.addressof(buffer))
         return 1
@@ -183,6 +200,10 @@ def _install_fake_win32_acl(
         kernel32=kernel32,
         free_calls=free_calls,
         sid_buffers=sid_buffers,
+        converted_addresses=converted_addresses,
+        security_information=security_information,
+        owner_sid_address=owner_sid_address,
+        ace_sid_address=ace_sid_address,
     )
 
 
@@ -196,13 +217,17 @@ def test_windows_dacl_accepts_one_allowed_ace_for_current_sid_and_sets_win32_sig
     assert fake.advapi32.GetNamedSecurityInfoW.argtypes[0] is ctypes.c_wchar_p
     assert fake.advapi32.GetNamedSecurityInfoW.argtypes[-1] == ctypes.POINTER(ctypes.c_void_p)
     assert fake.advapi32.GetNamedSecurityInfoW.restype is ctypes.c_uint32
+    assert fake.security_information == [
+        state._DACL_SECURITY_INFORMATION | state._OWNER_SECURITY_INFORMATION
+    ]
+    assert fake.converted_addresses == [fake.owner_sid_address, fake.ace_sid_address]
     assert fake.advapi32.GetAclInformation.restype is ctypes.c_int
     assert fake.advapi32.GetAce.restype is ctypes.c_int
     assert fake.advapi32.ConvertSidToStringSidW.argtypes[-1] == ctypes.POINTER(ctypes.c_wchar_p)
     assert fake.advapi32.ConvertSidToStringSidW.restype is ctypes.c_int
     assert fake.kernel32.LocalFree.argtypes == [ctypes.c_void_p]
     assert fake.kernel32.LocalFree.restype is ctypes.c_void_p
-    assert len(fake.free_calls) == 2
+    assert len(fake.free_calls) == 3
 
 
 def test_windows_dacl_rejects_access_denied_ace(tmp_path, monkeypatch, capfd):
@@ -210,7 +235,8 @@ def test_windows_dacl_rejects_access_denied_ace(tmp_path, monkeypatch, capfd):
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
     assert "AceType=1" in capfd.readouterr().err
-    assert fake.free_calls == [0x2222]
+    assert len(fake.free_calls) == 2
+    assert fake.free_calls[-1] == 0x2222
 
 
 def test_windows_dacl_quiet_suppresses_warnings(tmp_path, monkeypatch, capfd):
@@ -234,6 +260,31 @@ def test_windows_dacl_rejects_multiple_aces_and_logs_count(tmp_path, monkeypatch
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
     assert "AceCount=2" in capfd.readouterr().err
+
+
+def test_windows_dacl_rejects_zero_aces(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, ace_count=0)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    assert "AceCount=0" in capfd.readouterr().err
+
+
+def test_windows_dacl_rejects_null_dacl(tmp_path, monkeypatch, capfd):
+    _install_fake_win32_acl(monkeypatch, dacl_pointer=0)
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    assert "No DACL" in capfd.readouterr().err
+
+
+def test_windows_dacl_rejects_file_owned_by_a_different_sid(tmp_path, monkeypatch, capfd):
+    fake = _install_fake_win32_acl(monkeypatch, owner_sid="S-1-5-21-999-888-777-1001")
+
+    assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
+    error = capfd.readouterr().err
+    assert "file owner SID mismatch" in error
+    assert "expected=S-1-5-21-100-200-300-1001" in error
+    assert "actual=S-1-5-21-999-888-777-1001" in error
+    assert fake.converted_addresses == [fake.owner_sid_address]
 
 
 def test_windows_dacl_rejects_excess_write_dac_permission(tmp_path, monkeypatch, capfd):

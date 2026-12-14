@@ -8,6 +8,7 @@ import re
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from string import Formatter
 from typing import Any, TextIO
 
 SUPPORTED_LANGUAGES = frozenset({"en", "ko"})
@@ -1514,7 +1515,7 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Both the package status and the backup are corrupted: ': '패키지 상태와 백업이 모두 손상되었습니다: ',
  'Browser ≠ WebView · localStorage is not supported': '브라우저 ≠ WebView · localStorage 미지원',
  'Build APK': 'APK 만들기',
- 'Build complete · APK ready': '빌드 완료 · APK Ready',
+ 'Build complete · APK ready': '빌드 완료 · APK 준비됨',
  'Build output file already exists: ': '빌드 출력 파일이 이미 있습니다: ',
  'Build report': '빌드 리포트',
  'Build tools are available.': '빌드 도구를 사용할 수 있습니다.',
@@ -2557,6 +2558,41 @@ def language_context(language: str | None = None) -> Iterator[str]:
         _LANGUAGE.reset(token)
 
 
+KO["None available"] = "사용 가능한 항목 없음"
+
+_INSPECT_TEMPLATES = {
+    "Input: {path} ({size} bytes)": "입력: {path} ({size}바이트)",
+    "Title : {title}": "제목: {title}",
+    "JSX: {found} ({confidence}, blocks={blocks})": "JSX: {found} ({confidence}, 블록={blocks})",
+    "React Global: {global}; React script: {script}": "React 전역 객체: {global}; React 스크립트: {script}",
+    "External host: {hosts}": "외부 호스트: {hosts}",
+    "relative reference {references}": "상대 참조: {references}",
+}
+EN.update({key: key for key in _INSPECT_TEMPLATES})
+KO.update(_INSPECT_TEMPLATES)
+EN.update(
+    {
+        "True": "True",
+        "False": "False",
+        "none": "none",
+        "warn": "warn",
+        "warning": "warning",
+        "error": "error",
+        "info": "info",
+    }
+)
+KO.update(
+    {
+        "True": "예",
+        "False": "아니요",
+        "none": "없음",
+        "warn": "경고",
+        "warning": "경고",
+        "error": "오류",
+        "info": "정보",
+    }
+)
+
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}")
 _TEMPLATE_CACHE: dict[str, re.Pattern[str]] = {}
 
@@ -2583,6 +2619,29 @@ def _template_pattern(template: str) -> re.Pattern[str]:
     return pattern
 
 
+def _template_specificity(template: str) -> tuple[int, int, int]:
+    placeholders = tuple(_PLACEHOLDER.finditer(template))
+    literal_length = len(_PLACEHOLDER.sub("", template))
+    return literal_length, -len(placeholders), len(template)
+
+
+def _format_captured_template(template: str, values: dict[str, str]) -> str:
+    """Render translated text using already-formatted source values as plain strings."""
+    parts: list[str] = []
+    try:
+        for literal, field_name, _format_spec, _conversion in Formatter().parse(template):
+            parts.append(literal)
+            if field_name is not None:
+                if field_name not in values:
+                    return template
+                # Source messages already applied conversions and format specs. Reapplying
+                # them to regex-captured strings can fail, e.g. "00000001" with :08x.
+                parts.append(values[field_name])
+    except ValueError:
+        return template
+    return "".join(parts)
+
+
 def translate(message: str, language: str | None = None) -> str:
     """Translate exact messages, complete templates, and catalogued dynamic prefixes."""
     lang = get_language() if language is None else normalize_language(language)
@@ -2593,28 +2652,14 @@ def translate(message: str, language: str | None = None) -> str:
         return direct
     # Match formatted messages such as "Input exceeds 30 MB (12 bytes)" against
     # their catalog template while preserving the runtime values.
-    for template, translated in KO.items():
-        if "{" not in template:
-            continue
-        match = _template_pattern(template).fullmatch(message)
+    for _template, translated, pattern in _TEMPLATE_TRANSLATIONS:
+        match = pattern.fullmatch(message)
         if match:
-            try:
-                return translated.format(**match.groupdict())
-            except (KeyError, ValueError):
-                return message
+            return _format_captured_template(translated, match.groupdict())
     # Some dynamic messages are assembled as ``prefix + value`` rather than
     # formatted from a ``{value}`` template. Match only anchored catalog
     # prefixes and prefer the most specific one, preserving the runtime value.
-    prefixes = sorted(
-        (
-            (source, translated)
-            for source, translated in KO.items()
-            if translated != source and "{" not in source and source.endswith((" ", ":", "="))
-        ),
-        key=lambda item: len(item[0]),
-        reverse=True,
-    )
-    for source, translated in prefixes:
+    for source, translated in _PREFIX_TRANSLATIONS:
         if message.startswith(source):
             return translated + message[len(source) :]
     return message
@@ -2629,7 +2674,24 @@ def translate_value(value: Any, language: str | None = None) -> Any:
     if isinstance(value, tuple):
         return tuple(translate_value(item, language) for item in value)
     if isinstance(value, dict):
-        return {key: translate_value(item, language) for key, item in value.items()}
+        protected_keys = {
+            "name",
+            "title",
+            "package",
+            "output",
+            "apk",
+            "host",
+            "hosts",
+            "path",
+            "url",
+            "input",
+            "filename",
+            "directory",
+        }
+        return {
+            key: item if isinstance(key, str) and key.casefold() in protected_keys else translate_value(item, language)
+            for key, item in value.items()
+        }
     return value
 
 
@@ -2701,3 +2763,27 @@ KO.update({
     "options": "옵션",
     "show this help message and exit": "도움말을 표시하고 종료합니다",
 })
+
+_TEMPLATE_TRANSLATIONS = tuple(
+    (source, translated, _template_pattern(source))
+    for source, translated in sorted(
+        (
+            (source, translated)
+            for source, translated in KO.items()
+            if translated != source and "{" in source
+        ),
+        key=lambda item: _template_specificity(item[0]),
+        reverse=True,
+    )
+)
+_PREFIX_TRANSLATIONS = tuple(
+    sorted(
+        (
+            (source, translated)
+            for source, translated in KO.items()
+            if translated != source and "{" not in source and source.endswith((" ", ":", "="))
+        ),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+)

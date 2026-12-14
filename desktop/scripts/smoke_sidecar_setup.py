@@ -69,7 +69,7 @@ def main() -> int:
     if os.name == "nt":
         binary = binary.with_suffix(".exe")
     if not binary.is_file():
-        raise SystemExit(f"사이드카 실행 파일이 없습니다: {binary}")
+        raise SystemExit(f"Sidecar executable not found: {binary}")
 
     temporary_root = Path.home() / ".local" / "share"
     temporary_root.mkdir(parents=True, exist_ok=True)
@@ -116,17 +116,17 @@ def main() -> int:
                 if event.get("event") == "ready":
                     ready = event
             if ready is None:
-                raise TimeoutError(f"사이드카 준비 실패(exit={process.poll()})")
+                raise TimeoutError(f"Sidecar startup failed (exit={process.poll()})")
 
             pid = int(ready["pid"])
             sidecar_pid = pid
             api_port = int(ready["apiPort"])
             if not 1 <= api_port <= 65535:
-                raise AssertionError(f"사이드카 API 포트가 유효 범위를 벗어났습니다: {api_port}")
+                raise AssertionError(f"Sidecar API port is out of range: {api_port}")
             if not is_launcher_child(pid, process.pid):
-                raise AssertionError(f"사이드카 PID가 실행 파일 자식이 아닙니다: launcher={process.pid}, sidecar={pid}")
+                raise AssertionError(f"Sidecar PID is not a child of the executable: launcher={process.pid}, sidecar={pid}")
             if Path(str(ready["c2aHome"])) != expected_home:
-                raise AssertionError(f"사이드카 C2A_HOME 경로 불일치: expected={expected_home}")
+                raise AssertionError(f"Sidecar C2A_HOME path mismatch: expected={expected_home}")
 
             cookies = http.cookiejar.CookieJar()
             opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
@@ -134,7 +134,7 @@ def main() -> int:
             ui_body = ui_response.read()
             ui_base = urlunsplit((*urlsplit(ui_response.geturl())[:2], "", "", ""))
             if ui_response.status != 200 or b"c2a" not in ui_body.lower():
-                raise AssertionError("인증 토큰 URL로 기존 c2a UI를 열지 못했습니다")
+                raise AssertionError("Could not open the existing c2a UI with its authenticated URL")
 
             setup_request = urllib.request.Request(
                 f"{ui_base}/api/toolchain/setup",
@@ -145,7 +145,7 @@ def main() -> int:
             with opener.open(setup_request, timeout=15) as response:
                 queued = json.loads(response.read().decode("utf-8"))
                 if response.status != 202 or queued.get("status") not in {"queued", "running"}:
-                    raise AssertionError(f"setup endpoint가 요청을 받지 않았습니다: {queued}")
+                    raise AssertionError(f"Setup endpoint did not accept the request: {queued}")
             print(f"UI_SETUP_ACCEPTED pid={pid} setup_id={queued.get('id')} status={queued.get('status')}", flush=True)
 
             last_progress: tuple[object, object] | None = None
@@ -167,23 +167,23 @@ def main() -> int:
                         break
                 time.sleep(1)
             if setup_snapshot is None:
-                raise TimeoutError("UI 도구 설치가 15분 안에 끝나지 않았습니다")
+                raise TimeoutError("UI tool setup did not finish within 15 minutes")
 
             toolchain = setup_snapshot.get("toolchain") or {}
             metadata = toolchain.get("metadata") or {}
             tools_root = expected_home / "tools"
             required_tool = tools_root / "android-build-tools" / "36.0.0" / ("aapt2.exe" if os.name == "nt" else "aapt2")
             if not toolchain.get("ready") or not tools_root.is_dir() or not required_tool.is_file():
-                raise AssertionError(f"설치 후 도구 인식/저장이 확인되지 않았습니다: {toolchain}")
+                raise AssertionError(f"Tool discovery or persistence failed after setup: {toolchain}")
             if metadata.get("buildTools", {}).get("version") != "36.0.0":
-                raise AssertionError(f"Build Tools metadata 확인 실패: {metadata}")
+                raise AssertionError(f"Build Tools metadata verification failed: {metadata}")
             print(f"XDG_TOOLS_INSTALLED path={tools_root} aapt2={required_tool.is_file()}", flush=True)
             print(f"TOOLCHAIN_REDISCOVERED ready={toolchain.get('ready')} source={toolchain.get('source')} build_tools={metadata.get('buildTools', {}).get('version')}", flush=True)
 
             with opener.open(f"{ui_base}/api/toolchain/status", timeout=15) as response:
                 after = json.loads(response.read().decode("utf-8"))
             if not (after.get("toolchain") or {}).get("ready"):
-                raise AssertionError("setup 후 재조회에서 toolchain ready가 false입니다")
+                raise AssertionError("Toolchain is not ready when queried after setup")
             print("UI_STATUS_RECHECK_OK", flush=True)
 
             process.send_signal(signal.SIGTERM)
@@ -206,7 +206,7 @@ def main() -> int:
                 time.sleep(0.1)
             if exit_code != 0 or not stopped or process.poll() is None or pid_alive(pid):
                 raise AssertionError(
-                    f"사이드카 종료 검증 실패: launcher_exit={exit_code}, stopped={stopped}, sidecar_alive={pid_alive(pid)}"
+                    f"Sidecar shutdown verification failed: launcher_exit={exit_code}, stopped={stopped}, sidecar_alive={pid_alive(pid)}"
                 )
             print(f"SIDECAR_SETUP_TERMINATED pid={pid} exit={exit_code} stopped_event=ok", flush=True)
             return 0

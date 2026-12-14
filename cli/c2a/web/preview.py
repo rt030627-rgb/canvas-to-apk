@@ -55,6 +55,10 @@ def preview_csp(ui_origin: str | Iterable[str]) -> str:
             and parsed.username is None
             and parsed.password is None
         ):
+            # c2a serve and the desktop sidecar bind IPv4 loopback only; IPv6 loopback
+            # is unsupported and must not be advertised as an embedding ancestor.
+            if parsed.hostname.lower() == "::1":
+                continue
             valid_origins.append(origin)
     ancestors = " ".join(sorted(set(valid_origins))) or "'none'"
     return (

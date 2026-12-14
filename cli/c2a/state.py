@@ -48,6 +48,7 @@ _WINDOWS_RW_ACL_MASK = (
 _ACCESS_ALLOWED_ACE_TYPE = 0
 _INHERITED_ACE = 0x10
 _SE_FILE_OBJECT = 1
+_OWNER_SECURITY_INFORMATION = 0x00000001
 _DACL_SECURITY_INFORMATION = 0x00000004
 _ACL_SIZE_INFORMATION_CLASS = 2
 
@@ -327,6 +328,7 @@ def _verify_windows_file_dacl(
 
     security_descriptor = ctypes.c_void_p()
     sid_string = ctypes.c_wchar_p()
+    owner_sid_string = ctypes.c_wchar_p()
     try:
         owner = ctypes.c_void_p()
         group = ctypes.c_void_p()
@@ -334,7 +336,7 @@ def _verify_windows_file_dacl(
         status = get_security(
             str(target),
             _SE_FILE_OBJECT,
-            _DACL_SECURITY_INFORMATION,
+            _DACL_SECURITY_INFORMATION | _OWNER_SECURITY_INFORMATION,
             ctypes.byref(owner),
             ctypes.byref(group),
             ctypes.byref(dacl),
@@ -343,6 +345,24 @@ def _verify_windows_file_dacl(
         if status != 0:
             _warn(
                 f"Warning: {target.name} GetNamedSecurityInfoW failed: Return code={status}.",
+                file=sys.stderr,
+            )
+            return False
+        if not owner.value:
+            _warn(f"Warning: {target.name} File owner SID is missing.", file=sys.stderr)
+            return False
+        if not convert_sid(owner, ctypes.byref(owner_sid_string)):
+            _warn(
+                f"Warning: {target.name} ConvertSidToStringSidW failed for the file owner: "
+                f"GetLastError={_windows_last_error()}.",
+                file=sys.stderr,
+            )
+            return False
+        actual_owner_sid = owner_sid_string.value or ""
+        if actual_owner_sid.upper() != user_sid.upper():
+            _warn(
+                f"Warning: {target.name} file owner SID mismatch: "
+                f"expected={user_sid}, actual={actual_owner_sid}.",
                 file=sys.stderr,
             )
             return False
@@ -440,11 +460,13 @@ def _verify_windows_file_dacl(
         _warn(f"Warning: {target.name} Win32 DACL revalidation failed: {exc}", file=sys.stderr)
         return False
     finally:
-        if sid_string:
+        for allocated_sid in (sid_string, owner_sid_string):
+            if not allocated_sid:
+                continue
             try:
-                if local_free(ctypes.cast(sid_string, ctypes.c_void_p)):
+                if local_free(ctypes.cast(allocated_sid, ctypes.c_void_p)):
                     _warn(
-                        f"Warning: failed to free the SID string for {target.name}: "
+                        f"Warning: failed to free a SID string for {target.name}: "
                         f"GetLastError={_windows_last_error()}",
                         file=sys.stderr,
                     )

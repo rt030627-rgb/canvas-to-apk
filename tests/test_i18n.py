@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -26,8 +27,92 @@ TOKEN = "i18n-test-token"
 BASE = "http://127.0.0.1:9000"
 
 
+def _web_korean_dictionary() -> dict[str, str]:
+    html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    base = re.search(r"const KO=(\{.*?\});", html)
+    assert base is not None
+    catalog = json.loads(base.group(1))
+    decoder = json.JSONDecoder()
+    for marker in re.finditer(r"Object\.assign\(KO,", html):
+        overlay, _length = decoder.raw_decode(html[marker.end() :].lstrip())
+        catalog.update(overlay)
+    return catalog
+
+
 def _placeholders(template: str) -> Counter[str]:
     return Counter(re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)", template))
+
+
+def _has_hangul_or_escaped_hangul(line: str, *, check_escapes: bool = True) -> bool:
+    if re.search(r"[가-힣]", line):
+        return True
+    if not check_escapes:
+        return False
+    expanded = re.sub(r"\\u([0-9a-fA-F]{4})", lambda match: chr(int(match.group(1), 16)), line)
+    return re.search(r"[가-힣]", expanded) is not None
+
+
+def _javascript_value_end(source: str, start: int, *, object_value: bool) -> int:
+    if object_value:
+        if source[start] != "{":
+            return start
+        depth = 0
+        quote: str | None = None
+        escaped = False
+        for index in range(start, len(source)):
+            char = source[index]
+            if quote is not None:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == quote:
+                    quote = None
+            elif char in {"'", '"', "`"}:
+                quote = char
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    return index + 1
+        return len(source)
+
+    if source[start] not in {"'", '"', "`"}:
+        return start
+    quote = source[start]
+    index = start + 1
+    while index < len(source):
+        if source[index] == "\\":
+            index += 2
+        elif source[index] == quote:
+            return index + 1
+        else:
+            index += 1
+    return len(source)
+
+
+def _strip_javascript_localization(source: str, path: Path) -> str:
+    markers: tuple[tuple[str, bool], ...] = ()
+    if path == ROOT / "cli" / "c2a" / "web" / "static" / "index.html":
+        markers = (("const KO=", True), ("Object.assign(KO,", True), ("const LANGS=", True))
+    elif path == ROOT / "desktop" / "ui" / "index.html":
+        markers = (("const ko=", False),)
+
+    for marker, object_value in markers:
+        cursor = 0
+        while (marker_index := source.find(marker, cursor)) >= 0:
+            value_start = marker_index + len(marker)
+            while value_start < len(source) and source[value_start].isspace():
+                value_start += 1
+            value_end = _javascript_value_end(source, value_start, object_value=object_value)
+            if value_end <= value_start:
+                cursor = value_start
+                continue
+            blanked = "".join("\n" if char == "\n" else " " for char in source[value_start:value_end])
+            source = source[:value_start] + blanked + source[value_end:]
+            cursor = value_end
+    return source
 
 
 def test_catalog_keys_and_format_placeholders_match() -> None:
@@ -35,11 +120,18 @@ def test_catalog_keys_and_format_placeholders_match() -> None:
     assert all(_placeholders(i18n.EN[key]) == _placeholders(i18n.KO[key]) for key in i18n.EN)
 
 
+def test_hangul_detector_checks_raw_and_unicode_escaped_text() -> None:
+    assert _has_hangul_or_escaped_hangul("한글")
+    assert _has_hangul_or_escaped_hangul(r"\ud55c\uae00")
+    assert not _has_hangul_or_escaped_hangul(r"\u2603")
+
+
 def test_dynamic_messages_and_cli_help_use_complete_translations() -> None:
     with i18n.language_context("ko"):
         assert i18n.translate("zipalign not found.") == "필요한 도구가 설치되어 있지 않습니다: zipalign."
         assert i18n.translate("Input exceeds 30 MB (12.25 MB)") == "입력 용량이 30MB를 초과했습니다(12.25 MB)."
         assert i18n.translate("Input file not found: /missing/app.html") == "입력 파일을 찾을 수 없습니다: /missing/app.html"
+        assert i18n.translate("None available") == "사용 가능한 항목 없음"
         assert i18n.translate("Fixed-width candidate: 320px") == "고정 폭 후보: 320px"
         parser = _parser()
         build_parser = parser._subparsers._group_actions[0].choices["build"]
@@ -48,11 +140,47 @@ def test_dynamic_messages_and_cli_help_use_complete_translations() -> None:
         assert "아이콘 및 테마 배경색 (#RRGGBB)" in help_text
 
 
+def test_formatted_acl_and_hex_templates_translate_without_reformatting_captures() -> None:
+    with i18n.language_context("ko"):
+        acl_warning = (
+            "Warning: master.key ACL mask 0x00000000 is missing required read/write permissions "
+            "(missing=0x00000003)."
+        )
+        assert i18n.translate(acl_warning) == (
+            "경고: master.key ACL 마스크 0x00000000에 필수 읽기/쓰기 권한이 없습니다(누락=0x00000003)."
+        )
+        assert i18n.translate("Invalid chunk boundary: 0x0001") == "청크 경계가 잘못되었습니다: 0x0001"
+    assert isinstance(i18n._TEMPLATE_TRANSLATIONS, tuple)
+    assert isinstance(i18n._PREFIX_TRANSLATIONS, tuple)
+
+
 def test_translate_does_not_rewrite_arbitrary_substrings() -> None:
     with i18n.language_context("ko"):
         assert i18n.translate("/Office/") == "/Office/"
         assert i18n.translate("A path contains /Office/ and stays intact") == "A path contains /Office/ and stays intact"
         assert i18n.translate("zipalign not found.") == "필요한 도구가 설치되어 있지 않습니다: zipalign."
+
+
+def test_translate_value_preserves_user_data_fields_that_match_catalog_entries() -> None:
+    payload = {
+        "name": "Ready",
+        "title": "Build report",
+        "package": "None available",
+        "output": "Input file not found: /tmp/output.apk",
+        "apk": "Build complete · APK ready",
+        "host": "Ready",
+        "path": "Input file not found: /tmp/input.html",
+        "url": "Build report",
+        "message": "Build complete · APK ready",
+        "nested": {"name": "All", "message": "Ready"},
+    }
+
+    translated = i18n.translate_value(payload, "ko")
+
+    for key in ("name", "title", "package", "output", "apk", "host", "path", "url"):
+        assert translated[key] == payload[key]
+    assert translated["message"] == "빌드 완료 · APK 준비됨"
+    assert translated["nested"] == {"name": "All", "message": "준비됨"}
 
 
 def test_all_catalogued_dynamic_prefixes_preserve_runtime_values() -> None:
@@ -94,6 +222,22 @@ def test_build_missing_input_error_is_translated(monkeypatch, capsys, tmp_path) 
     assert f"입력 파일을 찾을 수 없습니다: {missing_input}" in error_output
     assert "경로와 파일명을 확인하세요" in error_output
     assert "Input file not found:" not in error_output
+
+
+def test_korean_inspect_text_translates_labels_and_false_empty_values(capsys, tmp_path) -> None:
+    html_file = tmp_path / "empty-inspect.html"
+    html_file.write_text("<!doctype html><html><body>Hello</body></html>", encoding="utf-8")
+
+    assert cli_module.main(["--lang", "ko", "inspect", str(html_file)]) == 0
+
+    output = capsys.readouterr().out
+    assert f"입력: {html_file}" in output
+    assert "제목: (없음)" in output
+    assert "JSX: 아니요 (없음, 블록=0)" in output
+    assert "React 전역 객체: 아니요; React 스크립트: 아니요" in output
+    assert "외부 호스트: (없음)" in output
+    assert "relative reference" not in output
+    assert "상대 참조: (없음)" in output
 
 
 def test_korean_build_dry_run_translates_warning_detail(monkeypatch, capsys, tmp_path):
@@ -225,23 +369,35 @@ def test_source_has_no_raw_hangul_outside_localization_assets() -> None:
         ROOT / "cli" / "c2a",
         ROOT / "desktop" / "ui",
         ROOT / "desktop" / "src-tauri" / "src",
+        ROOT / "desktop" / "scripts",
         ROOT / "shell" / "app" / "src",
+        ROOT / "tools",
     )
+    extra_files = (
+        ROOT / "desktop" / "src-tauri" / "nsis-hooks.nsh",
+        ROOT / "desktop" / "src-tauri" / "tauri.conf.json",
+    )
+    localized_assets = {
+        ROOT / "cli" / "c2a" / "i18n.py",
+    }
     findings: list[str] = []
-    for root in roots:
-        for path in root.rglob("*"):
-            if not path.is_file() or path.name == "i18n.py" or path.name.endswith("-ko.svg"):
-                continue
-            if path.parent == ROOT / "shell" / "app" / "src" / "main" / "res" / "values-ko":
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                continue
-            for line_number, line in enumerate(text.splitlines(), start=1):
-                if re.search(r"[가-힣]", line):
-                    findings.append(f"{path.relative_to(ROOT)}:{line_number}: {line.strip()}")
-    assert not findings, "Raw Korean text found outside localized assets:\n" + "\n".join(findings)
+    paths = [path for root in roots for path in root.rglob("*")]
+    paths.extend(extra_files)
+    for path in paths:
+        if not path.is_file() or path in localized_assets or path.name.endswith("-ko.svg"):
+            continue
+        if path.parent == ROOT / "shell" / "app" / "src" / "main" / "res" / "values-ko":
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        text = _strip_javascript_localization(text, path)
+        for line_number, line in enumerate(text.splitlines(), start=1):
+            check_escapes = path != ROOT / "cli" / "c2a" / "icon" / "glyph.py"
+            if _has_hangul_or_escaped_hangul(line, check_escapes=check_escapes):
+                findings.append(f"{path.relative_to(ROOT)}:{line_number}: {line.strip()}")
+    assert not findings, "Korean text found outside localized assets:\n" + "\n".join(findings)
 
 
 def test_language_resolution_and_async_context_isolation(monkeypatch) -> None:
@@ -379,12 +535,27 @@ def test_api_language_snapshot_sse_localization_and_svg_serving(tmp_path, monkey
     assert '<html lang="en">' in html
     assert "localStorage.getItem('c2a_lang')" in html
     assert "localStorage.setItem('c2a_lang',lang)" in html
+    assert "new URLSearchParams(location.search).get('lang')" in html
+    assert "url.searchParams.set('lang',lang)" in html
     assert "X-C2A-Lang" in html
     assert 'data-i18n-source="Connected to c2a serve."' in html
     assert "line.dataset.i18nSource=message" in html
-    assert '"Full bleed":"\\uc804\\uccb4 \\ucc44\\uc6c0"' in html
-    assert '"Small · basic · 360×800":"\\uc18c\\ud615 · \\uae30\\ubcf8 · 360×800"' in html
-    assert '"Foldable unfolded · 708×823":"\\ud3f4\\ub354\\ube14 \\ud3bc\\uce68 · 708×823"' in html
-    assert '"Add HTML to see\\n{width}×{height} approximate preview"' in html
+    web_ko = _web_korean_dictionary()
+    assert web_ko["Full bleed"] == "전체 채움"
+    assert web_ko["Small · basic · 360×800"] == "소형 · 기본 · 360×800"
+    assert web_ko["Foldable unfolded · 708×823"] == "폴더블 펼침 · 708×823"
+    assert web_ko["Language"] == "언어"
+    assert web_ko["Preview Device preset"] == "미리보기 기기 프리셋"
+    assert web_ko["Portrait"] == "세로"
+    assert web_ko["Landscape"] == "가로"
+    assert web_ko["Ready"] == "준비됨"
+    assert web_ko["Switch to landscape mode"] == "가로 모드로 전환"
+    assert web_ko["Switch to portrait mode"] == "세로 모드로 전환"
+    assert web_ko["Add HTML to see\n{width}×{height} approximate preview"] == (
+        "HTML을 추가하면\n{width}×{height} 근사 미리보기가 표시됩니다."
+    )
+    assert "HTTPS CDN만 허용됩니다." in web_ko[
+        "{size} {mode} frame · iframe CSS viewport {size}px · displays HTML isolated on a separate origin. Only HTTPS CDNs are allowed."
+    ]
     assert "logLine('Build complete · APK ready')" in html
     assert "logLine('Build complete · APK ready','',true)" not in html

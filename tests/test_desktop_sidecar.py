@@ -135,8 +135,16 @@ def test_sidecar_passes_api_session_and_host_allowlist_to_preview_server(
 def test_windows_release_and_installer_hooks_keep_process_cleanup_contract() -> None:
     main_rs = (ROOT / "desktop/src-tauri/src/main.rs").read_text(encoding="utf-8")
     hooks = (ROOT / "desktop/src-tauri/nsis-hooks.nsh").read_text(encoding="utf-8")
+    fallback = (ROOT / "desktop/ui/index.html").read_text(encoding="utf-8")
 
     assert main_rs.startswith('#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]')
+    assert '.env("C2A_LANG", desktop_language())' in main_rs
+    assert '.env("PYTHONUTF8", "1")' in main_rs
+    assert '.env("PYTHONIOENCODING", "utf-8")' in main_rs
+    assert '.append_pair("lang", &desktop_language())' in main_rs
+    assert "new URLSearchParams(location.search).get('lang')" in fallback
+    assert "target.searchParams.set('lang',lang)" in fallback
+    assert "window.c2aNavigateToUi=navigateToUi" in fallback
     assert "!macro NSIS_HOOK_PREINSTALL" in hooks
     assert "taskkill.exe /IM c2a-desktop.exe /T /F" in hooks
     assert "taskkill.exe /IM c2a-sidecar.exe /T /F" in hooks
