@@ -23,8 +23,8 @@ def _font_path(text: str) -> Path:
     if not path.is_file():
         raise C2AError(
             "E0302",
-            f"글꼴을 찾을 수 없습니다: {name}",
-            "번들 글꼴을 복구하거나 c2a doctor --fonts로 점검하세요",
+            f"Font file not found: {name}",
+            "Restore the bundled fonts or run c2a doctor --fonts.",
         )
     return path
 
@@ -32,9 +32,9 @@ def _font_path(text: str) -> Path:
 def render_glyph(text: str, size_px: int, foreground: tuple[int, int, int], *, max_fraction: float = 2 / 3) -> Image.Image:
     """Render one or two glyphs centered and fitted within a bounded area."""
     if not text or len(text) > 2:
-        raise ValueError("글리프는 1~2자여야 합니다")
+        raise ValueError("The glyph must be 1–2 characters.")
     if not 0 < max_fraction <= 1:
-        raise ValueError("max_fraction은 0 초과 1 이하이어야 합니다")
+        raise ValueError("max_fraction must be greater than 0 and at most 1.")
     path = _font_path(text)
     image = Image.new("RGBA", (size_px, size_px), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
@@ -60,11 +60,11 @@ def render_glyph(text: str, size_px: int, foreground: tuple[int, int, int], *, m
         except Exception as exc:
             raise C2AError(
                 "E0303",
-                f"글리프 렌더 실패: {text} ({exc})",
-                "--emoji 또는 다른 --glyph로 대체하세요",
+                f"Glyph rendering failed: {text} ({exc})",
+                "Use --emoji or another --glyph instead.",
             ) from exc
     raise C2AError(
         "E0303",
-        f"글리프 렌더 실패: {text}",
-        "--emoji 또는 다른 --glyph로 대체하세요",
+        f"Glyph rendering failed: {text}",
+        "Use --emoji or another --glyph instead.",
     )

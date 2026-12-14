@@ -281,12 +281,12 @@ class _Document(HTMLParser):
 
 def _decode_input(raw: bytes, encoding: str | None) -> str:
     if not raw:
-        raise C2AError("E0103", "입력이 비었습니다", "HTML 파일을 지정하세요")
+        raise C2AError("E0103", "Input is empty", "Specify an HTML file")
     if len(raw) > MAX_INPUT_BYTES:
         mb = len(raw) / (1024 * 1024)
-        raise C2AError("E0105", f"입력이 30MB를 초과했습니다({mb:.2f}MB)", "HTML 입력을 30MB 이하로 줄이세요")
+        raise C2AError("E0105", f"Input exceeds 30 MB ({mb:.2f} MB)", "Reduce the HTML input to 30 MB or less")
     if b"\x00" in raw:
-        raise C2AError("E0107", "NUL 바이트가 포함된 바이너리 입력입니다", "HTML 텍스트 파일을 확인하세요")
+        raise C2AError("E0107", "Binary input contains NUL bytes", "Check the HTML text file")
 
     if encoding:
         try:
@@ -295,8 +295,8 @@ def _decode_input(raw: bytes, encoding: str | None) -> str:
         except (LookupError, UnicodeDecodeError) as exc:
             raise C2AError(
                 "E0102",
-                f"지정한 인코딩 {encoding!r}으로 읽을 수 없습니다",
-                "지원되는 인코딩 이름을 확인하세요",
+                f"Cannot read input using encoding {encoding!r}.",
+                "Check the supported encoding names",
             ) from exc
 
     if raw.startswith(codecs.BOM_UTF8):
@@ -306,8 +306,8 @@ def _decode_input(raw: bytes, encoding: str | None) -> str:
     except UnicodeDecodeError as exc:
         declared = _CHARSET_RE.search(raw[:8192]) or _CHARSET_CONTENT_RE.search(raw[:8192])
         detected = declared.group(1).decode("ascii", errors="replace") if declared else "UTF-8"
-        hint = f"--encoding {detected}" if declared else "--encoding으로 원본 문자 인코딩을 지정하세요"
-        raise C2AError("E0102", f"UTF-8로 읽을 수 없습니다(문서 표기: {detected})", hint) from exc
+        hint = f"--encoding {detected}" if declared else "Specify the source character encoding with --encoding"
+        raise C2AError("E0102", f"Cannot read as UTF-8 (document declares: {detected})", hint) from exc
 
 
 def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWarning], list[str]]:
@@ -436,22 +436,22 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
 
     warnings: list[AnalysisWarning] = []
     for url in cleartext:
-        warnings.append(AnalysisWarning("CLEARTEXT_CDN", "warn", f"평문 HTTP 외부 리소스: {url}"))
+        warnings.append(AnalysisWarning("CLEARTEXT_CDN", "warn", f"Plain HTTP external resource: {url}"))
     for ref in relative_refs:
         severity = "warn" if ref in module_refs else "error"
-        warnings.append(AnalysisWarning("MULTI_FILE", severity, f"상대 경로 외부 파일 참조: {ref}"))
+        warnings.append(AnalysisWarning("MULTI_FILE", severity, f"Relative-path external file reference: {ref}"))
     for api in canvas_only:
-        warnings.append(AnalysisWarning("CANVAS_ONLY_API", "warn", f"Canvas 전용 API 감지: {api}"))
+        warnings.append(AnalysisWarning("CANVAS_ONLY_API", "warn", f"Canvas-only API detected: {api}"))
     if fixed_width:
-        warnings.append(AnalysisWarning("WIDE_LAYOUT", "warn", f"고정 폭 후보: {', '.join(fixed_width)}"))
+        warnings.append(AnalysisWarning("WIDE_LAYOUT", "warn", f"Fixed-width candidate: {', '.join(fixed_width)}"))
     if media:
-        warnings.append(AnalysisWarning("MEDIA_NO_SEEK", "info", "<video>/<audio>가 있어 번들 자산 시킹이 제한될 수 있습니다"))
+        warnings.append(AnalysisWarning("MEDIA_NO_SEEK", "info", "Bundled asset seeking may be limited because <video>/<audio> is present"))
     if service_worker:
-        warnings.append(AnalysisWarning("SERVICE_WORKER", "warn", "Service Worker/Worker 사용을 확인하세요"))
+        warnings.append(AnalysisWarning("SERVICE_WORKER", "warn", "Check for Service Worker/Worker usage"))
     if big_data_uri:
-        warnings.append(AnalysisWarning("BIG_DATA_URI", "warn", "100KB 초과 data URI가 있습니다"))
+        warnings.append(AnalysisWarning("BIG_DATA_URI", "warn", "A data URI exceeds 100 KB"))
     if react_19:
-        warnings.append(AnalysisWarning("REACT_19_API_ON_18", "warn", "React 19 버전 또는 전용 API가 감지됐습니다"))
+        warnings.append(AnalysisWarning("REACT_19_API_ON_18", "warn", "React 19 or a React 19-specific API was detected"))
 
     return analysis, warnings, hard_refs
 
@@ -466,10 +466,10 @@ def analyze_bytes(
     text = _decode_input(raw, encoding)
     analysis, warnings, hard_refs = _analyze_document(text, raw)
     if not analysis.has_html and not analysis.has_body:
-        raise C2AError("E0104", "<html> 또는 <body> 태그가 없습니다", "Canvas Code 뷰의 전체 HTML을 입력하세요")
+        raise C2AError("E0104", "Missing <html> or <body> tag", "Enter the complete HTML from the Canvas Code view")
     if hard_refs and not allow_multifile:
         ref = hard_refs[0]
-        raise C2AError("E0106", f"상대 경로 외부 파일 참조 {ref}", "외부 파일을 HTML에 포함하거나 --allow-multifile을 사용하세요")
+        raise C2AError("E0106", f"Relative-path external file reference {ref}", "Include external files in the HTML or use --allow-multifile")
     if allow_multifile:
         warnings = [
             AnalysisWarning(warning.code, "warn" if warning.code == "MULTI_FILE" else warning.severity, warning.detail)
@@ -488,9 +488,9 @@ def analyze_file(
     try:
         raw = path.read_bytes()
     except FileNotFoundError as exc:
-        raise C2AError("E0101", f"입력 파일을 찾을 수 없습니다: {source}", "경로와 파일명을 확인하세요") from exc
+        raise C2AError("E0101", f"Input file not found: {source}", "Check the path and filename") from exc
     except OSError as exc:
-        raise C2AError("E0101", f"입력 파일을 읽을 수 없습니다: {source}", "파일 접근 권한과 경로를 확인하세요") from exc
+        raise C2AError("E0101", f"Cannot read input file: {source}", "Check file access permissions and the path") from exc
     return analyze_bytes(raw, input_path=str(source), encoding=encoding, allow_multifile=allow_multifile)
 
 

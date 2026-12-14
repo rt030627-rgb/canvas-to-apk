@@ -24,6 +24,7 @@ from fastapi.responses import (
 from .. import __version__
 from .. import toolchain as toolchain_module
 from ..errors import C2AError
+from ..i18n import get_language, reset_language, set_language, translate
 from ..paths import template_apk
 from .guide import guide_payload, template_apk_metadata
 from .guide import image_path as guide_image_path
@@ -183,21 +184,21 @@ def build_allowed_hosts(host: str, port: int) -> set[str]:
 
 
 def _error(code: str, detail: str, status_code: int) -> JSONResponse:
-    return JSONResponse({"error": code, "detail": detail}, status_code=status_code)
+    return JSONResponse({"error": code, "detail": translate(detail)}, status_code=status_code)
 
 
 def _options_from_payload(value: Any) -> dict[str, Any]:
     if value is None:
         return {}
     if not isinstance(value, dict):
-        raise C2AError("E0104", "옵션은 JSON 객체여야 합니다", "옵션 패널의 값을 확인하세요")
+        raise C2AError("E0104", "Options must be a JSON object.", "Check the values in the options panel.")
     unexpected = set(value) - _ALLOWED_OPTIONS
     if unexpected:
-        raise C2AError("E0104", f"지원하지 않는 옵션: {', '.join(sorted(unexpected))}", "P1 build 옵션만 지정하세요")
+        raise C2AError("E0104", f"Unsupported options: {', '.join(sorted(unexpected))}", "Specify only P1 build options.")
     options = dict(value)
     if "select_scope" in options:
         if not isinstance(options["select_scope"], list) or not all(isinstance(item, str) for item in options["select_scope"]):
-            raise C2AError("E0104", "select_scope는 문자열 배열이어야 합니다", "옵션 값을 확인하세요")
+            raise C2AError("E0104", "select_scope must be an array of strings.", "Check the option values.")
         options["select_scope"] = tuple(options["select_scope"])
     return options
 
@@ -209,8 +210,8 @@ def _validate_icon_sources(options: dict[str, Any], *, icon_uploaded: bool) -> N
     if len(sources) > 1:
         raise C2AError(
             "E0104",
-            "아이콘 입력은 파일, 이모지, 글리프 중 하나만 선택할 수 있습니다",
-            "아이콘 파일·이모지·글리프 중 하나만 지정하세요",
+            "Choose only one icon input: a file, emoji, or glyph.",
+            "Specify only one of an icon file, emoji, or glyph.",
         )
 
 
@@ -505,17 +506,29 @@ def create_app(
                 try:
                     json_guard.feed(chunk)
                 except _HTMLBodyTooLarge:
-                    return _error("E0703", "HTML이 30MB를 초과합니다", 413)
+                    return _error("E0703", "The HTML exceeds 30MB.", 413)
             if multipart_parser is not None:
                 try:
                     multipart_parser.write(chunk)
                 except _HTMLBodyTooLarge:
-                    return _error("E0703", "HTML이 30MB를 초과합니다", 413)
+                    return _error("E0703", "The HTML exceeds 30MB.", 413)
                 except multipart_error:
                     multipart_parser = None
             body.extend(chunk)
         request._body = bytes(body)
         return await call_next(request)
+
+    @app.middleware("http")
+    async def language_context_middleware(request: Request, call_next):
+        """Bind an explicit API language for this request only."""
+        explicit_language = request.query_params.get("lang")
+        if explicit_language is None:
+            explicit_language = request.headers.get("x-c2a-lang")
+        language_token = set_language(explicit_language)
+        try:
+            return await call_next(request)
+        finally:
+            reset_language(language_token)
 
     @app.get("/")
     async def index(request: Request, t: str | None = None):
@@ -586,6 +599,7 @@ def create_app(
 
     @app.post("/api/toolchain/setup", status_code=202)
     async def toolchain_setup_route():
+        setup_language = get_language()
         with app.state.toolchain_lock:
             existing = app.state.toolchain_setup
             if existing and existing.get("status") in {"queued", "running"}:
@@ -595,7 +609,7 @@ def create_app(
                 "id": setup_id,
                 "status": "queued",
                 "progress": 0,
-                "message": "설치 준비 중…",
+                "message": "Preparing for installation…",
             }
 
         def update_setup(**values: Any) -> None:
@@ -604,14 +618,15 @@ def create_app(
                     app.state.toolchain_setup.update(values)
 
         def run_setup() -> None:
-            update_setup(status="running", message="공식 설치 파일을 확인하고 있습니다.")
+            language_token = set_language(setup_language)
+            update_setup(status="running", message=translate("Checking for the official installation files."))
 
             def on_progress(item: dict[str, Any]) -> None:
                 update_setup(
                     status="running",
                     progress=int(item.get("progress", 0)),
                     stage=str(item.get("stage", "")),
-                    message=str(item.get("message", "설치 중…")),
+                    message=str(item.get("message", "Installing…")),
                 )
 
             try:
@@ -619,21 +634,25 @@ def create_app(
                 update_setup(
                     status="done",
                     progress=100,
-                    message="빌드 도구 설치가 끝났습니다. 이제 APK를 만들 수 있습니다.",
+                    message=translate("The build tools are installed. You can now create an APK."),
                     result={"status": result.get("status"), "metadata": result.get("manifest")},
                 )
             except C2AError as exc:
                 update_setup(status="error", message=exc.msg, error=exc.code)
             except Exception as exc:  # noqa: BLE001 - preserve UI state for unexpected worker errors
-                update_setup(status="error", message=f"설치 중 오류가 발생했습니다: {exc}", error="E0001")
+                update_setup(status="error", message=translate(f"An error occurred during installation: {exc}"), error="E0001")
+            finally:
+                reset_language(language_token)
 
         threading.Thread(target=run_setup, name="c2a-toolchain-setup", daemon=True).start()
         return {"id": setup_id, "status": "queued"}
 
     @app.post("/api/jobs", status_code=202)
     async def create_job(request: Request):
+        job_language = get_language()
+        body_language_token = None
         if not toolchain_module.toolchain_status()["ready"]:
-            return _error("E0001", "APK 제작 도구가 준비되지 않았습니다. 상단의 자동 설치 버튼을 눌러 주세요.", 503)
+            return _error("E0001", "The APK build tools are not ready. Click the automatic installation button at the top.", 503)
         content_type = request.headers.get("content-type", "")
         content_length = request.headers.get("content-length")
         if content_length:
@@ -651,49 +670,65 @@ def create_app(
             if content_type.startswith("application/json"):
                 payload = await request.json()
                 if not isinstance(payload, dict):
-                    raise C2AError("E0104", "JSON 요청은 객체여야 합니다", "html과 name을 지정하세요")
+                    raise C2AError("E0104", "The JSON request must be an object.", "Specify html and name.")
+                body_language = payload.get("lang")
+                if (
+                    isinstance(body_language, str)
+                    and request.query_params.get("lang") is None
+                    and request.headers.get("x-c2a-lang") is None
+                ):
+                    body_language_token = set_language(body_language)
+                    job_language = get_language()
                 html = payload.get("html")
                 if not isinstance(html, str):
-                    raise C2AError("E0104", "HTML 문자열이 필요합니다", "붙여넣은 HTML을 확인하세요")
+                    raise C2AError("E0104", "An HTML string is required.", "Check the pasted HTML.")
                 html_bytes = html.encode("utf-8")
                 if len(html_bytes) > MAX_HTML_BYTES:
-                    return _error("E0703", "HTML이 30MB를 초과합니다", 413)
+                    return _error("E0703", "The HTML exceeds 30MB.", 413)
                 name_value = payload.get("name")
                 name = name_value.strip() if isinstance(name_value, str) else ""
                 options = _options_from_payload(payload.get("options"))
             elif content_type.startswith("multipart/form-data"):
                 form = await request.form()
+                body_language = form.get("lang")
+                if (
+                    isinstance(body_language, str)
+                    and request.query_params.get("lang") is None
+                    and request.headers.get("x-c2a-lang") is None
+                ):
+                    body_language_token = set_language(body_language)
+                    job_language = get_language()
                 upload = form.get("file")
                 pasted_html = form.get("html")
                 if upload is not None and hasattr(upload, "read"):
                     filename = str(getattr(upload, "filename", "") or "").lower()
                     if Path(filename).suffix not in {".html", ".htm"}:
-                        raise C2AError("E0104", "HTML 파일 형식이 아닙니다", ".html 또는 .htm 파일을 선택하세요")
+                        raise C2AError("E0104", "The file is not an HTML file.", "Select an .html or .htm file.")
                     html_bytes = await upload.read(MAX_HTML_BYTES + 1)
                 elif isinstance(pasted_html, str):
                     html_bytes = pasted_html.encode("utf-8")
                 else:
-                    raise C2AError("E0104", "HTML 파일 또는 붙여넣은 HTML이 필요합니다", "단일 .html/.htm 파일을 선택하거나 HTML 전체를 붙여넣으세요")
+                    raise C2AError("E0104", "An HTML file or pasted HTML is required.", "Select a single .html/.htm file or paste the complete HTML.")
                 if len(html_bytes) > MAX_HTML_BYTES:
-                    return _error("E0703", "HTML이 30MB를 초과합니다", 413)
+                    return _error("E0703", "The HTML exceeds 30MB.", 413)
                 name_value = form.get("name", "")
                 name = name_value.strip() if isinstance(name_value, str) else ""
                 options_raw = form.get("options", "{}")
                 try:
                     options = _options_from_payload(json.loads(options_raw))
                 except (TypeError, json.JSONDecodeError) as exc:
-                    raise C2AError("E0104", "options JSON이 올바르지 않습니다", "옵션 값을 확인하세요") from exc
+                    raise C2AError("E0104", "The options JSON is invalid.", "Check the option values.") from exc
                 icon_upload = form.get("icon")
                 if icon_upload is not None and hasattr(icon_upload, "read"):
                     icon_name = str(getattr(icon_upload, "filename", "") or "").lower()
                     icon_suffix = Path(icon_name).suffix
                     if icon_suffix not in {".png", ".jpg", ".jpeg"}:
-                        raise C2AError("E0104", "아이콘 파일 형식이 아닙니다", "PNG 또는 JPEG를 선택하세요")
+                        raise C2AError("E0104", "The file is not a supported icon format.", "Select a PNG or JPEG file.")
                     icon_bytes = await icon_upload.read(MAX_ICON_BYTES + 1)
                     if len(icon_bytes) > MAX_ICON_BYTES:
-                        return _error("E0703", "아이콘 파일이 8MB를 초과합니다", 413)
+                        return _error("E0703", "The icon file exceeds 8MB.", 413)
             else:
-                return _error("E0104", "지원하지 않는 요청 형식입니다", 415)
+                return _error("E0104", "The request format is not supported.", 415)
             _validate_icon_sources(options, icon_uploaded=icon_bytes is not None)
             if not name:
                 name = "Canvas App"
@@ -703,13 +738,17 @@ def create_app(
                 options=options,
                 icon_bytes=icon_bytes,
                 icon_suffix=icon_suffix,
+                lang=job_language,
             )
             return {"id": job.id, "status": "queued"}
         except C2AError as exc:
             status_code = 429 if exc.code == "E0701" else 422
-            return _error(exc.code, exc.msg, status_code)
+            return _error(exc.code, translate(exc.msg, job_language), status_code)
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            return _error("E0104", str(exc), 422)
+            return _error("E0104", translate(str(exc), job_language), 422)
+        finally:
+            if body_language_token is not None:
+                reset_language(body_language_token)
 
     def get_job_or_error(job_id: str):
         if len(job_id) != 32 or any(char not in "0123456789abcdef" for char in job_id):
@@ -762,7 +801,7 @@ def create_app(
             return JSONResponse({"error": job.error}, status_code=409)
         if job.report is None:
             return _error("E0001", "report not ready", 409)
-        return report_summary(job.report)
+        return report_summary(job.report, language=job.lang)
 
     @app.get("/api/jobs/{job_id}/apk")
     async def job_apk(job_id: str):

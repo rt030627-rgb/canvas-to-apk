@@ -157,7 +157,7 @@ def _insert_react_umd(source: str, version: str) -> str:
     document = scan_html(source)
     head = document.head()
     if head is None:
-        raise C2AError("E0203", "React 런타임을 넣을 <head>가 없습니다", "HTML 패치를 확인하세요")
+        raise C2AError("E0203", "There is no <head> for inserting the React runtime.", "Check the HTML patch.")
     charset = next((node for node in document.by_tag("meta") if node.attrs.get("charset") is not None), None)
     first_script = next(iter(document.by_tag("script")), None)
     if charset is not None:
@@ -182,7 +182,7 @@ def _insert_react_esm_shim(source: str) -> str:
     document = scan_html(source)
     head = document.head()
     if head is None:
-        raise C2AError("E0203", "React ESM 심을 넣을 <head>가 없습니다", "HTML 패치를 확인하세요")
+        raise C2AError("E0203", "There is no <head> for inserting the React ESM import.", "Check the HTML patch.")
     charset = next((node for node in document.by_tag("meta") if node.attrs.get("charset") is not None), None)
     first_script = next(iter(document.by_tag("script")), None)
     if charset is not None:
@@ -225,7 +225,7 @@ def _select_style(options: PatchOptions) -> str:
     if options.select_scope:
         selectors = [selector.strip() for selector in options.select_scope if selector.strip()]
         if any("<" in selector or ">" in selector for selector in selectors):
-            raise C2AError("E0201", "--select-scope에 잘못된 셀렉터가 있습니다", "CSS selector를 확인하세요")
+            raise C2AError("E0201", "--select-scope contains an invalid selector.", "Check the --select-scope selector syntax.")
         if selectors:
             rules += ":is(" + ",".join(selectors) + "){-webkit-user-select:text;user-select:text}"
     return f'<style id="c2a-select">{rules}</style>' if rules else ""
@@ -243,21 +243,21 @@ def _base_block(options: PatchOptions) -> str:
   html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   html,body{ overscroll-behavior:none; }
   body{
-    overflow-x: clip;                 /* hidden 대신 clip: 스크롤 컨테이너 생성 안 함 */
+    overflow-x: clip;                 /* use clip instead of hidden: do not create a scroll container */
     -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none; user-select: none;   /* 터치 드래그로 글자 선택되는 '웹 티' 제거 */
+    -webkit-user-select: none; user-select: none;   /* remove the web-like selection artifact from touch dragging */
   }
-  /* 텍스트를 실제로 읽는 영역은 선택 허용 */
+  /* allow selection in areas where text is actually read */
   p, li, pre, code, blockquote, .prose,
   input, textarea, select, [contenteditable="true"]{
     -webkit-user-select: text; user-select: text;
   }
   img, svg, video, canvas{ max-width:100%; }
   video, canvas{ height:auto; }
-  ::-webkit-scrollbar{ width:0; height:0; }   /* 스크롤바 흔적 제거 */
+  ::-webkit-scrollbar{ width:0; height:0; }   /* remove scrollbar traces */
   *{ scrollbar-width:none; }
-  input, select, textarea{ font-size: max(16px, 1em); }  /* 포커스 시 확대/줌 방지 */
-  /* safe=immersive 일 때만 셸이 실제 px로 덮어쓴다 */
+  input, select, textarea{ font-size: max(16px, 1em); }  /* prevent enlargement/zoom on focus */
+  /* the shell overrides this with actual px only for safe=immersive */
   .c2a-safe-top{ padding-top: var(--c2a-inset-top); }
   .c2a-safe-bottom{ padding-bottom: var(--c2a-inset-bottom); }
 </style>"""
@@ -267,13 +267,13 @@ def _base_block(options: PatchOptions) -> str:
   d.classList.add('c2a');
   window.__c2a = {
     version: 1,
-    /* 앱이 모달/드로어를 닫는 훅을 등록하면 뒤로가기가 그걸 먼저 부른다 */
+    /* if the app registers a modal/drawer close hook, back navigation calls it first */
     backHandlers: [],
     onBack: function(fn){ this.backHandlers.push(fn); },
     _back: function(){ for (var i=this.backHandlers.length-1;i>=0;i--){ try{ if(this.backHandlers[i]()===true) return true; }catch(e){} } return false; }
   };
   window.__c2a.platform = 'android';
-  /* blob:/data: 다운로드 + download 속성 앵커 가로채기 (DownloadListener가 못 잡는 경로) */
+  /* intercept blob:/data: downloads and download-attribute anchors (a path DownloadListener cannot catch) */
   document.addEventListener('click', function(ev){
     var a = ev.target && ev.target.closest ? ev.target.closest('a[download],a[href^="blob:"],a[href^="data:"]') : null;
     if (!a) return;
@@ -293,9 +293,9 @@ def _base_block(options: PatchOptions) -> str:
     return c2aNativeAnchorClick.call(this);
   };
 
-  /* blob → base64 조각 → 네이티브 MediaStore (바인더 크기 제한 회피)
-     M2: transferId로 같은 파일명 동시 저장을 분리하고, 크기 상한·중단을 명시한다. */
-  window.__c2a.MAX_SAVE_BYTES = 100 * 1024 * 1024;      // 네이티브 쪽 상한과 반드시 같다
+  /* blob → base64 chunks → native MediaStore (avoids binder size limits)
+     M2: transferIdmessage separate concurrent saves with the same filename and enforce size limits and cancellation. */
+  window.__c2a.MAX_SAVE_BYTES = 100 * 1024 * 1024;      // must match the native-side limit
   window.__c2a._seq = 0;
   window.__c2a.saveUrl = async function(url, name){
     var B = window.C2A;
@@ -304,7 +304,7 @@ def _base_block(options: PatchOptions) -> str:
       var res = await fetch(url);
       var blob = await res.blob();
       if (blob.size > window.__c2a.MAX_SAVE_BYTES) {
-        if (B.toast) B.toast('저장 실패: 파일이 너무 큽니다(' + Math.round(blob.size/1048576) + 'MB)');
+        if (B.toast) B.toast('Save failed: file is too large(' + Math.round(blob.size/1048576) + 'MB)');
         return;
       }
       var buf = new Uint8Array(await blob.arrayBuffer());
@@ -319,13 +319,13 @@ def _base_block(options: PatchOptions) -> str:
       for (var off = 0; off < buf.length; off += CH){
         B.saveChunk(name, mime, b64(buf.subarray(off, off + CH)), off + CH >= buf.length, tid);
       }
-    }catch(e){ if (window.C2A && C2A.toast) C2A.toast('저장 실패: ' + e.message); }
+    }catch(e){ if (window.C2A && C2A.toast) C2A.toast('Save failed: ' + e.message); }
   };
 })();
 </script>"""
     select_style = _select_style(options)
     return (
-        "<!-- c2a:patch v1 — 이 블록은 c2a가 자동 생성/교체합니다 -->\n"
+        "<!-- c2a:patch v1 — generated and replaced by c2a -->\n"
         f'<meta name="viewport" content="{viewport}">\n'
         '<meta name="color-scheme" content="light dark">\n'
         f"{style}\n{select_style + chr(10) if select_style else ''}{prelude}"
@@ -361,17 +361,17 @@ def _raise_for_strict(warnings: list[dict[str, str]], options: PatchOptions) -> 
         code = warning.get("code", "")
         severity = warning.get("severity", "")
         if options.strict_runtime and code in {"NEEDS_RUNTIME", "REACT_19_API_ON_18"}:
-            raise C2AError("E0205", warning.get("detail", "React 런타임이 필요합니다"), "--react inject 또는 --react esm을 사용하세요")
+            raise C2AError("E0205", warning.get("detail", "The React runtime is required."), "Use --react inject or --react esm.")
         if options.strict_imports and code in {"BARE_IMPORT_UNMAPPED", "IMPORTMAP_INVALID"}:
-            raise C2AError("E0206", warning.get("detail", "import map을 해결할 수 없습니다"), "import map을 수정하세요")
+            raise C2AError("E0206", warning.get("detail", "Could not resolve the import map."), "Fix the import map.")
         if options.strict and severity == "warn":
             if code in {"NEEDS_RUNTIME", "REACT_19_API_ON_18"}:
-                raise C2AError("E0205", warning.get("detail", "React 런타임이 필요합니다"), "--react inject 또는 --react esm을 사용하세요")
+                raise C2AError("E0205", warning.get("detail", "The React runtime is required."), "Use --react inject or --react esm.")
             if code in {"BARE_IMPORT_UNMAPPED", "IMPORTMAP_INVALID"}:
-                raise C2AError("E0206", warning.get("detail", "import map을 해결할 수 없습니다"), "import map을 수정하세요")
+                raise C2AError("E0206", warning.get("detail", "Could not resolve the import map."), "Fix the import map.")
             if code.startswith("JSX_") or code == "E0202":
-                raise C2AError("E0201", warning.get("detail", "JSX 런타임이 필요합니다"), "JSX를 수정하거나 esbuild를 설치하세요")
-            raise C2AError("E0201", warning.get("detail", "strict 모드에서 경고가 오류로 승격됐습니다"), f"경고 {code}를 수정하세요")
+                raise C2AError("E0201", warning.get("detail", "The JSX runtime is required."), "Fix the JSX or install esbuild.")
+            raise C2AError("E0201", warning.get("detail", "The warning was promoted to an error in strict mode."), f"Warning {code}: fix this warning.")
 
 
 def _analysis_or_raise(raw: bytes, options: PatchOptions, input_path: str) -> AnalysisResult:
@@ -393,15 +393,15 @@ def patch_html(
     """Patch one UTF-8 HTML document and return HTML, shell config, and report."""
     options = options or PatchOptions()
     if options.react not in {"auto", "inject", "off", "esm"}:
-        raise ValueError(f"지원하지 않는 React 모드: {options.react}")
+        raise ValueError(f"Unsupported React mode: {options.react}")
     if options.safe not in {"pad", "immersive"}:
-        raise ValueError(f"지원하지 않는 safe 모드: {options.safe}")
+        raise ValueError(f"Unsupported safe mode: {options.safe}")
     if options.zoom not in {"free", "lock"}:
-        raise ValueError(f"지원하지 않는 zoom 모드: {options.zoom}")
+        raise ValueError(f"Unsupported zoom mode: {options.zoom}")
     if options.selectable not in {"auto", "all", "none"}:
-        raise ValueError(f"지원하지 않는 selectable 모드: {options.selectable}")
+        raise ValueError(f"Unsupported selectable mode: {options.selectable}")
     if not _REACT_VERSION_RE.fullmatch(options.react_version):
-        raise C2AError("E0207", f"지원하지 않는 React UMD 버전: {options.react_version}", "--react-version 18.3.1을 사용하세요")
+        raise C2AError("E0207", f"Unsupported React UMD version: {options.react_version}", "Use --react-version 18.3.1.")
 
     raw = source if isinstance(source, bytes) else source.encode("utf-8")
     original_analysis = _analysis_or_raise(raw, options, input_path)
@@ -411,13 +411,13 @@ def patch_html(
     text, head_added = ensure_html_head(text)
     warnings: list[AnalysisWarning | dict[str, str]] = list(original_analysis.warnings)
     if head_added or not had_head:
-        warnings.append({"code": "E0203", "severity": "info", "detail": "<head>가 없어 자동으로 합성했습니다"})
+        warnings.append({"code": "E0203", "severity": "info", "detail": "No <head> was present; one was synthesized automatically."})
 
     text = _strip_previous_patch(text)
     document = scan_html(text)
     jsx_blocks = [node for node in document.by_tag("script") if (node.attrs.get("type") or "").strip().lower() in JSX_TYPES]
     if options.strict_jsx and jsx_blocks and options.jsx != "auto":
-        raise C2AError("E0201", "--strict-jsx에서는 JSX 런타임 폴백을 허용하지 않습니다", "esbuild 변환을 사용하거나 JSX를 수정하세요")
+        raise C2AError("E0201", "--strict-jsx does not allow a JSX runtime fallback.", "Use esbuild transformation or fix the JSX.")
     jsx_started = time.perf_counter()
     transformed, jsx_info, jsx_warnings = transpile_jsx(
         text,
@@ -443,12 +443,12 @@ def patch_html(
         react_mode = "present"
     elif react_global and options.react == "off":
         react_mode = "off"
-        warnings.append({"code": "NEEDS_RUNTIME", "severity": "warn", "detail": "React 전역을 사용하지만 런타임 주입을 껐습니다"})
+        warnings.append({"code": "NEEDS_RUNTIME", "severity": "warn", "detail": "React globals are used, but runtime injection is disabled."})
     elif react_global and options.react in {"auto", "inject"}:
         text = _insert_react_umd(text, options.react_version)
         react_mode = "inject"
         react_urls = [url.format(version=options.react_version) for url in REACT_UMD_URLS]
-        warnings.append({"code": "REACT_RUNTIME_INJECTED", "severity": "info", "detail": f"React {options.react_version} UMD 런타임을 주입했습니다"})
+        warnings.append({"code": "REACT_RUNTIME_INJECTED", "severity": "info", "detail": f"Injected the React {options.react_version} UMD runtime"})
     elif react_global and options.react == "esm":
         text = _insert_react_esm_shim(text)
         react_mode = "esm"
@@ -467,7 +467,7 @@ def patch_html(
     )
     warnings.extend(importmap_warnings)
     if react_mode == "esm" and importmap_info.get("mode") == "skipped_invalid":
-        raise C2AError("E0206", "React ESM을 위한 기존 import map을 해석할 수 없습니다", "import map JSON을 수정하세요")
+        raise C2AError("E0206", "Could not resolve the existing import map for React ESM.", "Fix the import map JSON.")
 
     block = _base_block(options)
     text = apply_edits(text, [(scan_html(text).head_close(), scan_html(text).head_close(), block)])

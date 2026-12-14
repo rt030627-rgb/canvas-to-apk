@@ -157,9 +157,9 @@ def apply_edits(source: str, edits: Iterable[tuple[int, int, str]]) -> str:
     result = source
     for start, end, replacement in ordered:
         if start < 0 or end < start or end > len(source):
-            raise ValueError(f"잘못된 HTML 편집 범위: {start}:{end}")
+            raise ValueError(f"Invalid HTML patch range: {start}:{end}")
         if end > last_start:
-            raise ValueError("겹치는 HTML 패치 편집입니다")
+            raise ValueError("Overlapping HTML patch edits.")
         result = result[:start] + replacement + result[end:]
         last_start = start
     return result

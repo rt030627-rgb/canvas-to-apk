@@ -27,9 +27,9 @@ def print_table(
 ) -> None:
     stream = stream or sys.stdout
     items = list(rows)
-    name_width = max([len("항목"), *(len(item.name) for item in items)])
-    status_width = max([len("결과"), *(len(item.status) for item in items)])
-    print(f"{'항목':<{name_width}}  {'결과':<{status_width}}  내용", file=stream)
+    name_width = max([len("Item"), *(len(item.name) for item in items)])
+    status_width = max([len("Result"), *(len(item.status) for item in items)])
+    print(f"{'Item':<{name_width}}  {'Result':<{status_width}} Description", file=stream)
     print(f"{'-' * name_width}  {'-' * status_width}  {'-' * 32}", file=stream)
     for item in items:
         marker = {"ok": "OK", "warn": "WARN", "error": "FAIL"}.get(item.status, item.status)

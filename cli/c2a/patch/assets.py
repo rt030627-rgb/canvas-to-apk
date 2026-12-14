@@ -41,7 +41,7 @@ def build_config(
     }
     encoded = config_bytes(config)
     if len(encoded) > 4096:
-        raise ValueError("c2a_config.json이 4KB를 초과했습니다")
+        raise ValueError("c2a_config.json exceeds 4KB.")
     return config
 
 

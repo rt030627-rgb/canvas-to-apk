@@ -36,7 +36,7 @@ RES_XML_CDATA = 0x0104
 
 
 def _fail(message: str) -> C2AError:
-    return C2AError("E0401", f"바이너리 매니페스트를 해석할 수 없습니다: {message}", "템플릿 APK를 다시 확인하세요")
+    return C2AError("E0401", f"The binary manifest could not be parsed: {message}", "Check the template APK again.")
 
 
 def _u16(data: bytes | bytearray, offset: int) -> int:
@@ -53,18 +53,18 @@ def _put_u32(data: bytearray, offset: int, value: int) -> None:
 
 def _read_length8(data: bytes, offset: int) -> tuple[int, int]:
     if offset >= len(data):
-        raise _fail("문자열 길이가 잘렸습니다")
+        raise _fail("The string length is truncated.")
     first = data[offset]
     if first & 0x80:
         if offset + 1 >= len(data):
-            raise _fail("UTF-8 길이 필드가 잘렸습니다")
+            raise _fail("The UTF-8 length field is truncated.")
         return ((first & 0x7F) << 8) | data[offset + 1], offset + 2
     return first, offset + 1
 
 
 def _write_length8(length: int) -> bytes:
     if length < 0 or length > 0x7FFF:
-        raise _fail("UTF-8 문자열 길이가 지원 범위를 벗어났습니다")
+        raise _fail("The UTF-8 string length is out of range.")
     if length <= 0x7F:
         return bytes((length,))
     return bytes((0x80 | (length >> 8), length & 0xFF))
@@ -72,18 +72,18 @@ def _write_length8(length: int) -> bytes:
 
 def _read_length16(data: bytes, offset: int) -> tuple[int, int]:
     if offset + 2 > len(data):
-        raise _fail("UTF-16 길이 필드가 잘렸습니다")
+        raise _fail("The UTF-16 length field is truncated.")
     first = _u16(data, offset)
     if first & 0x8000:
         if offset + 4 > len(data):
-            raise _fail("확장 UTF-16 길이 필드가 잘렸습니다")
+            raise _fail("The extended UTF-16 length field is truncated.")
         return ((first & 0x7FFF) << 16) | _u16(data, offset + 2), offset + 4
     return first, offset + 2
 
 
 def _write_length16(length: int) -> bytes:
     if length < 0 or length > 0x7FFFFFFF:
-        raise _fail("UTF-16 문자열 길이가 지원 범위를 벗어났습니다")
+        raise _fail("The UTF-16 string length is out of range.")
     if length <= 0x7FFF:
         return struct.pack("<H", length)
     return struct.pack("<HH", 0x8000 | (length >> 16), length & 0xFFFF)
@@ -111,7 +111,7 @@ def decode_mutf8_entry(data: bytes, offset: int = 0) -> tuple[str, int]:
     byte_len, cursor = _read_length8(data, cursor)
     end = cursor + byte_len
     if end >= len(data) or data[end] != 0:
-        raise _fail("UTF-8 문자열 종료 바이트가 없습니다")
+        raise _fail("The UTF-8 string has no terminator byte.")
     payload = data[cursor:end]
     units: list[int] = []
     i = 0
@@ -125,16 +125,16 @@ def decode_mutf8_entry(data: bytes, offset: int = 0) -> tuple[str, int]:
             unit = ((b0 & 0x0F) << 12) | ((payload[i + 1] & 0x3F) << 6) | (payload[i + 2] & 0x3F)
             step = 3
         else:
-            raise _fail("잘못된 Modified UTF-8 바이트입니다")
+            raise _fail("Invalid Modified UTF-8 bytes.")
         units.append(unit)
         i += step
     if len(units) != units_len:
-        raise _fail("UTF-8 문자열의 UTF-16 길이가 일치하지 않습니다")
+        raise _fail("The UTF-16 length of the UTF-8 string does not match.")
     raw = b"".join(struct.pack("<H", unit) for unit in units)
     try:
         return raw.decode("utf-16-le", "surrogatepass"), end + 1
     except UnicodeDecodeError as exc:
-        raise _fail(f"UTF-16 surrogate 오류: {exc}") from exc
+        raise _fail(f"UTF-16 surrogate error: {exc}") from exc
 
 
 def encode_utf16_entry(text: str) -> bytes:
@@ -147,11 +147,11 @@ def decode_utf16_entry(data: bytes, offset: int = 0) -> tuple[str, int]:
     length, cursor = _read_length16(data, offset)
     end = cursor + length * 2
     if end + 2 > len(data) or data[end : end + 2] != b"\0\0":
-        raise _fail("UTF-16 문자열 종료 단어가 없습니다")
+        raise _fail("The UTF-16 string has no terminator word.")
     try:
         return data[cursor:end].decode("utf-16-le", "surrogatepass"), end + 2
     except UnicodeDecodeError as exc:
-        raise _fail(f"UTF-16 문자열 디코딩 오류: {exc}") from exc
+        raise _fail(f"UTF-16 string decoding error: {exc}") from exc
 
 
 class StringPool:
@@ -159,7 +159,7 @@ class StringPool:
 
     def __init__(self, chunk: bytes):
         if len(chunk) < 28 or _u16(chunk, 0) != RES_STRING_POOL_TYPE:
-            raise _fail("문자열 풀 청크 헤더가 잘못되었습니다")
+            raise _fail("The string-pool chunk header is invalid.")
         self.original = chunk
         self.header_size = _u16(chunk, 2)
         self.chunk_size = _u32(chunk, 4)
@@ -169,10 +169,10 @@ class StringPool:
         self.strings_start = _u32(chunk, 20)
         self.styles_start = _u32(chunk, 24)
         if self.header_size < 28 or self.chunk_size != len(chunk):
-            raise _fail("문자열 풀 크기/헤더 길이가 잘못되었습니다")
+            raise _fail("The string-pool size/header length is invalid.")
         offsets_end = self.header_size + 4 * (self.string_count + self.style_count)
         if offsets_end > len(chunk) or self.strings_start < offsets_end or self.strings_start > len(chunk):
-            raise _fail("문자열 풀 오프셋 배열이 범위를 벗어났습니다")
+            raise _fail("The string-pool offset array is out of range.")
         self.string_offsets = [_u32(chunk, self.header_size + 4 * i) for i in range(self.string_count)]
         style_offset_start = self.header_size + 4 * self.string_count
         self.style_offsets = [
@@ -180,13 +180,13 @@ class StringPool:
         ]
         self.string_data_end = self.styles_start if self.styles_start else self.chunk_size
         if self.string_data_end < self.strings_start or self.string_data_end > self.chunk_size:
-            raise _fail("문자열 데이터 경계가 잘못되었습니다")
+            raise _fail("The string-data boundary is invalid.")
         data = chunk[self.strings_start : self.string_data_end]
         self.entries: list[bytes] = []
         self.values: list[str] = []
         for rel in self.string_offsets:
             if rel >= len(data):
-                raise _fail("문자열 오프셋이 데이터 영역을 벗어났습니다")
+                raise _fail("The string offset is outside the data area.")
             if self.flags & UTF8_FLAG:
                 value, end = decode_mutf8_entry(data, rel)
             else:
@@ -197,7 +197,7 @@ class StringPool:
 
     def get(self, index: int) -> str:
         if index == NO_INDEX or index < 0 or index >= len(self.values):
-            raise _fail(f"문자열 인덱스가 잘못되었습니다: {index}")
+            raise _fail(f"Invalid string index: {index}")
         return self.values[index]
 
     def encoded_entry(self, text: str) -> bytes:
@@ -205,7 +205,7 @@ class StringPool:
 
     def set(self, index: int, text: str) -> None:
         if index < 0 or index >= len(self.values):
-            raise _fail(f"문자열 인덱스가 잘못되었습니다: {index}")
+            raise _fail(f"Invalid string index: {index}")
         self.values[index] = text
         self.entries[index] = self.encoded_entry(text)
         self.flags &= ~SORTED_FLAG
@@ -274,31 +274,31 @@ class BinaryXml:
     def __init__(self, data: bytes):
         try:
             if len(data) < 8 or _u16(data, 0) != RES_XML_TYPE:
-                raise _fail("파일 청크 유형이 RES_XML_TYPE이 아닙니다")
+                raise _fail("The file chunk type is not RES_XML_TYPE.")
             self.header_size = _u16(data, 2)
             self.size = _u32(data, 4)
             if self.header_size < 8 or self.size != len(data):
-                raise _fail("파일 헤더 크기가 실제 길이와 다릅니다")
+                raise _fail("The file header size differs from the actual length.")
             self._original_header = data[: self.header_size]
             self.chunks: list[Chunk] = []
             cursor = self.header_size
             while cursor < len(data):
                 if cursor + 8 > len(data):
-                    raise _fail("청크 헤더가 잘렸습니다")
+                    raise _fail("The chunk header is truncated.")
                 kind, header_size, size = struct.unpack_from("<HHI", data, cursor)
                 if header_size < 8 or size < header_size or cursor + size > len(data):
-                    raise _fail(f"청크 경계가 잘못되었습니다: 0x{kind:04x}")
+                    raise _fail(f"Invalid chunk boundary: 0x{kind:04x}")
                 self.chunks.append(Chunk(kind, data[cursor : cursor + size]))
                 cursor += size
             if cursor != len(data):
-                raise _fail("청크 끝 위치가 문서 길이와 다릅니다")
+                raise _fail("The chunk end does not match the document length.")
             pool_indexes = [i for i, item in enumerate(self.chunks) if item.kind == RES_STRING_POOL_TYPE]
             if len(pool_indexes) != 1:
-                raise _fail(f"문자열 풀이 {len(pool_indexes)}개입니다")
+                raise _fail(f"Expected exactly one string pool, found {len(pool_indexes)}")
             self.pool_index = pool_indexes[0]
             self.pool = StringPool(self.chunks[self.pool_index].data)
         except (IndexError, struct.error) as exc:
-            raise _fail(f"잘린 바이너리 구조: {exc}") from exc
+            raise _fail(f"Truncated binary structure: {exc}") from exc
 
     def _string(self, index: int) -> str | None:
         return None if index == NO_INDEX else self.pool.get(index)
@@ -310,7 +310,7 @@ class BinaryXml:
             if chunk.kind == RES_XML_START_ELEMENT:
                 raw = chunk.data
                 if len(raw) < 36:
-                    raise _fail("START_ELEMENT 헤더가 잘렸습니다")
+                    raise _fail("The START_ELEMENT header is truncated.")
                 name_index = _u32(raw, 20)
                 current_element = self.pool.get(name_index)
                 attr_start = _u16(raw, 24)
@@ -318,7 +318,7 @@ class BinaryXml:
                 attr_count = _u16(raw, 28)
                 start = 16 + attr_start
                 if attr_size < 20 or start + attr_size * attr_count > len(raw):
-                    raise _fail("속성 배열이 START_ELEMENT 청크 경계를 벗어났습니다")
+                    raise _fail("The attribute array exceeds the START_ELEMENT chunk boundary.")
                 for number in range(attr_count):
                     offset = start + number * attr_size
                     ns_index = _u32(raw, offset)
@@ -326,7 +326,7 @@ class BinaryXml:
                     raw_index = _u32(raw, offset + 8)
                     value_size = _u16(raw, offset + 12)
                     if value_size < 8:
-                        raise _fail("typedValue 크기가 8보다 작습니다")
+                        raise _fail("The typedValue size is less than 8.")
                     data_type = raw[offset + 15]
                     value_data = _u32(raw, offset + 16)
                     result.append(
@@ -363,7 +363,7 @@ class BinaryXml:
         raw = self.chunks[attr.chunk_index].data
         data_type = raw[attr.offset + 15]
         if data_type != TYPE_STRING:
-            raise _fail(f"{attr.element}.{attr.name} 값이 문자열이 아닙니다")
+            raise _fail(f"Attribute {attr.element}.{attr.name} is not a string")
         index = _u32(raw, attr.offset + 16)
         return self.pool.get(index)
 
@@ -406,15 +406,15 @@ class BinaryXml:
         raw = bytearray(chunk.data)
         off = attr.offset
         if raw[off + 15] != TYPE_STRING:
-            raise _fail(f"{attr.element}.{attr.name} typedValue가 문자열이 아닙니다")
+            raise _fail(f"Attribute {attr.element}.{attr.name} typedValue is not a string")
         indexes = self._attribute_values(attr)
         if not indexes:
-            raise _fail(f"{attr.element}.{attr.name} 문자열 인덱스가 없습니다")
+            raise _fail(f"Attribute {attr.element}.{attr.name} has no string index")
         chosen: dict[int, int] = {}
         for old_index in indexes:
             encoded = self.pool.encoded_entry(value)
             if fixed_bytes is not None and len(encoded) != fixed_bytes:
-                raise C2AError("E0403", f"고정 길이 문자열 바이트 길이가 일치하지 않습니다: {len(encoded)} != {fixed_bytes}", "18자 패키지 규칙을 확인하세요")
+                raise C2AError("E0403", f"Fixed-length string byte length mismatch: {len(encoded)} != {fixed_bytes}", "Check the 18-character package rule.")
             if len(self._referrers(old_index)) > 1:
                 new_index = self.pool.append(value)
             else:
@@ -432,7 +432,7 @@ class BinaryXml:
         raw = bytearray(self.chunks[attr.chunk_index].data)
         off = attr.offset
         if raw[off + 15] not in allowed_types:
-            raise _fail(f"{attr.element}.{attr.name} typedValue 유형이 예상과 다릅니다")
+            raise _fail(f"Attribute {attr.element}.{attr.name} has an unexpected typedValue type")
         _put_u32(raw, off + 8, NO_INDEX)
         _put_u32(raw, off + 16, value)
         self.chunks[attr.chunk_index] = Chunk(self.chunks[attr.chunk_index].kind, bytes(raw))
@@ -445,7 +445,7 @@ class BinaryXml:
         ]
         if not matches:
             ns_label = "android:" if namespace == ANDROID_NS else ""
-            raise C2AError("E0402", f"매니페스트에 {element}.{ns_label}{name} 속성이 없습니다", "속성 추가가 필요한 경우 템플릿을 수정하세요")
+            raise C2AError("E0402", f"Manifest is missing attribute {element}.{ns_label}{name}", "Modify the template if the attribute must be added.")
         return matches[0]
 
     def package(self) -> str:
@@ -499,7 +499,7 @@ class BinaryXml:
             mapping = {"portrait": 1, "landscape": 0, "unspecified": -1}
             value = mapping.get(orientation, orientation) if isinstance(orientation, str) else orientation
             if isinstance(value, bool) or not isinstance(value, int) or value not in (-1, 0, 1):
-                raise C2AError("E0108", f"지원하지 않는 화면 방향: {orientation!r}", "portrait, landscape 또는 unspecified를 사용하세요")
+                raise C2AError("E0108", f"Unsupported screen orientation: {orientation!r}", "Use portrait, landscape, or unspecified.")
             self._write_int(self._find("activity", "screenOrientation", ANDROID_NS), value, (TYPE_INT_DEC, TYPE_INT_HEX))
         if allow_backup is not None:
             self._write_int(

@@ -61,17 +61,17 @@ def _check_templates(results: list[CheckResult]) -> None:
         manifest_path = template_manifest()
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if not isinstance(manifest, dict) or "schema" not in manifest or "contract" not in manifest:
-            raise ValueError("manifest.json에 schema 또는 contract 키가 없습니다")
+            raise ValueError("No schema or contract key in manifest.json")
         expected = manifest.get("sha256")
         if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
-            raise ValueError("manifest.json의 sha256 값이 올바르지 않습니다")
+            raise ValueError("The sha256 value in manifest.json is incorrect.")
         actual = _sha256(apk)
         if actual.lower() != expected.lower():
             results.append(
                 _result(
                     "template.sha256",
                     "error",
-                    f"SHA-256 불일치: manifest={expected.lower()}, actual={actual}",
+                    f"SHA-256 mismatch: manifest={expected.lower()}, actual={actual}",
                     "E0004",
                 )
             )
@@ -91,22 +91,22 @@ def collect_checks(*, fonts: bool = False) -> list[CheckResult]:
     if py_version >= (3, 11):
         results.append(_result("Python", "ok", f"{py_version.major}.{py_version.minor}.{py_version.micro}"))
     else:
-        results.append(_result("Python", "error", "Python 3.11 이상이 필요합니다", "E0002"))
+        results.append(_result("Python", "error", "Python 3.11 or later is required.", "E0002"))
 
     for module_name, display in (("PIL", "Pillow"), ("cryptography", "cryptography")):
         try:
             module = importlib.import_module(module_name)
-            version = getattr(module, "__version__", "설치됨")
+            version = getattr(module, "__version__", "Installed")
             results.append(_result(display, "ok", str(version)))
         except ImportError:
-            results.append(_result(display, "error", f"{display} 패키지가 설치되지 않았습니다", "E0005"))
+            results.append(_result(display, "error", f"The {display} package is not installed.", "E0005"))
 
     try:
         java_path = find_java()
     except C2AError:
         java_path = None
     java_code, java_output, java_error = (
-        _version_text([java_path, "-version"]) if java_path else (127, "", "java 미설치")
+        _version_text([java_path, "-version"]) if java_path else (127, "", "Java not installed")
     )
     if java_code != 127:
         major = _java_major(java_output)
@@ -114,25 +114,25 @@ def collect_checks(*, fonts: bool = False) -> list[CheckResult]:
             first_line = next((line.strip() for line in java_output.splitlines() if line.strip()), f"Java {major}")
             results.append(_result("Java", "ok", first_line))
         elif major is None:
-            results.append(_result("Java", "error", f"버전을 해석할 수 없습니다: {java_output or java_error}", "E0002"))
+            results.append(_result("Java", "error", f"Unable to parse version: {java_output or java_error}", "E0002"))
         else:
-            results.append(_result("Java", "error", f"Java {major}; Java 17 이상이 필요합니다", "E0002"))
+            results.append(_result("Java", "error", f"Java {major}; Java 17 or later is required", "E0002"))
     else:
-        results.append(_result("Java", "error", "java 실행 파일을 찾을 수 없습니다", "E0001"))
+        results.append(_result("Java", "error", "Java executable file not found", "E0001"))
 
     for tool, args in (("apksigner", ["--version"]), ("zipalign", ["-h"])):
         try:
             tool_path = find_tool(tool)
         except C2AError:
-            results.append(_result(tool, "error", f"{tool}을(를) 찾을 수 없습니다", "E0001"))
+            results.append(_result(tool, "error", f"{tool} not found.", "E0001"))
             continue
         code, output, error = _version_text([tool_path, *args])
         if code == 127 or (code != 0 and tool != "zipalign"):
-            results.append(_result(tool, "error", f"{tool} 실행 실패: {output or error}", "E0001"))
+            results.append(_result(tool, "error", f"{tool}: execution failed: {output or error}", "E0001"))
         elif tool == "zipalign" and code != 0:
-            results.append(_result(tool, "ok", "실행 파일 확인됨 (-h 옵션은 이 Build Tools 버전에서 지원되지 않음)"))
+            results.append(_result(tool, "ok", "Executable file verified (the -h option is not supported in this version of Build Tools)"))
         else:
-            detail = next((line.strip() for line in output.splitlines() if line.strip()), "실행 확인")
+            detail = next((line.strip() for line in output.splitlines() if line.strip()), "Execution confirmed.")
             results.append(_result(tool, "ok", detail))
 
     for tool, args in (("aapt2", ["version"]), ("adb", ["version"]), ("esbuild", ["--version"])):
@@ -141,13 +141,13 @@ def collect_checks(*, fonts: bool = False) -> list[CheckResult]:
         except C2AError:
             tool_path = None
         if not tool_path:
-            results.append(_result(tool, "warn", f"선택 도구 {tool}을(를) 찾을 수 없습니다"))
+            results.append(_result(tool, "warn", f"{tool} not found."))
             continue
         code, output, error = _version_text([tool_path, *args])
         if code == 127 or code != 0:
-            results.append(_result(tool, "warn", f"{tool} 실행 불가: {output or error}"))
+            results.append(_result(tool, "warn", f"Could not execute {tool}: {output or error}"))
         else:
-            detail = next((line.strip() for line in output.splitlines() if line.strip()), "실행 확인")
+            detail = next((line.strip() for line in output.splitlines() if line.strip()), "Execution confirmed.")
             results.append(_result(tool, "ok", detail))
 
     _check_templates(results)
@@ -178,14 +178,14 @@ def collect_checks(*, fonts: bool = False) -> list[CheckResult]:
     if missing or unusable:
         details = []
         if missing:
-            details.append("누락: " + ", ".join(missing))
+            details.append("Missing " + ", ".join(missing))
         if unusable:
-            details.append("읽기 실패: " + ", ".join(unusable))
+            details.append("read failed " + ", ".join(unusable))
         results.append(
             _result(
-                "글꼴",
+                "Font Manager",
                 "error",
-                f"번들 글꼴을 사용할 수 없습니다 ({'; '.join(details)})",
+                f"Bundled fonts cannot be used ({'; '.join(details)})",
                 "E0302",
             )
         )
@@ -193,9 +193,9 @@ def collect_checks(*, fonts: bool = False) -> list[CheckResult]:
         names = ", ".join(required_fonts)
         results.append(
             _result(
-                "글꼴",
+                "Font Manager",
                 "ok",
-                f"{names}; 라이선스 {len(required_licenses)}개 확인" if fonts else "3개 글꼴·라이선스 사용 가능 (--fonts로 상세)",
+                f"Verified fonts: {names}; {len(required_licenses)} licenses available" if fonts else "3 fonts and licenses available (details with --fonts)",
             )
         )
 
@@ -203,7 +203,7 @@ def collect_checks(*, fonts: bool = False) -> list[CheckResult]:
     if android_home and Path(android_home).expanduser().is_dir():
         results.append(_result("ANDROID_HOME", "ok", str(Path(android_home).expanduser().resolve())))
     else:
-        results.append(_result("ANDROID_HOME", "warn", "ANDROID_HOME이 설정되지 않았거나 경로가 없습니다"))
+        results.append(_result("ANDROID_HOME", "warn", "ANDROID_HOME is not set or the path does not exist."))
     return results
 
 

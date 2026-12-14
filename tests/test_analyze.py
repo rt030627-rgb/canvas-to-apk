@@ -56,7 +56,7 @@ def test_analyzer_accepts_exactly_30mb_and_rejects_anything_larger():
     with pytest.raises(C2AError) as caught:
         analyze_bytes(raw + b"x")
     assert caught.value.code == "E0105"
-    assert "30MB" in caught.value.msg
+    assert "30 MB" in caught.value.msg
 
 
 def test_inspect_json_exposes_jsx_and_react_script_state(capsys):

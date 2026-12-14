@@ -183,7 +183,7 @@ def test_emoji_grapheme_clusters_accept_zwj_and_flags_reject_more_than_two(tmp_p
     assert _grapheme_count("👨\u200d👩\u200d👧\u200d👦") == 1
     assert _grapheme_count("🇰🇷") == 1
     assert _grapheme_count("🧪📱") == 2
-    with pytest.raises(ValueError, match="1~2 grapheme"):
+    with pytest.raises(ValueError, match="1–2 grapheme"):
         render_icon_set(emoji="😀😀😀")
 
 

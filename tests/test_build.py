@@ -114,7 +114,7 @@ def test_validate_template_rejects_v1_signature_metadata(
     _refresh_template_manifest(apk_path, manifest_path)
     _point_template_at(apk_path, manifest_path, monkeypatch)
 
-    with pytest.raises(C2AError, match="서명 흔적"):
+    with pytest.raises(C2AError, match="signature marks"):
         build_module._validate_template()
 
 
@@ -134,7 +134,7 @@ def test_validate_template_rejects_v2_signature_block(tmp_path: Path, monkeypatc
     _refresh_template_manifest(apk_path, manifest_path)
     _point_template_at(apk_path, manifest_path, monkeypatch)
 
-    with pytest.raises(C2AError, match="APK v2/v3 서명 블록"):
+    with pytest.raises(C2AError, match="APK v2/v3 signature block"):
         build_module._validate_template()
 
 
@@ -259,7 +259,7 @@ def test_zipalign_failure_removes_partial_output(tmp_path: Path, monkeypatch: py
         return SimpleNamespace(returncode=1, stdout="", stderr="simulated failure")
 
     monkeypatch.setattr(build_module, "run_tool", fail_after_partial_output)
-    with pytest.raises(C2AError, match="zipalign -p -f 4 실패"):
+    with pytest.raises(C2AError, match="zipalign -p -f 4 failed"):
         build_module._run_zipalign(source, target)
 
     assert not target.exists()
@@ -365,7 +365,7 @@ def test_serve_lan_warns_and_prints_generated_token_url_once(
 
     output = capsys.readouterr().out
     assert code == 0
-    assert output.count("경고(1/3):") == 1
-    assert output.count("경고(2/3):") == 1
-    assert output.count("경고(3/3):") == 1
+    assert output.count("Warning (1/3):") == 1
+    assert output.count("Warning (2/3):") == 1
+    assert output.count("Warning (3/3):") == 1
     assert output.count("http://192.168.1.12:9000/?t=generated-once") == 1

@@ -25,6 +25,6 @@
     "importmap": false
   },
   "warnings": [
-    { "code": "WIDE_LAYOUT", "severity": "warn", "detail": "고정 폭 후보: 1200px" }
+    { "code": "WIDE_LAYOUT", "severity": "warn", "detail": "Fixed-width candidate: 1200px" }
   ]
 }

@@ -13,47 +13,79 @@ from . import doctor as doctor_module
 from . import state as state_module
 from . import toolchain as toolchain_module
 from .errors import C2AError
+from .i18n import (
+    language_context,
+    localized_streams,
+    normalize_language,
+    resolve_language,
+    set_language,
+    translate,
+)
 from .keys.hkdf import rotate_key_and_ensure_keystore, validate_package
 from .report import CheckResult, print_error, print_ndjson, print_table
 
 
+class _LanguageAction(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None) -> None:
+        language = normalize_language(values)
+        setattr(namespace, self.dest, language)
+        set_language(language)
+
+
+class _I18nArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return translate(super().format_help())
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="c2a", description="Canvas HTML to Android APK converter")
+    language_parent = argparse.ArgumentParser(add_help=False)
+    language_parent.add_argument(
+        "--lang",
+        metavar="LANG",
+        action=_LanguageAction,
+        default=argparse.SUPPRESS,
+        help="Output language (en or ko)",
+    )
+    parser = _I18nArgumentParser(
+        prog="c2a",
+        description="Canvas HTML to Android APK converter",
+        parents=[language_parent],
+    )
     parser.add_argument("--version", action="version", version=f"c2a {__version__}")
-    commands = parser.add_subparsers(dest="command")
+    commands = parser.add_subparsers(dest="command", parser_class=_I18nArgumentParser)
 
-    doctor_parser = commands.add_parser("doctor", help="빌드 환경과 템플릿을 점검합니다")
-    doctor_parser.add_argument("--json", action="store_true", help="NDJSON 이벤트로 출력")
-    doctor_parser.add_argument("--fonts", action="store_true", help="글꼴 설치 상태를 자세히 표시")
+    doctor_parser = commands.add_parser("doctor", parents=[language_parent], help="Check the build environment and templates")
+    doctor_parser.add_argument("--json", action="store_true", help="Output as NDJSON event")
+    doctor_parser.add_argument("--fonts", action="store_true", help="Show font installation status in detail")
 
-    setup_parser = commands.add_parser("setup", help="공식 Android 빌드 도구와 Java 17을 준비합니다")
-    setup_parser.add_argument("--force", action="store_true", help="시스템 도구가 있어도 관리형 도구를 다시 설치")
+    setup_parser = commands.add_parser("setup", parents=[language_parent], help="Prepare the official Android build tools and Java 17")
+    setup_parser.add_argument("--force", action="store_true", help="Reinstall managed tools even if system tools are available")
 
-    inspect_parser = commands.add_parser("inspect", help="HTML 입력을 분석합니다")
-    inspect_parser.add_argument("input", help="분석할 단일 HTML 파일")
-    inspect_parser.add_argument("--encoding", help="입력 문자 인코딩(예: utf-8, cp949)")
-    inspect_parser.add_argument("--allow-multifile", action="store_true", help="상대 파일 참조를 경고로 낮춥니다")
-    inspect_parser.add_argument("--json", action="store_true", help="분석 리포트를 JSON으로 출력")
+    inspect_parser = commands.add_parser("inspect", parents=[language_parent], help="Parse HTML input")
+    inspect_parser.add_argument("input", help="Single HTML file to analyze")
+    inspect_parser.add_argument("--encoding", help="Input character encoding (e.g., utf-8, cp949)")
+    inspect_parser.add_argument("--allow-multifile", action="store_true", help="Downgrade relative file references to warnings")
+    inspect_parser.add_argument("--json", action="store_true", help="Export analysis report as JSON")
 
-    build_parser = commands.add_parser("build", help="HTML을 패치하고 서명된 APK를 생성합니다")
-    build_parser.add_argument("input", help="빌드할 단일 HTML 파일")
-    build_parser.add_argument("--name", required=True, help="런처에 표시할 앱 이름")
-    build_parser.add_argument("--slug", help="패키지 유도용 이름")
-    build_parser.add_argument("--package", help="18자 패키지명을 직접 지정")
-    build_parser.add_argument("--fresh-package", action="store_true", help="새 앱 패키지를 유도합니다")
-    build_parser.add_argument("--package-salt", help="새 패키지 재현용 4자리 16진 salt")
+    build_parser = commands.add_parser("build", parents=[language_parent], help="Patch the HTML and generate a signed APK.")
+    build_parser.add_argument("input", help="Single HTML file to build")
+    build_parser.add_argument("--name", required=True, help="App name to display in the launcher")
+    build_parser.add_argument("--slug", help="Optional slug used to derive the package name")
+    build_parser.add_argument("--package", help="Manually specify an 18-character package name")
+    build_parser.add_argument("--fresh-package", action="store_true", help="Prompt for a new app package")
+    build_parser.add_argument("--package-salt", help="4-digit hexadecimal salt for recreating the new package")
     icon_source = build_parser.add_mutually_exclusive_group()
-    icon_source.add_argument("--icon", help="PNG/JPEG 런처 아이콘 경로")
-    icon_source.add_argument("--emoji", help="1~2 grapheme 이모지 아이콘")
-    icon_source.add_argument("--glyph", help="1~2자 글리프 아이콘")
-    build_parser.add_argument("--bg", help="아이콘/테마 배경색 #RRGGBB")
-    build_parser.add_argument("--fg", help="글리프 전경색 #RRGGBB")
+    icon_source.add_argument("--icon", help="PNG or JPEG launcher icon image")
+    icon_source.add_argument("--emoji", help="1–2 grapheme emoji icon")
+    icon_source.add_argument("--glyph", help="1–2 character glyph icon")
+    build_parser.add_argument("--bg", help="Icon and theme background color (#RRGGBB)")
+    build_parser.add_argument("--fg", help="Glyph icon foreground color (#RRGGBB)")
     build_parser.add_argument("--orientation", choices=("portrait", "auto", "landscape"), default="auto")
     build_parser.add_argument("--safe", choices=("pad", "immersive"), default="pad")
     build_parser.add_argument("--zoom", choices=("lock", "free"), default="free")
     build_parser.add_argument("--dark", choices=("auto", "off"), default="auto")
     build_parser.add_argument("--selectable", choices=("auto", "all", "none"), default="auto")
-    build_parser.add_argument("--select-scope", action="append", default=[], help="선택 허용 CSS 셀렉터(반복 가능)")
+    build_parser.add_argument("--select-scope", action="append", default=[], help="CSS selector to allow (repeatable)")
     build_parser.add_argument("--jsx", choices=("auto", "off", "runtime"), default="auto")
     build_parser.add_argument("--transpiler", choices=("esbuild", "none"), default="esbuild")
     build_parser.add_argument("--strict-jsx", action="store_true")
@@ -61,49 +93,49 @@ def _parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--version-name", default="1.0")
     build_parser.add_argument("--engine", choices=("c", "d1", "d2", "d3"), default="c")
     build_parser.add_argument("--refactor", choices=("none",), default="none")
-    build_parser.add_argument("--out", default="./out", help="APK/리포트 출력 디렉터리")
+    build_parser.add_argument("--out", default="./out", help="APK/Report Output Directory")
     build_parser.add_argument("--version-code", type=int)
-    build_parser.add_argument("--dry-run", action="store_true", help="패치·분석 리포트만 생성")
-    build_parser.add_argument("--keep-work", action="store_true", help="$C2A_HOME/work/<buildId>를 보존합니다")
-    build_parser.add_argument("--yes", action="store_true", help="엄격 모드 덮어쓰기 확인을 생략합니다")
-    build_parser.add_argument("--json", action="store_true", help="NDJSON 이벤트로 출력")
-    build_parser.add_argument("--encoding", help="입력 문자 인코딩(예: utf-8, cp949)")
+    build_parser.add_argument("--dry-run", action="store_true", help="Generate only patch and analysis reports")
+    build_parser.add_argument("--keep-work", action="store_true", help="Retain intermediate files under $C2A_HOME/work/<buildId>")
+    build_parser.add_argument("--yes", action="store_true", help="Skip confirmation prompts")
+    build_parser.add_argument("--json", action="store_true", help="Output as NDJSON event")
+    build_parser.add_argument("--encoding", help="Input character encoding (e.g., utf-8, cp949)")
     build_parser.add_argument("--react", choices=("auto", "inject", "off", "esm"), default="auto")
     build_parser.add_argument("--react-version", default="18.3.1")
     build_parser.add_argument("--icon-fit", choices=("fullbleed", "safe", "contain"))
-    build_parser.add_argument("--icon-preview", help="원형/스퀘어클/스퀴클 미리보기 PNG 경로")
+    build_parser.add_argument("--icon-preview", help="Path to save the circle, square, and squircle icon preview PNG")
     build_parser.add_argument("--no-backup", action="store_true")
-    build_parser.add_argument("--strict", action="store_true", help="경고를 오류로 승격합니다")
+    build_parser.add_argument("--strict", action="store_true", help="Promote warning to error")
     build_parser.add_argument("--strict-runtime", action="store_true")
     build_parser.add_argument("--strict-imports", action="store_true")
 
-    state_parser = commands.add_parser("state", help="패키지별 상태와 키를 관리합니다")
+    state_parser = commands.add_parser("state", parents=[language_parent], help="Manage the status and keys for each package")
     actions = state_parser.add_mutually_exclusive_group()
-    actions.add_argument("--list", action="store_true", help="저장된 패키지 상태를 나열")
-    actions.add_argument("--forget", metavar="PKG", help="이 패키지의 상태 파일을 제거")
-    actions.add_argument("--rotate-key", metavar="PKG", help="이 패키지의 영속 서명 키를 회전")
-    state_parser.add_argument("--yes", action="store_true", help="경고 확인을 두 번 생략")
+    actions.add_argument("--list", action="store_true", help="List the statuses of saved packages")
+    actions.add_argument("--forget", metavar="PKG", help="Remove the status file for this package")
+    actions.add_argument("--rotate-key", metavar="PKG", help="Rotate the persistent signing key for this package")
+    state_parser.add_argument("--yes", action="store_true", help="Skip warning confirmation twice")
 
-    serve_parser = commands.add_parser("serve", help="로컬 Web UI를 실행합니다")
+    serve_parser = commands.add_parser("serve", parents=[language_parent], help="Launch the local Web UI")
     serve_parser.add_argument("--port", type=int, default=8787)
     serve_parser.add_argument("--preview-port", type=int, default=8788)
     serve_parser.add_argument("--host", default="127.0.0.1")
-    serve_parser.add_argument("--token", help="접속 토큰(생략하면 자동 생성)")
-    serve_parser.add_argument("--open", action="store_true", help="브라우저에서 UI를 엽니다")
+    serve_parser.add_argument("--token", help="Access Token (automatically generated if omitted)")
+    serve_parser.add_argument("--open", action="store_true", help="Open the UI in your browser")
 
-    commands.add_parser("version", help="버전을 출력합니다")
+    commands.add_parser("version", parents=[language_parent], help="Print the version")
     return parser
 
 
 def _confirm_twice(pkg: str, action: str, *, warning_detail: str | None = None) -> bool:
     for number in (1, 2):
-        detail = warning_detail or f"{pkg} 패키지의 {action} 작업은 앱 업데이트 또는 서명에 영향을 줄 수 있습니다."
+        detail = warning_detail or f"The {action} action for package {pkg} may affect app updates or signatures."
         print(
-            f"경고 {number}/2: {detail}",
+            f"Warning {number}/2: {detail}",
             file=sys.stderr,
         )
         try:
-            answer = input(f"계속하려면 패키지명 {pkg!r}을 입력하세요: ").strip()
+            answer = input(f"Enter the package name to continue: {pkg!r} ").strip()
         except EOFError:
             return False
         if answer != pkg:
@@ -114,29 +146,29 @@ def _confirm_twice(pkg: str, action: str, *, warning_detail: str | None = None) 
 def _state_command(args: argparse.Namespace) -> int:
     if args.forget:
         pkg = args.forget
-        if not args.yes and not _confirm_twice(pkg, "상태 초기화"):
-            print("취소했습니다.", file=sys.stderr)
+        if not args.yes and not _confirm_twice(pkg, "Reset Status"):
+            print("Canceled.", file=sys.stderr)
             return 1
         existed = state_module.forget(pkg)
-        print(f"{pkg}: 상태 파일 {'제거됨' if existed else '없음'}")
+        print(f"{pkg}: Status file {'removed' if existed else 'not found'}.")
         return 0
     if args.rotate_key:
         pkg = args.rotate_key
         validate_package(pkg)
-        warning = f"{pkg}의 서명 인증서를 교체합니다. 기존 설치본은 업데이트할 수 없습니다."
-        if not args.yes and not _confirm_twice(pkg, "서명 키 회전", warning_detail=warning):
-            print("취소했습니다.", file=sys.stderr)
+        warning = f"Replace the signing certificate for {pkg}. Existing installations cannot be updated."
+        if not args.yes and not _confirm_twice(pkg, "Signing Key Rotation", warning_detail=warning):
+            print("Canceled.", file=sys.stderr)
             return 1
         keystore = rotate_key_and_ensure_keystore(pkg)
         print(
-            f"{pkg}: 새 certSha256={keystore.certificate_sha256}; "
-            "기존 설치본은 업데이트할 수 없습니다."
+            f"{pkg}: New certSha256={keystore.certificate_sha256}; "
+            "Existing installations cannot be updated."
         )
         return 0
 
     packages = state_module.list_pkgs()
     if not packages:
-        print("저장된 패키지 상태가 없습니다.")
+        print("There is no saved package status.")
         return 0
     rows = []
     for pkg in packages:
@@ -172,12 +204,12 @@ def _inspect_command(args: argparse.Namespace) -> int:
         return 0
 
     analysis = result.analysis
-    print(f"입력: {result.input_path} ({analysis.bytes} bytes)")
-    print(f"제목: {analysis.title or '(없음)'}")
+    print(f"Input: {result.input_path} ({analysis.bytes} bytes)")
+    print(f"Title : {analysis.title or '(Empty)'}")
     print(f"JSX: {analysis.jsx.found} ({analysis.jsx.confidence}, blocks={analysis.jsx.blocks})")
-    print(f"React 전역: {analysis.react.global_used}; React 스크립트: {analysis.react.script_present}")
-    print(f"외부 호스트: {', '.join(analysis.hosts) if analysis.hosts else '(없음)'}")
-    print(f"상대 참조: {', '.join(analysis.relative_refs) if analysis.relative_refs else '(없음)'}")
+    print(f"React Global: {analysis.react.global_used}; React script: {analysis.react.script_present}")
+    print(f"External host: {', '.join(analysis.hosts) if analysis.hosts else '(Empty)'}")
+    print(f"relative reference {', '.join(analysis.relative_refs) if analysis.relative_refs else '(Empty)'}")
     for warning in result.warnings:
         print(f"[{warning.severity}] {warning.code}: {warning.detail}")
     return 0
@@ -237,7 +269,7 @@ def _build_command(args: argparse.Namespace) -> int:
         return 0
 
     for notice in result.notices:
-        print(f"기존 앱 업데이트: {notice}")
+        print(f"Update to existing app: {notice}")
     for warning in result.report.get("warnings", []):
         if warning.get("severity") in {"warn", "error"}:
             print(f"[{warning['severity']}] {warning['code']}: {warning['detail']}")
@@ -253,18 +285,18 @@ def _build_command(args: argparse.Namespace) -> int:
 
 def _serve_command(args: argparse.Namespace) -> int:
     if not 1 <= args.port <= 65535:
-        raise C2AError("E0001", "포트는 1~65535 범위여야 합니다", "--port 값을 확인하세요")
+        raise C2AError("E0001", "The port must be in the range of 1–65535.", "-- Check the port value")
     if args.preview_port != 0 and not 1 <= args.preview_port <= 65535:
-        raise C2AError("E0001", "프리뷰 포트는 1~65535 또는 0(임시 포트)이어야 합니다", "--preview-port 값을 확인하세요")
+        raise C2AError("E0001", "The preview port must be 1–65535 or 0 (ephemeral port).", "Check the --preview-port value.")
     if args.preview_port != 0 and args.port == args.preview_port:
-        raise C2AError("E0001", "UI와 프리뷰는 서로 다른 포트를 사용해야 합니다", "UI 포트는 8788 이외의 값을 지정하세요")
+        raise C2AError("E0001", "The UI and the preview must use different ports.", "Specify a value other than 8788 for the UI port.")
     try:
         import uvicorn
 
         from .web.preview import PreviewServer, ui_origin_from_host
         from .web.server import create_app, lan_ips, preferred_lan_ip
     except ImportError as exc:
-        raise C2AError("E0001", "웹 의존성이 없습니다", "pip install 'c2a[web]'을 실행하세요") from exc
+        raise C2AError("E0001", "No web dependencies", "Run pip install 'c2a[web]'") from exc
 
     token = args.token
     job_root = state_module.home_dir() / "web" / "jobs"
@@ -305,9 +337,9 @@ def _serve_command(args: argparse.Namespace) -> int:
         preview.start()
         access_url = f"http://{advertised_host}:{args.port}/?t={app.state.token}"
         if bind_host == "0.0.0.0":
-            print("경고(1/3): 0.0.0.0 바인딩은 모든 네트워크 인터페이스에서 요청을 받습니다.", flush=True)
-            print("경고(2/3): 같은 Wi-Fi/LAN의 다른 기기도 접속할 수 있습니다.", flush=True)
-            print("경고(3/3): 토큰 URL을 공유하지 말고 사용이 끝나면 서버를 종료하세요.", flush=True)
+            print("Warning (1/3): The 0.0.0.0 binding receives requests from all network interfaces.", flush=True)
+            print("Warning (2/3): Other devices on the same Wi-Fi/LAN may also connect.", flush=True)
+            print("Warning (3/3): Do not share the token URL, and shut down the server when you are done using it.", flush=True)
         print(f"c2a UI: {access_url}", flush=True)
         print(f"c2a preview: http://{advertised_host}:{app.state.preview_port}/preview/<job-id>/", flush=True)
         if args.open:
@@ -327,52 +359,56 @@ def _setup_command(args: argparse.Namespace) -> int:
 
     result = toolchain_module.setup_toolchain(force=args.force, progress=progress)
     if result["status"] == "skipped":
-        print("필요한 도구를 이미 사용할 수 있어 다운로드를 건너뛰었습니다.")
+        print("The required tools are already available, so the download was skipped.")
         return 0
     manifest = result["manifest"]
     build_tools = manifest["buildTools"]
     java = manifest["java"]
     print(f"Android Build Tools {build_tools['version']}: {build_tools['url']} (SHA-1 {build_tools['checksum']})")
     print(f"Temurin JRE {java['version']}: {java['url']} (SHA-256 {java['checksum']})")
-    print(f"설치 위치: {state_module.home_dir() / 'tools'}")
+    print(f"Install location: {state_module.home_dir() / 'tools'}")
     return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = _parser()
-    args = parser.parse_args(argv)
-    if args.command is None:
-        parser.print_help()
-        return 0
-    if args.command == "version":
-        print(f"c2a {__version__}")
-        return 0
+    with language_context(resolve_language()), localized_streams():
+        parser = _parser()
+        args = parser.parse_args(argv)
+        explicit_language = getattr(args, "lang", None)
+        if explicit_language is not None:
+            set_language(explicit_language)
+        if args.command is None:
+            parser.print_help()
+            return 0
+        if args.command == "version":
+            print(f"c2a {__version__}")
+            return 0
 
-    try:
-        if args.command == "doctor":
-            results = doctor_module.collect_checks(fonts=args.fonts)
-            code = doctor_module.exit_code_for(results)
-            if args.json:
-                print_ndjson(results, ok=code == 0, exit_code=code, report=None)
-            else:
-                print_table(results)
-            return code
-        if args.command == "setup":
-            return _setup_command(args)
-        if args.command == "inspect":
-            return _inspect_command(args)
-        if args.command == "build":
-            return _build_command(args)
-        if args.command == "serve":
-            return _serve_command(args)
-        if args.command == "state":
-            return _state_command(args)
-    except C2AError as exc:
-        print_error(exc.code, exc.msg, exc.hint, json_mode=bool(getattr(args, "json", False)))
-        return exc.exit_code
-    except (OSError, ValueError) as exc:
-        print_error("E0001", str(exc), "입력과 C2A_HOME 권한을 확인하세요", json_mode=bool(getattr(args, "json", False)))
+        try:
+            if args.command == "doctor":
+                results = doctor_module.collect_checks(fonts=args.fonts)
+                code = doctor_module.exit_code_for(results)
+                if args.json:
+                    print_ndjson(results, ok=code == 0, exit_code=code, report=None)
+                else:
+                    print_table(results)
+                return code
+            if args.command == "setup":
+                return _setup_command(args)
+            if args.command == "inspect":
+                return _inspect_command(args)
+            if args.command == "build":
+                return _build_command(args)
+            if args.command == "serve":
+                return _serve_command(args)
+            if args.command == "state":
+                return _state_command(args)
+        except C2AError as exc:
+            print_error(exc.code, exc.msg, exc.hint, json_mode=bool(getattr(args, "json", False)))
+            return exc.exit_code
+        except (OSError, ValueError) as exc:
+            print_error("E0001", str(exc), "Check the input and C2A_HOME permissions.", json_mode=bool(getattr(args, "json", False)))
+            return 2
+
+        parser.error("This command is not supported.")
         return 2
-
-    parser.error("지원하지 않는 명령입니다")
-    return 2

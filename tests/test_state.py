@@ -217,7 +217,7 @@ def test_windows_dacl_rejects_inherited_ace(tmp_path, monkeypatch, capfd):
     _install_fake_win32_acl(monkeypatch, ace_flags=0x10)
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
-    assert "상속 플래그" in capfd.readouterr().err
+    assert "ACE has an inheritance flag" in capfd.readouterr().err
 
 
 def test_windows_dacl_rejects_multiple_aces_and_logs_count(tmp_path, monkeypatch, capfd):
@@ -232,7 +232,7 @@ def test_windows_dacl_rejects_excess_write_dac_permission(tmp_path, monkeypatch,
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
     error = capfd.readouterr().err
-    assert "Mask=0x" in error
+    assert "ACL mask 0x" in error
     assert "WRITE_DAC" in error
 
 
@@ -241,7 +241,7 @@ def test_windows_dacl_rejects_excess_write_owner_permission(tmp_path, monkeypatc
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
     error = capfd.readouterr().err
-    assert "Mask=0x" in error
+    assert "ACL mask 0x" in error
     assert "WRITE_OWNER" in error
 
 
@@ -250,9 +250,9 @@ def test_windows_dacl_rejects_different_sid_and_logs_both_values(tmp_path, monke
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
     error = capfd.readouterr().err
-    assert "SID 불일치" in error
-    assert "예상=S-1-5-21-100-200-300-1001" in error
-    assert "실제=S-1-5-21-999-888-777-1001" in error
+    assert "ACE SID mismatch" in error
+    assert "expected=S-1-5-21-100-200-300-1001" in error
+    assert "actual=S-1-5-21-999-888-777-1001" in error
 
 
 def test_windows_dacl_logs_get_acl_information_last_error(tmp_path, monkeypatch, capfd):
@@ -260,7 +260,7 @@ def test_windows_dacl_logs_get_acl_information_last_error(tmp_path, monkeypatch,
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
     error = capfd.readouterr().err
-    assert "GetAclInformation 실패" in error
+    assert "GetAclInformation failed" in error
     assert "GetLastError=1234" in error
 
 
@@ -271,7 +271,7 @@ def test_windows_dacl_logs_security_api_return_code_without_stale_last_error(
 
     assert not state._verify_windows_file_dacl(tmp_path / "master.key", "S-1-5-21-100-200-300-1001")
     error = capfd.readouterr().err
-    assert "GetNamedSecurityInfoW 실패: 반환 코드=5" in error
+    assert "GetNamedSecurityInfoW failed: Return code=5" in error
     assert "GetLastError=1234" not in error
 
 
@@ -350,7 +350,7 @@ def test_c2a_home_inside_repository_is_rejected_without_creating_state(tmp_path,
     forbidden = repo_root() / ".c2a"
     assert not forbidden.exists()
     monkeypatch.setenv("C2A_HOME", str(forbidden))
-    with pytest.raises(C2AError, match="C2A_HOME은 저장소 내부에 둘 수 없습니다"):
+    with pytest.raises(C2AError, match="C2A_HOME cannot be placed inside the repository"):
         state.home_dir()
     assert not forbidden.exists()
 

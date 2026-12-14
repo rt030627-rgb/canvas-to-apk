@@ -21,8 +21,8 @@ def emoji_font_path() -> Path:
             return candidate
     raise C2AError(
         "E0302",
-        "이모지 글꼴을 찾을 수 없습니다 (NotoColorEmoji.ttf)",
-        "번들 글꼴을 복구하거나 c2a doctor --fonts로 점검하세요",
+        "Emoji font not found (NotoColorEmoji.ttf).",
+        "Restore the bundled fonts or run c2a doctor --fonts.",
     )
 
 
@@ -38,7 +38,7 @@ def render_emoji(text: str, size_px: int) -> Image.Image:
             draw.text((0, 0), text, font=font, embedded_color=True)
             bounds = scratch.getbbox()
             if bounds is None:
-                raise ValueError("폰트가 이모지를 그리지 않았습니다")
+                raise ValueError("The font did not draw the emoji.")
             cropped = scratch.crop(bounds)
             scale = min(size_px / cropped.width, size_px / cropped.height)
             resized = cropped.resize(
@@ -51,13 +51,13 @@ def render_emoji(text: str, size_px: int) -> Image.Image:
                 ((size_px - resized.width) // 2, (size_px - resized.height) // 2),
             )
             if result.getbbox() is None:
-                raise ValueError("렌더링 결과가 비었습니다")
+                raise ValueError("The rendering result is empty.")
             return result
         except (OSError, TypeError, ValueError) as exc:  # Pillow/font strike support varies by platform.
             errors.append(f"{strike}px: {exc}")
-    detail = "; ".join(errors) or "지원되는 strike가 없습니다"
+    detail = "; ".join(errors) or "No supported strike is available."
     raise C2AError(
         "E0303",
-        f"이모지 렌더 실패: {text} ({detail})",
-        "--glyph로 대체하세요",
+        f"Emoji rendering failed: {text} ({detail})",
+        "Use --glyph instead.",
     )

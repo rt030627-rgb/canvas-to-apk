@@ -141,7 +141,7 @@ def package_for_name(name: str, *, slug: str | None = None, salt: str | None = N
         suffix = base64.b32encode(digest).decode("ascii").rstrip("=").lower()[:10]
     else:
         if not _PACKAGE_SALT_RE.fullmatch(salt):
-            raise C2AError("E0109", "패키지 salt는 4자리 16진수여야 합니다", "--package-salt에 4hex 값을 지정하세요")
+            raise C2AError("E0109", "The package salt must be a 4-digit hexadecimal number.", "Specify the 4hex value for --package-salt.")
         digest = hashlib.sha256(f"c2a-pkg-v2|{slug_value}|{salt.lower()}".encode()).hexdigest()
         suffix = digest[:_PACKAGE_SUFFIX_SIZE]
     if suffix[0].isdigit():
@@ -156,12 +156,12 @@ def _package_and_salt(options: BuildOptions) -> tuple[str, str | None]:
         if options.fresh_package or options.package_salt is not None:
             raise C2AError(
                 "E0109",
-                "--package는 --fresh-package/--package-salt와 함께 사용할 수 없습니다",
-                "직접 패키지를 지정하거나 새 패키지를 유도하세요",
+                "--package cannot be used with --fresh-package/--package-salt",
+                "Specify a package yourself or generate a new one.",
             )
         return validate_package(options.package), None
     if options.package_salt is not None and not options.fresh_package:
-        raise C2AError("E0109", "--package-salt는 --fresh-package와 함께 사용해야 합니다", "--fresh-package를 지정하세요")
+        raise C2AError("E0109", "--package-salt must be used with --fresh-package", "Specify --fresh-package")
     if options.fresh_package:
         salt = options.package_salt.lower() if options.package_salt else os.urandom(2).hex()
         return package_for_name(options.name, slug=options.slug, salt=salt), salt
@@ -171,19 +171,19 @@ def _package_and_salt(options: BuildOptions) -> tuple[str, str | None]:
 def _version_code(previous_state: dict[str, Any], requested: int | None) -> int:
     old = previous_state.get("versionCode", 0)
     if isinstance(old, bool) or not isinstance(old, int) or old < 0:
-        raise C2AError("E0505", f"기존 versionCode 값이 올바르지 않습니다: {old!r}", "state 파일을 확인하세요")
+        raise C2AError("E0505", f"The existing versionCode is invalid: {old!r}", "Check the state file")
     if requested is None:
         chosen = old + 1
     elif isinstance(requested, bool) or not isinstance(requested, int) or requested <= old:
         raise C2AError(
             "E0505",
-            f"versionCode는 이전 값({old})보다 커야 합니다: {requested!r}",
-            "--version-code에 더 큰 정수를 지정하세요",
+            f"versionCode must be greater than the previous value ({old}): {requested!r}",
+            "Specify a larger integer for --version-code.",
         )
     else:
         chosen = requested
     if chosen > 0x7FFFFFFF:
-        raise C2AError("E0505", f"versionCode가 32-bit 범위를 벗어났습니다: {chosen}", "1~2147483647 범위에서 지정하세요")
+        raise C2AError("E0505", f"versionCode is outside the 32-bit range: {chosen}", "Specify a value from 1 to 2147483647")
     return chosen
 
 
@@ -193,11 +193,11 @@ def _confirm_name_change(package: str, old_name: str, *, yes: bool) -> bool:
     if not sys.stdin.isatty():
         raise C2AError(
             "E0108",
-            f"기존 앱 {old_name!r}을 다른 이름으로 덮어씁니다. 비대화형 실행에는 --yes가 필요합니다",
-            "기존 앱 업데이트를 확인하려면 --yes를 지정하세요",
+            f"Existing app {old_name!r} will be updated with a different name. Non-interactive execution requires --yes",
+            "Specify --yes to confirm updating the existing app",
         )
     try:
-        answer = input(f"기존 앱 {old_name!r}을 업데이트합니다. 계속하려면 패키지명 {package!r}을 입력하세요: ").strip()
+        answer = input(f"Existing app {old_name!r} will be updated. To continue, enter package name {package!r}: ").strip()
     except EOFError:
         return False
     return answer == package
@@ -208,7 +208,7 @@ def _cli_color(value: str | None, *, name: str) -> str | None:
         return None
     normalized = normalize_color(value)
     if normalized is None or not _COLOR_RE.fullmatch(normalized):
-        raise C2AError("E0110", f"{name} 색상 형식이 올바르지 않습니다: {value!r}", "#RRGGBB 형식을 사용하세요")
+        raise C2AError("E0110", f"Invalid color for {name}: {value!r}", "Use the #RRGGBB format")
     return normalized
 
 
@@ -253,7 +253,7 @@ def _work_directory(build_id: str, *, keep: bool, root: Path | None = None) -> I
         try:
             work.mkdir()
         except FileExistsError as exc:
-            raise C2AError("E0001", f"작업 디렉터리가 이미 있습니다: {work}", "기존 작업을 보존하고 다른 빌드 ID로 다시 실행하세요") from exc
+            raise C2AError("E0001", f"The working directory already exists: {work}", "Preserve your existing job and rerun it with a different build ID.") from exc
         yield work
         return
     with tempfile.TemporaryDirectory(prefix=f"{build_id}-", dir=root) as temporary:
@@ -273,16 +273,16 @@ def _validate_template() -> tuple[Path, dict[str, Any]]:
         expected_bytes = manifest.get("bytes")
         actual_hash = hashlib.sha256(apk_path.read_bytes()).hexdigest()
         if actual_hash.lower() != str(expected_hash).lower() or apk_path.stat().st_size != expected_bytes:
-            raise C2AError("E0004", "템플릿 APK의 SHA-256 또는 크기가 manifest.json과 다릅니다", "python tools/bake_template.py로 재베이킹하세요")
+            raise C2AError("E0004", "The SHA-256 or size of the template APK differs from that of manifest.json.", "Re-bake with python tools/bake_template.py")
         expected_entries = manifest["entries"]
         expected_names = [entry.get("name") for entry in expected_entries if isinstance(entry, dict)]
         if len(expected_names) != len(expected_entries):
-            raise ValueError("manifest.json entries 항목이 올바르지 않습니다")
+            raise ValueError("The manifest.json entries are incorrect.")
         with zipfile.ZipFile(apk_path) as archive:
             actual_entries = archive.infolist()
             actual_names = [entry.filename for entry in actual_entries]
             if actual_names != expected_names:
-                raise C2AError("E0004", "템플릿 APK의 ZIP 엔트리 목록이 manifest.json과 다릅니다", "python tools/bake_template.py로 재베이킹하세요")
+                raise C2AError("E0004", "The list of ZIP entries in the template APK differs from manifest.json.", "Re-bake with python tools/bake_template.py")
             for expected, actual in zip(expected_entries, actual_entries, strict=True):
                 expected_method = {"stored": zipfile.ZIP_STORED, "deflate": zipfile.ZIP_DEFLATED}.get(expected.get("method"))
                 if (
@@ -291,21 +291,21 @@ def _validate_template() -> tuple[Path, dict[str, Any]]:
                     or actual.file_size != expected.get("size")
                     or actual.compress_size != expected.get("csize")
                 ):
-                    raise C2AError("E0004", f"템플릿 엔트리 계약이 다릅니다: {actual.filename}", "python tools/bake_template.py로 재베이킹하세요")
+                    raise C2AError("E0004", f"The template entry contracts are different: {actual.filename}", "Re-bake with python tools/bake_template.py")
             signature_files = [
                 name for name in actual_names
                 if name.upper().startswith("META-INF/")
                 and (Path(name).name.upper() == "MANIFEST.MF" or Path(name).suffix.upper() in {".SF", ".RSA", ".DSA", ".EC"})
             ]
             if signature_files:
-                raise C2AError("E0004", f"서명 흔적이 있는 템플릿입니다: {signature_files[0]}", "서명되지 않은 템플릿을 다시 베이킹하세요")
+                raise C2AError("E0004", f"This is a template with signature marks: {signature_files[0]}", "Re-bake the unsigned template")
             central_directory = archive.start_dir
             if central_directory >= 24:
                 with apk_path.open("rb") as stream:
                     stream.seek(central_directory - 24)
                     signature_footer = stream.read(24)
                 if len(signature_footer) == 24 and signature_footer[8:] == b"APK Sig Block 42":
-                    raise C2AError("E0004", "템플릿 APK에 APK v2/v3 서명 블록이 있습니다", "서명되지 않은 템플릿을 다시 베이킹하세요")
+                    raise C2AError("E0004", "The template APK contains an APK v2/v3 signature block.", "Re-bake the unsigned template")
             names = set(actual_names)
             required = {
                 "AndroidManifest.xml",
@@ -316,14 +316,14 @@ def _validate_template() -> tuple[Path, dict[str, Any]]:
             required.update(name for name in names if _ICON_PATH_RE.fullmatch(name))
             expected_icon_count = sum(1 for name in names if _ICON_PATH_RE.fullmatch(name))
             if expected_icon_count != 15 or not required.issubset(names):
-                raise C2AError("E0004", "템플릿에 P1 필수 엔트리 또는 15개 아이콘 경로가 없습니다", "python tools/bake_template.py로 재베이킹하세요")
+                raise C2AError("E0004", "The template is missing a P1 required entry or 15 icon paths.", "Re-bake with python tools/bake_template.py")
             arsc = archive.getinfo("resources.arsc")
             if arsc.compress_type != zipfile.ZIP_STORED:
-                raise C2AError("E0404", "템플릿 resources.arsc가 STORED가 아닙니다", "템플릿을 다시 베이킹하세요")
+                raise C2AError("E0404", "The template resources.arsc is not STORED.", "Bake the template again.")
     except C2AError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError, ValueError, zipfile.BadZipFile) as exc:
-        raise C2AError("E0004", f"템플릿 manifest 계약을 읽지 못했습니다: {exc}", "python tools/bake_template.py로 재베이킹하세요") from exc
+        raise C2AError("E0004", f"Could not read the template manifest contract: {exc}", "Re-bake with python tools/bake_template.py") from exc
     return apk_path, manifest
 
 
@@ -476,7 +476,7 @@ def _render_icon(options: BuildOptions, background: str, foreground: str | None)
     except C2AError:
         raise
     except (OSError, ValueError) as exc:
-        raise C2AError("E0110", f"아이콘 입력 또는 옵션이 올바르지 않습니다: {exc}", "PNG/JPEG 또는 1~2 grapheme 이모지/글리프를 확인하세요") from exc
+        raise C2AError("E0110", f"Icon input or options are invalid: {exc}", "Check for PNG/JPEG or 1–2 grapheme emojis/glyphs") from exc
 
 
 def _icon_replacements(files: dict[str, bytes] | Any) -> dict[str, tuple[bytes, str]]:
@@ -485,10 +485,10 @@ def _icon_replacements(files: dict[str, bytes] | Any) -> dict[str, tuple[bytes, 
         folder, filename = relative.split("/", 1)
         target = f"res/{folder}-v4/{filename}"
         if not _ICON_PATH_RE.fullmatch(target):
-            raise C2AError("E0406", f"아이콘 리소스 경로가 템플릿 계약과 다릅니다: {target}", "template/manifest.json의 15개 경로를 확인하세요")
+            raise C2AError("E0406", f"The icon resource path differs from the template contract: {target}", "Check the 15 paths in template/manifest.json")
         replacements[target] = (data, "deflate")
     if len(replacements) != 15:
-        raise C2AError("E0406", f"아이콘 리소스가 15개가 아닙니다: {len(replacements)}", "적응형·레거시 아이콘 15개를 생성하세요")
+        raise C2AError("E0406", f"There are not 15 icon resources: {len(replacements)}", "Generate 15 adaptive and legacy icons")
     return replacements
 
 
@@ -498,7 +498,7 @@ def _run_zipalign(source: Path, target: Path) -> None:
         result = run_tool([executable, "-p", "-f", "4", str(source), str(target)], timeout=120)
         if result.returncode != 0 or not target.is_file():
             detail = (result.stdout + "\n" + result.stderr).strip()
-            raise C2AError("E0407", f"zipalign -p -f 4 실패: {detail[-1600:]}", "Android Build Tools 36.0.0 경로를 확인하세요")
+            raise C2AError("E0407", f"zipalign -p -f 4 failed: {detail[-1600:]}", "Check the path for Android Build Tools 36.0.0")
     except BaseException:
         target.unlink(missing_ok=True)
         raise
@@ -507,9 +507,9 @@ def _run_zipalign(source: Path, target: Path) -> None:
 def _ensure_valid_warnings(warnings: list[dict[str, str]], *, strict: bool) -> None:
     for warning in warnings:
         if warning.get("severity") == "error":
-            raise C2AError("E0201", warning.get("detail", "오류 수준 경고가 있습니다"), f"경고 {warning.get('code', '')}를 해결하세요")
+            raise C2AError("E0201", warning.get("detail", "There is an error-level warning."), f"Warning {warning.get('code', '')}: resolve this warning.")
         if strict and warning.get("severity") == "warn":
-            raise C2AError("E0201", warning.get("detail", "strict 모드에서 경고가 오류로 승격됐습니다"), f"경고 {warning.get('code', '')}를 해결하세요")
+            raise C2AError("E0201", warning.get("detail", "The warning was promoted to an error in strict mode."), f"Warning {warning.get('code', '')}: resolve this warning.")
 
 
 def _write_report(path: Path, report: dict[str, Any]) -> None:
@@ -562,9 +562,9 @@ def _build_apk_unlocked(
     started_at_dt = datetime.now().astimezone()
     started_at = started_at_dt.isoformat(timespec="seconds")
     if options.engine != "c":
-        raise C2AError("E0502", "P1-5에서는 apksigner 경로 C만 사용할 수 있습니다", "P1-6이 끝날 때까지 --engine c를 사용하세요")
+        raise C2AError("E0502", "P1-5 permits only apksigner path C", "Use --engine c until P1-6 is complete")
     if options.refactor != "none":
-        raise C2AError("E0108", "현재 지원하는 --refactor 값은 none뿐입니다", "--refactor none을 사용하세요")
+        raise C2AError("E0108", "The only currently supported --refactor value is none", "Use --refactor none")
 
     from .apk.manifest import validate_app_name
 
@@ -576,9 +576,9 @@ def _build_apk_unlocked(
     try:
         raw = input_path.read_bytes()
     except FileNotFoundError as exc:
-        raise C2AError("E0101", f"입력 파일을 찾을 수 없습니다: {options.input_path}", "경로와 파일명을 확인하세요") from exc
+        raise C2AError("E0101", f"Input file not found: {options.input_path}", "Check the path and filename") from exc
     except OSError as exc:
-        raise C2AError("E0101", f"입력 파일을 읽을 수 없습니다: {options.input_path}: {exc}", "파일 접근 권한과 경로를 확인하세요") from exc
+        raise C2AError("E0101", f"Cannot read input file: {options.input_path}: {exc}", "Check file access permissions and the path") from exc
 
     build_id = f"b_{started_at_dt.strftime('%Y%m%dT%H%M%S')}_{hashlib.sha256(raw).hexdigest()[:4]}"
     timings: dict[str, int | None] = {
@@ -613,9 +613,9 @@ def _build_apk_unlocked(
     previous_state = state.load(package)
     old_name = previous_state.get("name")
     if isinstance(old_name, str) and old_name and old_name != app_name:
-        notice = f"기존 앱 {old_name!r}을 업데이트합니다 (package={package})"
+        notice = f"Existing package {package} currently uses app name {old_name!r}."
         if options.strict and not _confirm_name_change(package, old_name, yes=options.yes):
-            raise C2AError("E0108", "기존 앱 업데이트 확인이 취소됐습니다", "새 패키지를 원하면 --fresh-package를 사용하세요")
+            raise C2AError("E0108", "The check for updates to existing apps has been canceled.", "If you want a new package, use --fresh-package.")
         notices.append(notice)
     version_code = _version_code(previous_state, options.version_code)
     slug_warnings: list[dict[str, str]] = []
@@ -623,13 +623,13 @@ def _build_apk_unlocked(
         slug_warnings.append({
             "code": "PACKAGE_SLUG_CHANGED",
             "severity": "info",
-            "detail": f"명시한 package slug {_slug(options.slug)!r}이 앱 이름 {_slug(options.name)!r}과 달라 package={package}를 사용합니다",
+            "detail": f"Specified package slug {_slug(options.slug)!r} differs from the app-name slug {_slug(options.name)!r}; package={package} will be used.",
         })
     if isinstance(old_name, str) and old_name and old_name != app_name:
         slug_warnings.append({
             "code": "PACKAGE_SLUG_COLLISION",
             "severity": "info",
-            "detail": f"package={package}가 기존 앱 {old_name!r}에 사용 중이며 {app_name!r}으로 덮어씁니다",
+            "detail": f"Existing package={package} used app name {old_name!r}; this build uses {app_name!r}.",
         })
 
     patch_options = PatchOptions(
@@ -662,7 +662,7 @@ def _build_apk_unlocked(
     patch_elapsed = round((time.perf_counter() - patch_started) * 1000)
     timings["jsx"] = jsx_timing.get("jsx", 0)
     timings["patch"] = max(0, patch_elapsed - int(timings["jsx"] or 0))
-    emit_step(CheckResult("patch", "ok", f"HTML 패치 완료; JSX={patched.report['transform']['jsx'].get('mode', 'none')}"))
+    emit_step(CheckResult("patch", "ok", f"HTML patch complete; JSX={patched.report['transform']['jsx'].get('mode', 'none')}"))
 
     theme = patched.report["theme"]
     icon_background = bg_override or theme["color"]
@@ -680,7 +680,7 @@ def _build_apk_unlocked(
         icon_info["glyph"] = options.glyph
     elif options.emoji or (options.icon is None and options.glyph is None):
         icon_info["glyph"] = options.emoji or "🧪"
-    emit_step(CheckResult("icon", "ok", "적응형 10장 + 레거시 5장 생성"))
+    emit_step(CheckResult("icon", "ok", "Generated 10 adaptive and 5 legacy icons"))
 
     warnings = _merge_warnings(
         slug_warnings,
@@ -694,7 +694,7 @@ def _build_apk_unlocked(
     apk_path = out_dir / apk_name
     report_path = out_dir / f"{package}-v{version_code}.report.json"
     if not options.dry_run and apk_path.exists():
-        raise C2AError("E0001", f"빌드 출력 파일이 이미 있습니다: {apk_path}", "상태 versionCode와 out 디렉터리를 확인하세요")
+        raise C2AError("E0001", f"Build output file already exists: {apk_path}", "Check the versionCode and the out directory.")
 
     if options.dry_run:
         timings["total"] = round((time.perf_counter() - started) * 1000)
@@ -752,7 +752,7 @@ def _build_apk_unlocked(
     warnings = _merge_warnings(warnings, splash_patch.warnings)
     _ensure_valid_warnings(warnings, strict=options.strict)
     timings["axml"] = round((time.perf_counter() - axml_started) * 1000)
-    emit_step(CheckResult("axml", "ok", "매니페스트 값·스플래시 색상 패치"))
+    emit_step(CheckResult("axml", "ok", "Manifest Value & Splash Color Patch"))
 
     work_root = Path(options.work_root).expanduser() if options.work_root else None
     with _work_directory(build_id, keep=options.keep_work, root=work_root) as work:
@@ -772,7 +772,7 @@ def _build_apk_unlocked(
         replacements.update(icon_replacements)
         rewrite_zip(template_path, unsigned_apk, replacements, align=4)
         timings["zip"] = round((time.perf_counter() - zip_started) * 1000)
-        emit_step(CheckResult("zip", "ok", f"{len(replacements)}개 ZIP 엔트리 교체; resources.arsc=STORED"))
+        emit_step(CheckResult("zip", "ok", f"{len(replacements)} ZIP entries replaced; resources.arsc=STORED."))
 
         align_started = time.perf_counter()
         try:
@@ -782,7 +782,7 @@ def _build_apk_unlocked(
             raise
         verify_alignment(aligned_apk, align=4)
         timings["align"] = round((time.perf_counter() - align_started) * 1000)
-        emit_step(CheckResult("align", "ok", "zipalign -p -f 4 및 -c -v 4 통과"))
+        emit_step(CheckResult("align", "ok", "zipalign -p -f 4 and -c -v 4 passed"))
 
         keystore = ensure_keystore(package)
         sign_started = time.perf_counter()
@@ -813,37 +813,37 @@ def _build_apk_unlocked(
         ):
             raise C2AError(
                 "E0506",
-                "서명 후 APK의 package/versionCode/versionName이 요청과 다릅니다",
-                "AXML 패치 결과와 aapt2 dump badging을 확인하세요",
+                "The package/versionCode/versionName of the APK after signing differs from the request.",
+                "Check the AXML patch results and aapt2 dump badging.",
             )
         if keystore.certificate_sha256.lower() not in verification.certificate_sha256:
-            raise C2AError("E0506", "서명 APK 인증서 SHA-256이 저장된 PKCS#12 인증서와 다릅니다", "apksigner 출력과 C2A_HOME/state를 확인하세요")
+            raise C2AError("E0506", "The signing APK certificate SHA-256 differs from the one in the stored PKCS#12 certificate.", "Check the apksigner output and C2A_HOME/state.")
         with zipfile.ZipFile(signed_apk) as archive:
             signed_names = set(archive.namelist())
             if archive.getinfo("resources.arsc").compress_type != zipfile.ZIP_STORED:
-                raise C2AError("E0404", "최종 APK resources.arsc가 STORED가 아닙니다", "zipalign/ZIP 교체 단계를 확인하세요")
+                raise C2AError("E0404", "The final APK resources.arsc is not STORED.", "Check the zipalign/ZIP replacement steps")
             if sum(1 for name in signed_names if _ICON_PATH_RE.fullmatch(name)) != 15:
-                raise C2AError("E0506", "최종 APK에 아이콘 15개가 모두 없습니다", "템플릿 경로와 icon mapping을 확인하세요")
+                raise C2AError("E0506", "The final APK is missing 15 icons.", "Check the template path and icon mapping.")
             patched_manifest_values = read_manifest_values(archive.read("AndroidManifest.xml"))
         allow_backup = patched_manifest_values.get("allowBackup")
         if not isinstance(allow_backup, bool):
-            raise C2AError("E0506", "최종 APK의 allowBackup 값을 읽지 못했습니다", "바이너리 AndroidManifest.xml을 확인하세요")
+            raise C2AError("E0506", "Failed to read the allowBackup value of the final APK.", "Check the binary AndroidManifest.xml.")
         if (
             patched_manifest_values.get("package") != package
             or patched_manifest_values.get("label") != app_name
             or patched_manifest_values.get("versionCode") != version_code
             or patched_manifest_values.get("versionName") != options.version_name
         ):
-            raise C2AError("E0506", "최종 APK 매니페스트 값 검증에 실패했습니다", "AXML 값 패치 결과를 확인하세요")
-        emit_step(CheckResult("sign", "ok", f"apksigner v2/v3 확인; certSha256={keystore.certificate_sha256}"))
-        emit_step(CheckResult("verify", "ok", "apksigner verify, aapt2 badging, 매니페스트 및 정렬 검증 통과"))
+            raise C2AError("E0506", "Failed to validate the final APK manifest value", "Check the AXML value patch results")
+        emit_step(CheckResult("sign", "ok", f"apksigner v2/v3 verification; certSha256={keystore.certificate_sha256}"))
+        emit_step(CheckResult("verify", "ok", "Passed apksigner verify, aapt2 badging, manifest, and alignment verification"))
 
         apk_bytes = signed_apk.stat().st_size
         if options.max_apk_bytes is not None and apk_bytes > options.max_apk_bytes:
             raise C2AError(
                 "E0506",
-                f"산출 APK가 크기 제한을 초과했습니다: {apk_bytes} > {options.max_apk_bytes} bytes",
-                "입력을 줄여 20MB 이하로 다시 빌드하세요",
+                f"The generated APK exceeds the size limit: {apk_bytes} > {options.max_apk_bytes} bytes",
+                "Reduce the input and build again at 20MB or less.",
             )
         apk_sha256 = hashlib.sha256(signed_apk.read_bytes()).hexdigest()
         apk_info = {

@@ -37,7 +37,7 @@ def transpile_jsx(
     A failed block never leaks a partial transformation into the returned HTML.
     """
     if mode not in {"auto", "off", "runtime"}:
-        raise ValueError(f"지원하지 않는 JSX 모드: {mode}")
+        raise ValueError(f"Unsupported JSX mode: {mode}")
     document = scan_html(source)
     blocks = [
         node for node in document.by_tag("script")
@@ -48,19 +48,19 @@ def transpile_jsx(
 
     warnings: list[dict[str, str]] = []
     if mode == "off":
-        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "JSX 변환을 끄셨습니다; 런타임 변환 설정을 유지합니다"})
+        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "JSX transformation is disabled; keeping the runtime transformation setting."})
         return source, {"mode": "off", "tool": None, "blocks": len(blocks), "removedBabelBytes": 0}, warnings
     if mode == "runtime":
-        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "JSX를 Babel 런타임에서 변환합니다"})
+        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "JSX will be transformed by the Babel runtime."})
         return source, {"mode": "runtime", "tool": None, "blocks": len(blocks), "removedBabelBytes": 0}, warnings
 
     binary = shutil.which("esbuild") if transpiler == "esbuild" else None
     if binary is None:
-        detail = "esbuild 실행 파일을 찾지 못해 Babel 런타임으로 폴백합니다"
+        detail = "esbuild executable not found; falling back to the Babel runtime."
         if strict:
-            raise C2AError("E0201", detail, "esbuild를 설치하거나 --jsx runtime을 사용하세요")
+            raise C2AError("E0201", detail, "Install esbuild or use --jsx runtime.")
         warnings.append({"code": "E0202", "severity": "warn", "detail": detail})
-        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "Babel CDN 런타임이 필요합니다"})
+        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "The Babel CDN runtime is required."})
         return source, {"mode": "runtime", "tool": None, "blocks": len(blocks), "removedBabelBytes": 0}, warnings
 
     started = time.monotonic()
@@ -74,7 +74,7 @@ def transpile_jsx(
         module = _is_module(node.attrs, body)
         timeout = min(5.0, max(0.01, 15.0 - (time.monotonic() - started)))
         if timeout <= 0.01 and time.monotonic() - started >= 15.0:
-            raise C2AError("E0201", "전체 JSX 변환 시간이 15초를 초과했습니다", "입력 블록을 줄이거나 --jsx runtime을 사용하세요")
+            raise C2AError("E0201", "Total JSX transformation time exceeded 15 seconds.", "Reduce the input blocks or use --jsx runtime.")
         command = [
             binary,
             "--loader=jsx",
@@ -108,7 +108,7 @@ def transpile_jsx(
             continue
         output = completed.stdout
         if re.search(r"</script\b", output, re.IGNORECASE):
-            failures.append({"block": str(number), "stderr": "트랜스파일 결과에 닫는 </script 태그가 포함됨"})
+            failures.append({"block": str(number), "stderr": "The transpilation output contains a closing </script> tag."})
             continue
         opening = node.raw_open(source)
         opening = re.sub(
@@ -126,13 +126,13 @@ def transpile_jsx(
         edits.append((node.start, close_end, opening + output + closing))
 
     if time.monotonic() - started > 15.0:
-        raise C2AError("E0201", "전체 JSX 변환 시간이 15초를 초과했습니다", "입력 블록을 줄이거나 --jsx runtime을 사용하세요")
+        raise C2AError("E0201", "Total JSX transformation time exceeded 15 seconds.", "Reduce the input blocks or use --jsx runtime.")
     if failures:
         detail = "; ".join(f"block{item['block']}: {item['stderr']}" for item in failures)
         if strict:
-            raise C2AError("E0201", f"JSX 변환 실패: {detail[:400]}", "JSX 문법을 수정하거나 --jsx runtime을 사용하세요")
+            raise C2AError("E0201", f"JSX transformation failed: {detail[:400]}", "Fix the JSX syntax or use --jsx runtime.")
         warnings.append({"code": "JSX_TRANSPILE_PARTIAL", "severity": "warn", "detail": detail[:800]})
-        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "전체 문서를 원본 JSX와 Babel 런타임으로 폴백했습니다"})
+        warnings.append({"code": "JSX_RUNTIME_REQUIRED", "severity": "warn", "detail": "Fell back to the original JSX and Babel runtime for the entire document."})
         return source, {
             "mode": "runtime",
             "tool": f"esbuild {subprocess.run([binary, '--version'], capture_output=True, text=True, encoding='utf-8', errors='replace', check=False).stdout.strip()}",

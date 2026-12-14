@@ -109,7 +109,7 @@ def test_zip_extraction_rejects_parent_traversal(tmp_path: Path) -> None:
     with zipfile.ZipFile(archive_path, "w") as archive:
         archive.writestr("../escaped.txt", "not safe")
 
-    with pytest.raises(C2AError, match="안전하지 않은 경로"):
+    with pytest.raises(C2AError, match="There is an unsafe path in the archive"):
         toolchain._safe_extract_zip(archive_path, tmp_path / "extract")
     assert not (tmp_path / "escaped.txt").exists()
 
@@ -140,7 +140,7 @@ def test_failed_download_removes_partial_file(tmp_path: Path, monkeypatch: pytes
     monkeypatch.setattr(toolchain, "_open_url", lambda *_args, **_kwargs: _FakeResponse())
     destination = tmp_path / "tools.zip"
 
-    with pytest.raises(C2AError, match="검증에 실패"):
+    with pytest.raises(C2AError, match="verification failed"):
         toolchain._download(
             "https://dl.google.com/android/repository/test.zip",
             destination,

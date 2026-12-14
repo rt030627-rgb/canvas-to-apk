@@ -20,6 +20,14 @@ from PIL import Image
 
 from .. import build as build_module
 from ..errors import C2AError
+from ..i18n import (
+    get_language,
+    reset_language,
+    resolve_language,
+    set_language,
+    translate,
+    translate_value,
+)
 from ..state import package_lock
 
 MAX_HTML_BYTES = 30 * 1024 * 1024
@@ -110,6 +118,7 @@ def _job_build_process(
     options: dict[str, Any],
     icon_path_text: str | None,
     build_callable: Callable[..., Any] | None,
+    lang: str = "en",
 ) -> None:
     """Run one conversion in a disposable process; all entry points are picklable."""
     Image.MAX_IMAGE_PIXELS = _IMAGE_MAX_PIXELS
@@ -121,6 +130,7 @@ def _job_build_process(
     events_path = job_dir / "events.jsonl"
     result_path = job_dir / "result.json"
     build_fn = build_callable or build_module.build_apk
+    language_token = set_language(lang)
     try:
         if os.name != "nt":
             # Isolate the disposable build and its compiler descendants from
@@ -170,15 +180,15 @@ def _job_build_process(
                 result = build_fn(build_options, on_step=on_step)
 
         if result.apk_path is None or not Path(result.apk_path).is_file():
-            raise C2AError("E0506", "APK 산출물이 없습니다", "빌드 파이프라인의 결과를 확인하세요")
+            raise C2AError("E0506", "No APK artifact was produced.", "Check the build pipeline result.")
         apk_path = Path(result.apk_path)
         apk_bytes = apk_path.stat().st_size
         if apk_bytes > MAX_APK_BYTES:
             apk_path.unlink(missing_ok=True)
             raise C2AError(
                 "E0506",
-                f"산출 APK가 20MB를 초과합니다: {apk_bytes} bytes",
-                "입력을 줄여 20MB 이하로 다시 빌드하세요",
+                f"The output APK exceeds 20MB: {apk_bytes} bytes",
+                "Reduce the input and build again at 20MB or less.",
             )
 
         warnings = result.report.get("warnings", [])
@@ -214,6 +224,7 @@ def _job_build_process(
             pass
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
+        reset_language(language_token)
 
 
 def _run_in_pool(
@@ -226,6 +237,7 @@ def _run_in_pool(
     options: dict[str, Any],
     icon_path_text: str | None,
     build_callable: Callable[..., Any] | None,
+    lang: str = "en",
 ) -> dict[str, Any]:
     """Pool supervisor: one task per disposable child, so a killed build is isolated."""
     job_dir = Path(job_dir_text)
@@ -241,6 +253,7 @@ def _run_in_pool(
             options,
             icon_path_text,
             build_callable,
+            lang,
         ),
         name=f"c2a-build-{job_dir.name[:8]}",
     )
@@ -267,6 +280,7 @@ class Job:
     created_at: float
     name: str
     options: dict[str, Any]
+    lang: str = "en"
     status: str = "queued"
     progress: int = 0
     report: dict[str, Any] | None = None
@@ -326,18 +340,19 @@ class JobManager:
         options: dict[str, Any],
         icon_bytes: bytes | None = None,
         icon_suffix: str = ".png",
+        lang: str | None = None,
     ) -> Job:
         if len(html_bytes) > MAX_HTML_BYTES:
-            raise C2AError("E0703", "HTML 입력이 30MB를 초과합니다", "HTML을 30MB 이하로 줄이세요")
+            raise C2AError("E0703", "The HTML input exceeds 30MB.", "Reduce the HTML to 30MB or less.")
         if icon_bytes is not None and len(icon_bytes) > MAX_ICON_BYTES:
-            raise C2AError("E0703", "아이콘 입력이 8MB를 초과합니다", "아이콘 파일 크기를 줄이세요")
+            raise C2AError("E0703", "The icon input exceeds 8MB.", "Reduce the icon file size.")
 
         with self._condition:
             if self._closed:
-                raise C2AError("E0001", "작업 서버가 종료 중입니다", "c2a serve를 다시 시작하세요")
+                raise C2AError("E0001", "The job server is shutting down.", "Restart c2a serve.")
             active = sum(job.status in {"queued", "running"} for job in self._jobs.values())
             if active >= self.max_jobs:
-                raise C2AError("E0701", f"작업 대기열이 가득 찼습니다 (최대 {self.max_jobs}건)", "잠시 후 다시 시도하세요")
+                raise C2AError("E0701", f"The job queue is full (maximum {self.max_jobs} jobs).", "Try again shortly.")
 
             job_id = uuid.uuid4().hex
             directory = self.storage_root / job_id
@@ -356,10 +371,20 @@ class JobManager:
                 icon_path = input_dir / f"icon{icon_suffix}"
                 icon_path.write_bytes(icon_bytes)
 
-            job = Job(id=job_id, directory=directory, created_at=created_at, name=name, options=dict(options))
+            selected_language = get_language() if lang is None else resolve_language(lang)
+            if selected_language not in {"en", "ko"}:
+                selected_language = "en"
+            job = Job(
+                id=job_id,
+                directory=directory,
+                created_at=created_at,
+                name=name,
+                options=dict(options),
+                lang=selected_language,
+            )
             self._jobs[job_id] = job
             self._queue.append(job_id)
-            self._publish_locked(job, "step", step="queued", status="queued", progress=0, message="요청을 받았습니다")
+            self._publish_locked(job, "step", step="queued", status="queued", progress=0, message="Request received.")
             self._dispatch_locked()
             self._condition.notify_all()
             return job
@@ -395,13 +420,14 @@ class JobManager:
                     job.options,
                     str(icon_path) if icon_path else None,
                     self.build_callable,
+                    job.lang,
                 )
             except (OSError, RuntimeError, ValueError) as exc:  # pool startup failure is confined to this job
-                self._fail_locked(job, "E0001", f"워커를 시작하지 못했습니다: {exc}")
+                self._fail_locked(job, "E0001", f"Failed to start the worker: {exc}")
             slots -= 1
 
     def _publish_locked(self, job: Job, event: str, **data: Any) -> None:
-        payload = {"event": event, "id": job.id, **data}
+        payload = {"event": event, "id": job.id, **translate_value(data, job.lang)}
         job.events.append(payload)
         self._condition.notify_all()
 
@@ -462,25 +488,26 @@ class JobManager:
         try:
             result = job.future.result()
         except Exception as exc:  # noqa: BLE001 - surface any pool failure as a job error
-            result = {"ok": False, "error": {"code": "E0001", "message": f"워커 프로세스 오류: {exc}"}}
+            result = {"ok": False, "error": {"code": "E0001", "message": f"Worker process error: {exc}"}}
         if job.timed_out:
-            self._fail_locked(job, "E0702", "작업이 120초를 초과해 워커 프로세스를 종료했습니다")
+            self._fail_locked(job, "E0702", "The job exceeded 120 seconds, so the worker process was terminated.")
         elif result.get("ok"):
             job.report = result.get("report")
             job.apk_path = Path(result["apk_path"])
             job.status = "done"
             job.progress = 100
-            self._publish_locked(job, "done", step="done", status="done", progress=100, message="변환이 완료됐습니다")
+            self._publish_locked(job, "done", step="done", status="done", progress=100, message="Conversion completed.")
         else:
             error = result.get("error") or {}
             code = str(error.get("code") or "E0001")
-            message = str(error.get("message") or f"워커 프로세스가 비정상 종료됐습니다 (exit={result.get('exitcode')})")
+            message = str(error.get("message") or f"The worker process exited unexpectedly (exit={result.get('exitcode')}).")
             self._fail_locked(job, code, message)
 
     def _fail_locked(self, job: Job, code: str, message: str) -> None:
         if job.status in {"done", "error"}:
             return
         job.status = "error"
+        message = translate(message, job.lang)
         job.error = {"code": code, "message": message}
         self._publish_locked(
             job,
@@ -572,7 +599,7 @@ class JobManager:
         with self._condition:
             for job in self._jobs.values():
                 if job.status in {"queued", "running"}:
-                    self._fail_locked(job, "E0001", "서버 종료로 작업을 중단했습니다")
+                    self._fail_locked(job, "E0001", "The job was stopped because the server shut down.")
             # Never delete arbitrary valid-looking directories in the storage
             # root: only paths belonging to this manager's own job index are
             # eligible for shutdown cleanup.
@@ -640,10 +667,10 @@ def _kill_process(pid: int) -> None:
         pass
 
 
-def report_summary(report: dict[str, Any]) -> dict[str, Any]:
+def report_summary(report: dict[str, Any], *, language: str | None = None) -> dict[str, Any]:
     """Select report fields intended for the compact UI card."""
     analysis = report.get("analysis") or {}
-    return {
+    result = {
         "build": report.get("build", {}),
         "title": (report.get("input") or {}).get("title"),
         "hosts": analysis.get("hosts", []),
@@ -654,3 +681,4 @@ def report_summary(report: dict[str, Any]) -> dict[str, Any]:
         "patches": report.get("patches", {}),
         "theme": report.get("theme", {}),
     }
+    return translate_value(result, language)

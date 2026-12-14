@@ -22,13 +22,13 @@ def sign_apk(
     target = Path(output_apk)
     key = Path(keystore)
     if not source.is_file():
-        raise C2AError("E0502", f"서명할 APK가 없습니다: {source}", "정렬된 unsigned APK 경로를 확인하세요")
+        raise C2AError("E0502", f"The APK to sign does not exist: {source}", "Check the aligned unsigned APK path.")
     if not key.is_file():
-        raise C2AError("E0502", f"PKCS12 키 저장소가 없습니다: {key}", "c2a 서명 키 생성 단계를 확인하세요")
+        raise C2AError("E0502", f"PKCS#12 keystore does not exist: {key}", "Check the c2a signing-key generation step.")
     if not alias or not password or min_sdk < 24:
-        raise C2AError("E0502", "서명 alias, 비밀번호 또는 minSdk 설정이 올바르지 않습니다", "P1-4 계약(alias=c2a, minSdk=24)을 확인하세요")
+        raise C2AError("E0502", "The signing alias, password, or minSdk setting is invalid.", "Check the P1-4 contract (alias=c2a, minSdk=24).")
     if source.resolve() == target.resolve():
-        raise C2AError("E0502", "서명 출력은 입력 APK와 다른 파일이어야 합니다", "unsigned APK를 별도 출력 파일로 서명하세요")
+        raise C2AError("E0502", "The signed output must differ from the input APK.", "Sign the unsigned APK to a separate output file.")
     target.parent.mkdir(parents=True, exist_ok=True)
     executable = find_tool("apksigner", apksigner)
     command = [
@@ -60,5 +60,5 @@ def sign_apk(
     if result.returncode != 0 or not target.is_file():
         target.unlink(missing_ok=True)
         detail = (result.stdout + "\n" + result.stderr).strip()
-        raise C2AError("E0502", f"apksigner 서명 실패: {detail[-1600:]}", "PKCS12 키와 서명 도구의 오류를 확인하세요")
+        raise C2AError("E0502", f"apksigner signing failed: {detail[-1600:]}", "Check the PKCS12 key and signing-tool errors.")
     return target

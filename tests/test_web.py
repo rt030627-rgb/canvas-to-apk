@@ -246,7 +246,7 @@ def test_toolchain_setup_api_polls_background_progress_and_refreshes_readiness(
         ui = client.get("/", headers={"Host": "127.0.0.1:9000"}).text
         assert 'id="toolchainSetupCard"' in ui
         assert 'id="toolchainSetupButton"' in ui
-        assert "빌드 도구 자동 설치" in ui
+        assert "Install build tools automatically" in ui
         assert "refreshToolchainStatus()" in ui
 
 
@@ -268,7 +268,7 @@ def test_build_api_rejects_when_required_toolchain_is_missing(
         )
         assert response.status_code == 503
         assert response.json()["error"] == "E0001"
-        assert "자동 설치 버튼" in response.json()["detail"]
+        assert "automatic installation button" in response.json()["detail"]
 
 
 def test_root_sets_httponly_cookie_and_token_query_does_not_auth_api(tmp_path: Path) -> None:
@@ -308,11 +308,11 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert "allow-same-origin" not in html
         assert 'id="previewPreset"' in html and 'id="previewRotate"' in html
         for option in (
-            'value="small">소형·기본형 · 360×800',
-            'value="samsung">갤럭시 S+·울트라·A · 384×832',
-            'value="standard" selected>표준 (기본값) · 390×844',
-            'value="large">대화면 (Pixel 기준) · 412×915',
-            'value="foldable">폴더블 펼침 · 708×823',
+            'value="small">Small · basic · 360×800',
+            'value="samsung">Galaxy S+ · Ultra · A · 384×832',
+            'value="standard" selected>Standard (default) · 390×844',
+            'value="large">Large (Pixel-based) · 412×915',
+            'value="foldable">Foldable unfolded · 708×823',
         ):
             assert option in html
         assert "const PREVIEW_PRESETS={small:{width:360,height:800}" in html
@@ -322,7 +322,7 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert "previewFrame.style.width=" in html and "previewFrame.style.height=" in html
         assert "phoneWrap.style.height=" in html and "transform:scale(var(--phone-scale,1))" in html
         assert 'id="previewEmpty"' in html and 'id="previewNote"' in html
-        assert "iframe CSS viewport" in html and "390×844 세로 모드 프레임" in html
+        assert "iframe CSS viewport" in html and "390×844 Portrait frame" in html
         assert "preview-live" in html and "schedulePreview(180)" in html and "await file.text()" in html
         assert 'id="htmlBrowseButton"' in html and 'id="iconBrowseButton"' in html
         assert "apk.versionCode" in html and "apk.versionName" in html
@@ -334,10 +334,10 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert "new ResizeObserver(fitPhonePreview)" in html
         assert "calc((100vw - 58px)/390)" not in html
         assert "new TextEncoder().encode($('htmlText').value).byteLength" in html
-        assert html.index("if(htmlSize>MAX_HTML_BYTES)") < html.index("fetch('/api/jobs'")
+        assert html.index("if(htmlSize>MAX_HTML_BYTES)") < html.index("langFetch('/api/jobs'")
         assert MAX_HTML_BYTES == 30 * 1024 * 1024
         assert MAX_REQUEST_BYTES == MAX_HTML_BYTES + 8 * 1024 * 1024 + 1024 * 1024
-        assert "최대 30MB" in html and "30MB를 초과" in html
+        assert "up to 30 MB" in html and "Reduce the HTML input to 30 MB or less." in html
 
     ui_origin = ui_origin_from_host("127.0.0.1", 9000)
     assert ui_origin == "http://127.0.0.1:9000"
@@ -368,29 +368,31 @@ def test_public_root_has_no_token_and_install_guide_data_is_authenticated(
         root = client.get("/")
         assert root.status_code == 200
         assert "installGuideCard" in root.text
-        assert "1. 앱에서 사용하는 기능" in root.text
-        assert "2. 다운로드하고 설치하기" in root.text
-        assert "3. Play Protect 경고" in root.text
-        assert "기술 상세 보기" in root.text
-        assert "이 앱은 웹 페이지를 보여주기 위해 인터넷에 연결합니다" in root.text
-        assert "컴퓨터에서 설치하기 (개발자용)" in root.text
-        assert root.text.count('<details class="technical-details"><summary>기술 상세 보기</summary>') == 2
-        assert "휴대폰과 컴퓨터를 같은 Wi‑Fi에 연결한 뒤" in root.text
+        assert '<html lang="en">' in root.text
+        assert 'id="langEn"' in root.text and 'id="langKo"' in root.text
+        assert "1. Features used by the app" in root.text
+        assert "2. Download and install" in root.text
+        assert "3. Play Protect warnings" in root.text
+        assert "Technical details" in root.text
+        assert "This app connects to the internet to display web pages." in root.text
+        assert "Install from a computer (for developers)" in root.text
+        assert root.text.count('<details class="technical-details"><summary>Technical details</summary>') == 2
+        assert "Connect the phone and computer to the same Wi‑Fi" in root.text
         assert "/guide/images/install-source-setting.svg" in root.text
         assert "/guide/images/install-confirmation-play-protect.svg" in root.text
-        assert "자체 제작 설명용 도식" in root.text
+        assert "illustrative diagram created for documentation" in root.text
         assert "TechBone 원문" not in root.text
         assert "Samsung 공식 경로" not in root.text
         assert "READ_EXTERNAL_STORAGE" in root.text
         assert "permissionCaveat" in root.text
-        assert "adb install -r &lt;파일&gt;" in root.text
+        assert "adb install -r &lt;file&gt;" in root.text
         assert "url.searchParams.set('attempt'" in root.text
         assert TOKEN not in root.text
         visible = _VisibleTextParser()
         visible.feed(root.text)
         visible_text = " ".join(visible.visible)
-        assert "APK 설치 안내" in visible_text
-        assert "휴대폰에서 APK 받기" in visible_text
+        assert "APK installation guide" in visible_text
+        assert "Get the APK on a phone" in visible_text
         for technical_term in (
             "aapt2 dump badging",
             "maxSdkVersion",

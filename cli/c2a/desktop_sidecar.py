@@ -15,6 +15,23 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+DEFAULT_LANGUAGE = "en"
+SUPPORTED_LANGUAGES = frozenset({"en", "ko"})
+
+
+def normalize_language(value: str | None) -> str | None:
+    """Return a supported language code, or None for an unusable override."""
+    if value is None:
+        return None
+    normalized = value.strip().lower().replace("_", "-").split("-", 1)[0]
+    return normalized if normalized in SUPPORTED_LANGUAGES else None
+
+
+def resolve_language(override: str | None = None, environ: dict[str, str] | None = None) -> str:
+    """Resolve CLI/API override first, then C2A_LANG, and finally English."""
+    env = os.environ if environ is None else environ
+    return normalize_language(override) or normalize_language(env.get("C2A_LANG")) or DEFAULT_LANGUAGE
+
 
 def default_c2a_home(
     platform_name: str | None = None,
@@ -61,7 +78,7 @@ def _listen_socket(host: str, port: int) -> socket.socket:
         except BaseException:
             listener.close()
             raise
-    raise OSError("기본 serve 포트를 피하는 API 임시 포트를 선택하지 못했습니다")
+    raise OSError("Could not select a temporary API port without using the default serve ports")
 
 
 def _preview_port(host: str, requested: int, excluded: set[int]) -> int:
@@ -76,7 +93,7 @@ def _preview_port(host: str, requested: int, excluded: set[int]) -> int:
             probe.close()
         if candidate not in excluded:
             return candidate
-    raise OSError("기본 serve 포트를 피하는 프리뷰 임시 포트를 선택하지 못했습니다")
+    raise OSError("Could not select a temporary preview port without using the default serve ports")
 
 
 def _windows_parent_pid() -> int | None:
@@ -143,7 +160,7 @@ def _wait_until_healthy(
     url = f"http://{host}:{port}/api/health"
     while time.monotonic() < deadline:
         if not server_thread.is_alive():
-            raise RuntimeError("c2a HTTP 서버가 준비되기 전에 종료됐습니다")
+            raise RuntimeError("The c2a HTTP server exited before it was ready")
         if server.started:
             request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
             try:
@@ -151,11 +168,11 @@ def _wait_until_healthy(
                     payload = json.loads(response.read().decode("utf-8"))
                 if response.status == 200 and payload.get("ok") is True:
                     return payload
-                raise RuntimeError(f"번들 템플릿 헬스체크 실패: {payload!r}")
+                raise RuntimeError(f"Bundled template health check failed: {payload!r}")
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
                 pass
         time.sleep(0.05)
-    raise TimeoutError("c2a HTTP 서버 헬스체크 시간 초과")
+    raise TimeoutError("Timed out waiting for the c2a HTTP health check")
 
 
 def run_sidecar(
@@ -164,13 +181,16 @@ def run_sidecar(
     port: int = 0,
     preview_port: int = 0,
     token: str | None = None,
+    lang: str | None = None,
     ready_timeout: float = 20.0,
 ) -> int:
     """Start c2a's existing FastAPI/preview stack and stop it on process termination."""
     if host not in {"127.0.0.1", "localhost"}:
-        raise ValueError("데스크톱 사이드카는 루프백 주소에서만 실행할 수 있습니다")
+        raise ValueError("The desktop sidecar can only bind to a loopback address")
     if not 0 <= port <= 65535 or not 0 <= preview_port <= 65535:
-        raise ValueError("포트는 0~65535 범위여야 합니다")
+        raise ValueError("Ports must be in the range 0-65535")
+    selected_language = resolve_language(lang)
+    os.environ["C2A_LANG"] = selected_language
 
     home = _set_desktop_home()
     from .web.preview import PreviewServer, ui_origin_from_host
@@ -279,9 +299,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="API port; 0 selects an available port")
     parser.add_argument("--preview-port", type=int, default=0, help="preview port; 0 selects an available port")
     parser.add_argument("--token", help="desktop session token")
+    parser.add_argument("--lang", help="UI language override (en or ko)")
     args = parser.parse_args(argv)
     try:
-        return run_sidecar(host=args.host, port=args.port, preview_port=args.preview_port, token=args.token)
+        return run_sidecar(
+            host=args.host,
+            port=args.port,
+            preview_port=args.preview_port,
+            token=args.token,
+            lang=args.lang,
+        )
     except Exception as exc:  # noqa: BLE001 - report a concise machine-readable startup failure
         print(json.dumps({"event": "error", "error": str(exc)}, ensure_ascii=False), flush=True)
         return 1

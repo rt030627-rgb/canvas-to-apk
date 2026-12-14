@@ -15,7 +15,7 @@ _CORE_NAME = "c2a._patch_core"
 _CORE_PATH = Path(__file__).resolve().parent.parent / "patch.py"
 _spec = importlib.util.spec_from_file_location(_CORE_NAME, _CORE_PATH)
 if _spec is None or _spec.loader is None:
-    raise ImportError(f"P1-2 patch orchestrator를 찾지 못했습니다: {_CORE_PATH}")
+    raise ImportError(f"The P1-2 patch orchestrator could not be found: {_CORE_PATH}")
 _core = importlib.util.module_from_spec(_spec)
 sys.modules[_CORE_NAME] = _core
 _spec.loader.exec_module(_core)

@@ -81,14 +81,14 @@ def platform_spec(system: str | None = None, machine: str | None = None) -> Plat
     if system_name is None or arch is None:
         raise C2AError(
             "E0001",
-            f"지원하지 않는 설치 플랫폼입니다: {raw_system}/{raw_machine}",
-            "지원 플랫폼은 Windows x64, Linux x64, macOS x64/arm64입니다",
+            f"Unsupported installation platform: {raw_system}/{raw_machine}",
+            "Supported platforms are Windows x64, Linux x64, and macOS x64/arm64.",
         )
     if system_name in {"windows", "linux"} and arch != "x64":
         raise C2AError(
             "E0001",
-            f"지원하지 않는 설치 아키텍처입니다: {system_name}/{arch}",
-            "지원 플랫폼은 Windows x64, Linux x64, macOS x64/arm64입니다",
+            f"Unsupported installation architecture: {system_name}/{arch}",
+            "Supported platforms are Windows x64, Linux x64, and macOS x64/arm64.",
         )
     google_host = "macos" if system_name == "macos" else system_name
     url, sha1 = _GOOGLE_ARCHIVES[google_host]
@@ -116,7 +116,7 @@ def _open_url(url: str, *, method: str = "GET", timeout: int = 60):
     try:
         return urllib.request.urlopen(request, timeout=timeout)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise C2AError("E0001", f"공식 다운로드에 연결하지 못했습니다: {url} ({exc})", "네트워크 연결을 확인한 뒤 다시 실행하세요") from exc
+        raise C2AError("E0001", f"Failed to connect to the official download: {url} ({exc})", "Check your network connection and try again.") from exc
 
 
 def _asset_metadata(spec: PlatformSpec) -> dict[str, Any]:
@@ -127,13 +127,13 @@ def _asset_metadata(spec: PlatformSpec) -> dict[str, Any]:
     with _open_url(metadata_url) as response:
         final_host = urllib.parse.urlparse(response.geturl()).hostname or ""
         if response.status != 200 or final_host != "api.adoptium.net":
-            raise C2AError("E0001", "Adoptium 공식 메타데이터 응답을 확인하지 못했습니다", ADOPTIUM_DOCS_URL)
+            raise C2AError("E0001", "The official Adoptium metadata response could not be verified.", ADOPTIUM_DOCS_URL)
         try:
             assets = json.loads(response.read().decode("utf-8"))
         except (UnicodeError, json.JSONDecodeError) as exc:
-            raise C2AError("E0001", "Adoptium JRE 메타데이터 JSON이 올바르지 않습니다", ADOPTIUM_DOCS_URL) from exc
+            raise C2AError("E0001", "The Adoptium JRE metadata JSON is invalid.", ADOPTIUM_DOCS_URL) from exc
     if not isinstance(assets, list) or not assets:
-        raise C2AError("E0001", f"Temurin JRE 17 자산을 찾지 못했습니다: {spec.system}/{spec.arch}", ADOPTIUM_DOCS_URL)
+        raise C2AError("E0001", f"Temurin JRE 17 asset not found: {spec.system}/{spec.arch}", ADOPTIUM_DOCS_URL)
     asset = assets[0]
     package = asset.get("binary", {}).get("package", {})
     link = package.get("link")
@@ -149,7 +149,7 @@ def _asset_metadata(spec: PlatformSpec) -> dict[str, Any]:
         or not isinstance(version, str)
         or not re.match(r"^17(?:\.|\+)", version)
     ):
-        raise C2AError("E0001", "Adoptium 메타데이터에 공식 Temurin JRE 17 자산이 없습니다", ADOPTIUM_DOCS_URL)
+        raise C2AError("E0001", "There are no official Temurin JRE 17 assets in the Adoptium metadata.", ADOPTIUM_DOCS_URL)
     api_url = (
         f"https://api.adoptium.net/v3/binary/latest/17/ga/{spec.adoptium_os}/"
         f"{spec.arch}/jre/hotspot/normal/eclipse"
@@ -195,10 +195,10 @@ def _download(
             final_url = response.geturl()
             host = (urllib.parse.urlparse(final_url).hostname or "").lower()
             if response.status != 200 or not any(host == allowed or host.endswith("." + allowed) for allowed in allowed_hosts):
-                raise C2AError("E0001", f"다운로드 주소가 공식 출처가 아닙니다: {host}", url)
+                raise C2AError("E0001", f"The download address is not an official source: {host}", url)
             length_raw = response.headers.get("Content-Length")
             total = int(length_raw) if length_raw and length_raw.isdigit() else None
-            _notify(progress, stage, f"{description} 다운로드 중…", start)
+            _notify(progress, stage, f"{description} Downloading...", start)
             with tmp.open("wb") as output:
                 while True:
                     chunk = response.read(1024 * 1024)
@@ -209,21 +209,21 @@ def _download(
                     now = time.monotonic()
                     if total and (now - last_report > 0.2 or written == total):
                         percent = start + (end - start) * min(written / total, 1.0)
-                        _notify(progress, stage, f"{description} 다운로드 중… {written:,}/{total:,} bytes", int(percent))
+                        _notify(progress, stage, f"{description} Downloading... {written:,}/{total:,} bytes", int(percent))
                         last_report = now
                 output.flush()
                 os.fsync(output.fileno())
         if written == 0:
-            raise C2AError("E0001", f"다운로드 파일이 비어 있습니다: {url}", "네트워크 연결을 확인한 뒤 다시 실행하세요")
+            raise C2AError("E0001", f"The download file is empty: {url}", "Check your network connection and try again.")
         actual = _hash_file(tmp, algorithm).lower()
         if actual != expected.lower():
             raise C2AError(
                 "E0001",
-                f"공식 아카이브 {algorithm.upper()} 검증에 실패했습니다: {actual}",
+                f"Official archive {algorithm.upper()} verification failed: {actual}",
                 f"expected={expected.lower()}",
             )
         os.replace(tmp, destination)
-        _notify(progress, stage, f"{description} 다운로드·{algorithm.upper()} 검증 완료", end)
+        _notify(progress, stage, f"{description} download verified ({algorithm.upper()}).", end)
         return {"url": url, "finalUrl": final_url, "bytes": written, algorithm: actual}
     except BaseException:
         tmp.unlink(missing_ok=True)
@@ -234,13 +234,13 @@ def _safe_destination(root: Path, name: str) -> Path:
     normalized = name.replace("\\", "/")
     relative = PurePosixPath(normalized)
     if relative.is_absolute() or not relative.parts or any(part in {"", ".", ".."} for part in relative.parts):
-        raise C2AError("E0001", f"아카이브에 안전하지 않은 경로가 있습니다: {name}", "설치 파일을 보호하기 위해 압축을 중단했습니다")
+        raise C2AError("E0001", f"There is an unsafe path in the archive: {name}", "Extraction was stopped to protect the installation files.")
     if ":" in relative.parts[0]:
-        raise C2AError("E0001", f"아카이브에 드라이브 경로가 있습니다: {name}", "설치 파일을 보호하기 위해 압축을 중단했습니다")
+        raise C2AError("E0001", f"There is a drive path in the archive: {name}", "Extraction was stopped to protect the installation files.")
     root_resolved = root.resolve()
     target = root.joinpath(*relative.parts)
     if not target.resolve(strict=False).is_relative_to(root_resolved):
-        raise C2AError("E0001", f"아카이브 경로가 설치 폴더 밖을 가리킵니다: {name}", "설치 파일을 보호하기 위해 압축을 중단했습니다")
+        raise C2AError("E0001", f"The archive path points outside the installation folder: {name}", "Extraction was stopped to protect the installation files.")
     return target
 
 
@@ -254,7 +254,7 @@ def _safe_extract_zip(archive_path: Path, destination: Path) -> None:
                 link_value = archive.read(info).decode("utf-8")
                 link_target = (target.parent / link_value).resolve(strict=False)
                 if not link_target.is_relative_to(destination.resolve()):
-                    raise C2AError("E0001", f"아카이브 심볼릭 링크가 설치 폴더 밖을 가리킵니다: {info.filename}", "설치 파일을 보호하기 위해 압축을 중단했습니다")
+                    raise C2AError("E0001", f"The archive symbolic link points outside the installation folder: {info.filename}", "Extraction was stopped to protect the installation files.")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.symlink(link_value, target)
                 continue
@@ -280,7 +280,7 @@ def _safe_extract_tar(archive_path: Path, destination: Path) -> None:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 source = archive.extractfile(member)
                 if source is None:
-                    raise C2AError("E0001", f"JRE 아카이브 파일을 읽지 못했습니다: {member.name}", "다운로드 파일을 다시 확인하세요")
+                    raise C2AError("E0001", f"Failed to read JRE archive file: {member.name}", "Please check the downloaded file again.")
                 with source, target.open("wb") as output:
                     shutil.copyfileobj(source, output)
                 os.chmod(target, member.mode & 0o777)
@@ -288,17 +288,17 @@ def _safe_extract_tar(archive_path: Path, destination: Path) -> None:
                 link_name = member.linkname.replace("\\", "/")
                 link_target = (target.parent / link_name).resolve(strict=False)
                 if not link_target.is_relative_to(destination.resolve()):
-                    raise C2AError("E0001", f"JRE 아카이브 심볼릭 링크가 설치 폴더 밖을 가리킵니다: {member.name}", "설치 파일을 보호하기 위해 압축을 중단했습니다")
+                    raise C2AError("E0001", f"The JRE archive symbolic link points outside the installation folder: {member.name}", "Extraction was stopped to protect the installation files.")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.symlink(link_name, target)
             elif member.islnk():
                 source = _safe_destination(destination, member.linkname)
                 if not source.exists():
-                    raise C2AError("E0001", f"JRE 아카이브 하드 링크 대상을 찾지 못했습니다: {member.linkname}", "다운로드 파일을 다시 확인하세요")
+                    raise C2AError("E0001", f"JRE archive hard link target not found: {member.linkname}", "Please check the downloaded file again.")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
             else:
-                raise C2AError("E0001", f"지원하지 않는 JRE 아카이브 항목입니다: {member.name}", "설치 파일을 보호하기 위해 압축을 중단했습니다")
+                raise C2AError("E0001", f"Unsupported JRE archive item: {member.name}", "Extraction was stopped to protect the installation files.")
 
 
 def _native_name(name: str, system: str) -> str:
@@ -313,7 +313,7 @@ def _prepare_build_tools(extracted: Path, target: Path, spec: PlatformSpec) -> d
     apksigner = next(extracted.rglob("apksigner.jar"), None)
     if zipalign is None or aapt2 is None or apksigner is None:
         missing = [name for name, path in ((zipalign_name, zipalign), (aapt2_name, aapt2), ("lib/apksigner.jar", apksigner)) if path is None]
-        raise C2AError("E0001", f"Google Build Tools 아카이브에 필요한 파일이 없습니다: {', '.join(missing)}", GOOGLE_REPOSITORY_URL)
+        raise C2AError("E0001", f"The Google Build Tools archive is missing required files: {', '.join(missing)}", GOOGLE_REPOSITORY_URL)
     target.mkdir(parents=True, exist_ok=False)
     target_zipalign = target / zipalign_name
     target_aapt2 = target / aapt2_name
@@ -332,7 +332,7 @@ def _prepare_jre(extracted: Path, target: Path, spec: PlatformSpec) -> Path:
     java_name = _native_name("java", spec.system)
     java_archive = next(extracted.rglob(java_name), None)
     if java_archive is None or java_archive.parent.name.lower() != "bin":
-        raise C2AError("E0001", f"Temurin JRE에 실행 파일이 없습니다: bin/{java_name}", ADOPTIUM_DOCS_URL)
+        raise C2AError("E0001", f"No executable file in Temurin JRE: bin/{java_name}", ADOPTIUM_DOCS_URL)
     jre_root = java_archive.parent.parent
     shutil.copytree(jre_root, target, symlinks=True)
     java_path = target / "bin" / java_name
@@ -354,16 +354,16 @@ def _validate_staged_tools(tools: dict[str, Path], java_path: Path) -> None:
     version_text = (out + "\n" + err).strip()
     major = _java_major(version_text)
     if code != 0 or major is None or major < 17:
-        raise C2AError("E0001", f"설치할 JRE 버전 확인에 실패했습니다: {version_text or err}", "Java 17 이상인 공식 Temurin JRE만 설치할 수 있습니다")
+        raise C2AError("E0001", f"Failed to verify the JRE version to be installed: {version_text or err}", "Only the official Temurin JRE version 17 or higher can be installed.")
     for name in ("zipalign", "aapt2", "apksigner"):
         if not tools[name].is_file():
-            raise C2AError("E0001", f"설치할 Android 도구 파일이 없습니다: {name}", "공식 Build Tools 아카이브를 다시 확인하세요")
+            raise C2AError("E0001", f"There are no Android tool files to install: {name}", "Recheck the official Build Tools archive")
     code, out, err = _run_direct([str(tools["aapt2"]), "version"])
     if code != 0:
-        raise C2AError("E0001", f"aapt2 실행 검증에 실패했습니다: {(out + err).strip()}", "호스트와 맞는 공식 Build Tools 아카이브인지 확인하세요")
+        raise C2AError("E0001", f"Failed to verify aapt2 execution: {(out + err).strip()}", "Make sure it's an official Build Tools archive that's compatible with your host.")
     code, out, err = _run_direct([str(java_path), "-jar", str(tools["apksigner"]), "--version"])
     if code != 0:
-        raise C2AError("E0001", f"apksigner.jar 실행 검증에 실패했습니다: {(out + err).strip()}", "JRE와 공식 apksigner.jar를 확인하세요")
+        raise C2AError("E0001", f"Failed to verify the execution of apksigner.jar: {(out + err).strip()}", "Check JRE and the official apksigner.jar")
     # Build Tools 36.0.0's zipalign may return nonzero for -h; process creation is the check.
     _run_direct([str(tools["zipalign"]), "-h"])
 
@@ -377,7 +377,7 @@ def _run_direct(command: list[str]) -> tuple[int, str, str]:
             encoding="utf-8", errors="replace", timeout=20,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        raise C2AError("E0001", f"설치할 도구를 실행하지 못했습니다: {Path(command[0]).name}: {exc}", "호스트 플랫폼과 공식 도구 아키텍처를 확인하세요") from exc
+        raise C2AError("E0001", f"Failed to launch the tool to be installed: {Path(command[0]).name}: {exc}", "Review the host platform and official tool architecture") from exc
     return result.returncode, result.stdout, result.stderr
 
 
@@ -470,7 +470,7 @@ def setup_toolchain(*, force: bool = False, progress: _PROGRESS | None = None) -
     """Download and atomically install official Build Tools and Temurin JRE."""
     current = toolchain_status()
     if current["ready"] and not force:
-        _notify(progress, "skipped", "필요한 Android 빌드 도구와 Java 17을 이미 사용할 수 있습니다.", 100)
+        _notify(progress, "skipped", "You already have the necessary Android build tools and Java 17.", 100)
         return {"status": "skipped", "reason": "already_available", "toolchain": current}
 
     spec = platform_spec()
@@ -478,7 +478,7 @@ def setup_toolchain(*, force: bool = False, progress: _PROGRESS | None = None) -
     tools_root.mkdir(parents=True, exist_ok=True)
     stage = tools_root / f".setup-{uuid.uuid4().hex}"
     stage.mkdir(mode=0o700)
-    _notify(progress, "prepare", f"{spec.system}/{spec.arch}용 공식 도구를 준비합니다.", 1)
+    _notify(progress, "prepare", f"Preparing official tools for {spec.system}/{spec.arch}.", 1)
     try:
         jre = _asset_metadata(spec)
         build_zip = stage / "build-tools.zip"
@@ -509,20 +509,20 @@ def setup_toolchain(*, force: bool = False, progress: _PROGRESS | None = None) -
         )
         build_extract = stage / "build-tools-extracted"
         jre_extract = stage / "jre-extracted"
-        _notify(progress, "extract", "공식 Android 도구와 Java를 임시 폴더에 풉니다.", 80)
+        _notify(progress, "extract", "Extract the official Android tools and Java to a temporary folder.", 80)
         _safe_extract_zip(build_zip, build_extract)
         if jre_archive.name.lower().endswith(".zip"):
             _safe_extract_zip(jre_archive, jre_extract)
         elif jre_archive.name.lower().endswith((".tar.gz", ".tgz")):
             _safe_extract_tar(jre_archive, jre_extract)
         else:
-            raise C2AError("E0001", f"지원하지 않는 Temurin JRE 압축 형식입니다: {jre_archive.name}", ADOPTIUM_DOCS_URL)
+            raise C2AError("E0001", f"Unsupported Temurin JRE compressed format: {jre_archive.name}", ADOPTIUM_DOCS_URL)
 
         new_build_tools = stage / "new-build-tools"
         new_jre = stage / "new-jre"
         staged_tools = _prepare_build_tools(build_extract, new_build_tools, spec)
         java_path = _prepare_jre(jre_extract, new_jre, spec)
-        _notify(progress, "verify", "압축을 푼 실행 파일과 Java 버전을 확인합니다.", 90)
+        _notify(progress, "verify", "Check the unzipped executable file and the Java version.", 90)
         _validate_staged_tools(staged_tools, java_path)
 
         manifest = {
@@ -554,7 +554,7 @@ def setup_toolchain(*, force: bool = False, progress: _PROGRESS | None = None) -
         build_target = tools_root / "android-build-tools" / BUILD_TOOLS_VERSION
         jre_target = tools_root / "jre"
         manifest_target = tools_root / "toolchain.json"
-        _notify(progress, "install", "확인된 도구를 C2A_HOME/tools에 교체 설치합니다.", 95)
+        _notify(progress, "install", "Replace and install the verified tools in C2A_HOME/tools.", 95)
         _replace_transaction(
             stage,
             [
@@ -563,11 +563,11 @@ def setup_toolchain(*, force: bool = False, progress: _PROGRESS | None = None) -
                 (manifest_stage, manifest_target),
             ],
         )
-        _notify(progress, "done", "빌드 도구 설치가 끝났습니다. 이제 APK를 만들 수 있습니다.", 100)
+        _notify(progress, "done", "The build tools are installed. You can now create an APK.", 100)
         return {"status": "installed", "toolchain": toolchain_status(), "manifest": manifest}
     except C2AError:
         raise
     except (OSError, ValueError, tarfile.TarError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
-        raise C2AError("E0001", f"관리형 빌드 도구 설치에 실패했습니다: {exc}", "기존 도구는 보존됩니다. c2a setup을 다시 실행해 주세요") from exc
+        raise C2AError("E0001", f"Failed to install managed build tool: {exc}", "The existing tool will be retained. Please run the c2a setup again.") from exc
     finally:
         shutil.rmtree(stage, ignore_errors=True)

@@ -185,7 +185,7 @@ def test_sign_failure_removes_partial_output(tmp_path: Path, monkeypatch: pytest
         return SimpleNamespace(returncode=1, stdout="", stderr="simulated failure")
 
     monkeypatch.setattr(sign_module, "run_tool", fail_after_partial_output)
-    with pytest.raises(C2AError, match="apksigner 서명 실패"):
+    with pytest.raises(C2AError, match="apksigner signing failed"):
         sign_apk(source, target, key, "password")
 
     assert not target.exists()

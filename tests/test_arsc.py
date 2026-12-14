@@ -41,7 +41,7 @@ def test_absent_color_is_not_silently_ignored() -> None:
         {
             "code": "SPLASH_COLOR_STATIC",
             "severity": "warn",
-            "detail": "resources.arsc에서 not_a_real_color 색상 값을 찾지 못했습니다",
+            "detail": "Could not find color value for not_a_real_color in resources.arsc.",
         },
     )
 

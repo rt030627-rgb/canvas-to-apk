@@ -120,6 +120,14 @@ fn log_desktop_error(message: &str) {
     log_desktop_message(&format!("ERROR {message}"));
 }
 
+fn desktop_language() -> String {
+    std::env::var("C2A_LANG")
+        .ok()
+        .map(|value| value.trim().to_ascii_lowercase())
+        .filter(|value| value == "en" || value == "ko")
+        .unwrap_or_else(|| "en".to_owned())
+}
+
 fn stop_sidecar<R: Runtime>(app: &AppHandle<R>) {
     let Some(state) = app.try_state::<SidecarChild>() else {
         return;
@@ -163,6 +171,7 @@ fn main() {
             let (mut events, child) = command
                 .args(["--host", "127.0.0.1", "--port", "0", "--preview-port", "0"])
                 .env("C2A_PARENT_PID", std::process::id().to_string())
+                .env("C2A_LANG", desktop_language())
                 .set_process_group(true)
                 .spawn()
                 .map_err(|error| {
@@ -270,7 +279,7 @@ fn main() {
                         }
                         CommandEvent::Terminated(_) => {
                             if !ready_sent {
-                                let message = "사이드카가 준비되기 전에 종료됐습니다";
+                                let message = "The sidecar exited before it was ready";
                                 log_desktop_error(&format!("SIDECAR_TERMINATED_BEFORE_READY {message}"));
                                 let _ = ready_sender.send(Err(message.to_owned()));
                             }
@@ -292,7 +301,7 @@ fn main() {
                 Err(error) => {
                     log_desktop_error(&format!("SIDECAR_STARTUP_TIMEOUT {error}"));
                     stop_sidecar(&app.handle());
-                    return Err(std::io::Error::other(format!("사이드카 준비 시간 초과: {error}")).into());
+                    return Err(std::io::Error::other(format!("Sidecar startup timed out: {error}")).into());
                 }
             };
             let parsed = match url::Url::parse(&target) {
@@ -307,7 +316,7 @@ fn main() {
                 || parsed.host_str() != Some("127.0.0.1")
                 || parsed.query_pairs().all(|(key, value)| key != "t" || value.is_empty())
             {
-                let message = "사이드카가 안전하지 않은 UI URL을 반환했습니다";
+                let message = "The sidecar returned an unsafe UI URL";
                 log_desktop_error(&format!("SIDECAR_UNSAFE_URL {target}: {message}"));
                 stop_sidecar(&app.handle());
                 return Err(std::io::Error::other(message).into());

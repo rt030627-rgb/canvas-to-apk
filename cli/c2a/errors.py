@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .i18n import translate
+
 EXIT_BY_PREFIX = {
     "E00": 2,
     "E01": 1,
@@ -25,10 +27,12 @@ class C2AError(Exception):
         hint: str = "",
         exit_code: int | None = None,
     ) -> None:
-        super().__init__(msg)
+        localized_msg = translate(msg)
+        localized_hint = translate(hint)
+        super().__init__(localized_msg)
         self.code = code
-        self.msg = msg
-        self.hint = hint
+        self.msg = localized_msg
+        self.hint = localized_hint
         base = EXIT_OVERRIDE.get(code, EXIT_BY_PREFIX.get(code[:3], 1))
         self.exit_code = exit_code if exit_code is not None else base
 

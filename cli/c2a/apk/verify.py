@@ -40,26 +40,26 @@ def verify_apk(
 ) -> ApkVerification:
     path = Path(apk)
     if not path.is_file():
-        raise C2AError("E0506", f"검증할 APK가 없습니다: {path}", "서명 출력 경로를 확인하세요")
+        raise C2AError("E0506", f"The APK to verify does not exist: {path}", "Check the signed output path.")
     signer = find_tool("apksigner", apksigner)
     signer_result = run_tool([signer, "verify", "--print-certs", "-v", str(path)])
     signature_output = (signer_result.stdout + "\n" + signer_result.stderr).strip()
     if signer_result.returncode != 0:
-        raise C2AError("E0506", f"apksigner 검증 실패: {signature_output[-1600:]}", "APK 서명 단계와 파일 무결성을 확인하세요")
+        raise C2AError("E0506", f"apksigner verification failed: {signature_output[-1600:]}", "Check the APK signing step and file integrity.")
     schemes = {int(version): match.lower() == "true" for version, match in _SCHEME_RE.findall(signature_output)}
     v2 = schemes.get(2, False)
     v3 = schemes.get(3, False)
     if (require_v2 and not v2) or (require_v3 and not v3):
-        raise C2AError("E0506", f"APK 서명 스킴이 요구 조건을 충족하지 않습니다 (v2={v2}, v3={v3})", "P1-4는 v2와 v3 서명을 요구합니다")
+        raise C2AError("E0506", f"APK signature schemes do not meet requirements (v2={v2}, v3={v3})", "P1-4 requires v2 and v3 signatures.")
 
     aapt = find_tool("aapt2", aapt2)
     badging_result = run_tool([aapt, "dump", "badging", str(path)])
     badging_output = (badging_result.stdout + "\n" + badging_result.stderr).strip()
     if badging_result.returncode != 0:
-        raise C2AError("E0506", f"aapt2 dump badging 실패: {badging_output[-1600:]}", "바이너리 매니페스트와 리소스 테이블을 확인하세요")
+        raise C2AError("E0506", f"APK metadata aapt2 dump badging failed: {badging_output[-1600:]}", "Check the binary manifest and resource table.")
     match = _PACKAGE_RE.search(badging_output)
     if not match:
-        raise C2AError("E0506", "aapt2 dump badging 결과에서 package/version을 찾지 못했습니다", "APK 매니페스트의 package와 버전 속성을 확인하세요")
+        raise C2AError("E0506", "Could not find package/version in the aapt2 dump badging output.", "Check the package and version attributes in the APK manifest.")
     certificates = tuple(value.lower() for value in _CERT_RE.findall(signature_output))
     return ApkVerification(
         path=path,

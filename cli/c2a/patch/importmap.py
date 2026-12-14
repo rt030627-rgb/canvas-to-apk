@@ -65,11 +65,11 @@ def _has_mapping(specifier: str, mapping: dict[str, Any]) -> bool:
 def _parse_map(raw: str) -> dict[str, Any]:
     value = json.loads(raw)
     if not isinstance(value, dict):
-        raise ValueError("import map 최상위 값은 object여야 합니다")  # noqa: TRY004 -- malformed user data is a validation error
+        raise ValueError("The top-level import map value must be an object.")  # noqa: TRY004 -- malformed user data is a validation error
     if "imports" in value and not isinstance(value["imports"], dict):
-        raise ValueError("import map imports는 object여야 합니다")
+        raise ValueError("import map imports must be an object.")
     if "scopes" in value and not isinstance(value["scopes"], dict):
-        raise ValueError("import map scopes는 object여야 합니다")
+        raise ValueError("import map scopes must be an object.")
     return value
 
 
@@ -141,9 +141,9 @@ def merge_importmap(
             invalid_error = str(exc)
             break
     if invalid_error is not None:
-        detail = f"기존 import map JSON을 해석하지 못했습니다: {invalid_error}"
+        detail = f"Existing import map JSON could not be parsed: {invalid_error}"
         if strict:
-            raise C2AError("E0206", detail, "import map JSON을 수정하세요")
+            raise C2AError("E0206", detail, "Fix the import map JSON.")
         warnings.append({"code": "IMPORTMAP_INVALID", "severity": "warn", "detail": detail[:500]})
         return source, {"mode": "skipped_invalid", "sources": []}, warnings
 
@@ -167,9 +167,9 @@ def merge_importmap(
 
     unknown = [item for item in bare if not _has_mapping(item, merged)]
     if unknown:
-        detail = "매핑되지 않은 bare import: " + ", ".join(unknown)
+        detail = "Unmapped bare import: " + ", ".join(unknown)
         if strict:
-            raise C2AError("E0206", detail, "import map에 명시적으로 매핑하세요")
+            raise C2AError("E0206", detail, "Map it explicitly in the import map.")
         warnings.append({"code": "BARE_IMPORT_UNMAPPED", "severity": "warn", "detail": detail})
 
     existing_first = maps[0] if maps else None
@@ -180,7 +180,7 @@ def merge_importmap(
         warnings.append({
             "code": "E0204",
             "severity": "info",
-            "detail": "기존 import map을 첫 type=module 스크립트 앞으로 이동했습니다",
+            "detail": "Moved the existing import map before the first type=module script.",
         })
 
     edits: list[tuple[int, int, str]] = []

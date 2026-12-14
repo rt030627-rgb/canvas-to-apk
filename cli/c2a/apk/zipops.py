@@ -27,7 +27,7 @@ _ICON_REPLACEMENT = re.compile(r"^res/mipmap-(?:mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi)-
 
 def _zip_error(message: str, *, missing: bool = False) -> C2AError:
     code = "E0405" if missing else "E0406"
-    return C2AError(code, message, "템플릿 APK와 ZIP 엔트리 구성을 확인하세요")
+    return C2AError(code, message, "Check the template APK and ZIP entry layout.")
 
 
 def _extra_fields(extra: bytes, *, tolerate_zero_padding: bool = False) -> list[tuple[int, bytes]]:
@@ -39,13 +39,13 @@ def _extra_fields(extra: bytes, *, tolerate_zero_padding: bool = False) -> list[
         if len(remaining) < 4:
             if tolerate_zero_padding and not any(remaining):
                 break
-            raise _zip_error("ZIP extra field 헤더가 잘렸습니다")
+            raise _zip_error("The ZIP extra field header is truncated.")
         kind, length = struct.unpack_from("<HH", extra, cursor)
         end = cursor + 4 + length
         if end > len(extra):
             if tolerate_zero_padding and not any(remaining):
                 break
-            raise _zip_error("ZIP extra field 데이터가 잘렸습니다")
+            raise _zip_error("The ZIP extra field data is truncated.")
         fields.append((kind, extra[cursor + 4 : end]))
         cursor = end
     return fields
@@ -55,11 +55,11 @@ def _pack_extra(fields: list[tuple[int, bytes]]) -> bytes:
     out = bytearray()
     for kind, value in fields:
         if len(value) > 0xFFFF:
-            raise _zip_error("ZIP extra field가 너무 큽니다")
+            raise _zip_error("The ZIP extra field is too large.")
         out.extend(struct.pack("<HH", kind, len(value)))
         out.extend(value)
     if len(out) > 0xFFFF:
-        raise _zip_error("ZIP extra field 총 길이가 65535바이트를 초과합니다")
+        raise _zip_error("The total ZIP extra field length exceeds 65535 bytes.")
     return bytes(out)
 
 
@@ -90,8 +90,8 @@ class _Entry:
             try:
                 return zlib.decompress(self.compressed_data, -15)
             except zlib.error as exc:
-                raise _zip_error(f"{self.name}: deflate 페이로드가 손상됐습니다: {exc}") from exc
-        raise _zip_error(f"지원하지 않는 ZIP 압축 방식 {self.method}: {self.name}")
+                raise _zip_error(f"{self.name}: Malformed deflate payload: {exc}") from exc
+        raise _zip_error(f"Unsupported ZIP compression method {self.method}: {self.name}")
 
 
 class SurgicalZip:
@@ -110,69 +110,69 @@ class SurgicalZip:
         except C2AError:
             raise
         except (OSError, ValueError, struct.error, OverflowError) as exc:
-            raise _zip_error(f"APK ZIP을 읽지 못했습니다: {exc}") from exc
+            raise _zip_error(f"Could not read APK ZIP: {exc}") from exc
 
     def _parse(self, data: bytes) -> None:
         search_start = max(0, len(data) - (0xFFFF + 22))
         eocd_pos = data.rfind(b"PK\x05\x06", search_start)
         if eocd_pos < 0 or eocd_pos + 22 > len(data):
-            raise _zip_error("ZIP EOCD 레코드가 없습니다")
+            raise _zip_error("The ZIP EOCD record is missing.")
         sig, disk, cd_disk, on_disk, total, cd_size, cd_offset, comment_len = struct.unpack_from("<IHHHHIIH", data, eocd_pos)
         if sig != _EOCD_SIG or eocd_pos + 22 + comment_len != len(data):
-            raise _zip_error("ZIP EOCD 길이 또는 아카이브 주석이 잘못되었습니다")
+            raise _zip_error("The ZIP EOCD length or archive comment is invalid.")
         if disk or cd_disk or on_disk != total:
-            raise _zip_error("다중 디스크 ZIP은 지원하지 않습니다")
+            raise _zip_error("Multi-disk ZIPs are not supported.")
         if total == 0xFFFF or cd_size == _MAX_U32 or cd_offset == _MAX_U32:
-            raise _zip_error("ZIP64 아카이브는 지원하지 않습니다")
+            raise _zip_error("ZIP64 archives are not supported.")
         if cd_offset + cd_size > eocd_pos:
-            raise _zip_error("중앙 디렉터리가 EOCD를 벗어납니다")
+            raise _zip_error("The central directory extends beyond the EOCD.")
         self._archive_comment = data[eocd_pos + 22 :]
         cursor = cd_offset
         seen: set[str] = set()
         for _ in range(total):
             if cursor + 46 > cd_offset + cd_size:
-                raise _zip_error("중앙 디렉터리 레코드가 잘렸습니다")
+                raise _zip_error("The central directory record is truncated.")
             fields = struct.unpack_from("<IHHHHHHIIIHHHHHII", data, cursor)
             (signature, _made, _needed, flags, method, _time, _date, crc, csize, usize,
              name_len, extra_len, comment_len, disk_start, _int_attr, _ext_attr, local_off) = fields
             if signature != _CENTRAL_SIG:
-                raise _zip_error("중앙 디렉터리 시그니처가 잘못되었습니다")
+                raise _zip_error("The central directory signature is invalid.")
             if disk_start or csize == _MAX_U32 or usize == _MAX_U32 or local_off == _MAX_U32:
-                raise _zip_error("ZIP64 또는 분할 ZIP 엔트리는 지원하지 않습니다")
+                raise _zip_error("ZIP64 or split ZIP entries are not supported.")
             if flags & (_FLAG_DATA_DESCRIPTOR | _FLAG_ENCRYPTED):
-                raise _zip_error("데이터 디스크립터/암호화 ZIP 엔트리는 지원하지 않습니다")
+                raise _zip_error("Data-descriptor/encrypted ZIP entries are not supported.")
             record_end = cursor + 46 + name_len + extra_len + comment_len
             if record_end > cd_offset + cd_size:
-                raise _zip_error("중앙 디렉터리 이름/extra/comment가 잘렸습니다")
+                raise _zip_error("The central directory name/extra/comment is truncated.")
             name_bytes = data[cursor + 46 : cursor + 46 + name_len]
             central_extra = data[cursor + 46 + name_len : cursor + 46 + name_len + extra_len]
             try:
                 name = name_bytes.decode("utf-8" if flags & 0x800 else "cp437")
             except UnicodeDecodeError as exc:
-                raise _zip_error(f"ZIP 파일명이 잘못되었습니다: {exc}") from exc
+                raise _zip_error(f"Invalid ZIP filename: {exc}") from exc
             if name in seen:
-                raise _zip_error(f"중복 ZIP 엔트리 이름입니다: {name}")
+                raise _zip_error(f"Duplicate ZIP entry name: {name}")
             seen.add(name)
             if method not in (_STORED, _DEFLATED):
-                raise _zip_error(f"지원하지 않는 ZIP 압축 방식 {method}: {name}")
+                raise _zip_error(f"Unsupported ZIP compression method {method}: {name}")
             if local_off + 30 > cd_offset:
-                raise _zip_error(f"로컬 파일 헤더 오프셋이 잘못되었습니다: {name}")
+                raise _zip_error(f"Invalid local file header offset: {name}")
             local_fields = struct.unpack_from("<IHHHHHIIIHH", data, local_off)
             (local_sig, _local_needed, local_flags, local_method, _ltime, _ldate,
              local_crc, local_csize, local_usize, local_name_len, local_extra_len) = local_fields
             if local_sig != _LOCAL_SIG:
-                raise _zip_error(f"로컬 파일 헤더 시그니처가 잘못되었습니다: {name}")
+                raise _zip_error(f"Invalid local file header signature: {name}")
             if local_flags != flags or local_method != method:
-                raise _zip_error(f"중앙/로컬 헤더 속성이 다릅니다: {name}")
+                raise _zip_error(f"Central and local header attributes differ: {name}")
             local_end = local_off + 30 + local_name_len + local_extra_len
             if local_end + csize > cd_offset:
-                raise _zip_error(f"로컬 페이로드가 중앙 디렉터리와 겹칩니다: {name}")
+                raise _zip_error(f"Local payload overlaps the central directory: {name}")
             local_name = data[local_off + 30 : local_off + 30 + local_name_len]
             if local_name != name_bytes:
-                raise _zip_error(f"중앙/로컬 파일명이 다릅니다: {name}")
+                raise _zip_error(f"Central and local filenames differ: {name}")
             local_extra = data[local_off + 30 + local_name_len : local_end]
             if (local_crc, local_csize, local_usize) != (crc, csize, usize):
-                raise _zip_error(f"데이터 디스크립터 없이 로컬/중앙 크기·CRC가 다릅니다: {name}")
+                raise _zip_error(f"Local/central sizes or CRC differ without a data descriptor: {name}")
             _extra_fields(local_extra, tolerate_zero_padding=True)
             _extra_fields(central_extra)
             compressed_data = data[local_end : local_end + csize]
@@ -194,7 +194,7 @@ class SurgicalZip:
             self._by_name[name] = entry
             cursor = record_end
         if cursor != cd_offset + cd_size:
-            raise _zip_error("중앙 디렉터리 크기가 엔트리 합계와 다릅니다")
+            raise _zip_error("The central directory size differs from the entry total.")
 
     def names(self) -> tuple[str, ...]:
         return tuple(entry.name for entry in self.entries)
@@ -205,13 +205,13 @@ class SurgicalZip:
     def read(self, name: str) -> bytes:
         entry = self._by_name.get(name)
         if entry is None:
-            raise _zip_error(f"템플릿 ZIP 엔트리가 없습니다: {name}", missing=True)
+            raise _zip_error(f"Template ZIP entry is missing: {name}", missing=True)
         return self._replacements.get(name, (entry.data(), entry.method))[0]
 
     def raw_payload(self, name: str) -> bytes:
         entry = self._by_name.get(name)
         if entry is None:
-            raise _zip_error(f"템플릿 ZIP 엔트리가 없습니다: {name}", missing=True)
+            raise _zip_error(f"Template ZIP entry is missing: {name}", missing=True)
         if name in self._replacements:
             data, method = self._replacements[name]
             return data if method == _STORED else _deflate(data, 6)
@@ -220,22 +220,22 @@ class SurgicalZip:
     def method(self, name: str) -> int:
         entry = self._by_name.get(name)
         if entry is None:
-            raise _zip_error(f"템플릿 ZIP 엔트리가 없습니다: {name}", missing=True)
+            raise _zip_error(f"Template ZIP entry is missing: {name}", missing=True)
         return self._replacements.get(name, (b"", entry.method))[1]
 
     def replace(self, name: str, data: bytes, method: str = "deflate") -> None:
         if name not in self._by_name:
-            raise _zip_error(f"교체할 템플릿 ZIP 엔트리가 없습니다: {name}", missing=True)
+            raise _zip_error(f"Template ZIP entry to replace is missing: {name}", missing=True)
         if name not in _FIXED_REPLACEMENTS and not _ICON_REPLACEMENT.fullmatch(name):
-            raise C2AError("E0406", f"P1-4 고정 교체 목록에 없는 ZIP 엔트리입니다: {name}", "매니페스트·웹 자산·15개 런처 PNG·패치된 resources.arsc만 교체하세요")
+            raise C2AError("E0406", f"ZIP entry is not in the P1-4 fixed replacement list: {name}", "Replace only the manifest, web assets, 15 launcher PNGs, and patched resources.arsc.")
         if not isinstance(data, bytes):
-            raise TypeError("ZIP 엔트리 교체 데이터는 bytes여야 합니다")
+            raise TypeError("ZIP entry replacement data must be bytes.")
         if method == "deflate":
             method_id = _DEFLATED
         elif method == "stored":
             method_id = _STORED
         else:
-            raise ValueError(f"지원하지 않는 ZIP 교체 압축 방식: {method}")
+            raise ValueError(f"Unsupported ZIP replacement compression method: {method}")
         if name == "resources.arsc":
             method_id = _STORED
         self._replacements[name] = (data, method_id)
@@ -253,9 +253,9 @@ class SurgicalZip:
             crc = binascii.crc32(data) & _MAX_U32
             size = len(data)
         if entry.name == "resources.arsc" and method != _STORED:
-            raise C2AError("E0404", "resources.arsc는 STORED여야 합니다", "템플릿을 다시 베이킹하세요")
+            raise C2AError("E0404", "resources.arsc must be STORED.", "Bake the template again.")
         if any(value > _MAX_U32 for value in (len(compressed), size)):
-            raise _zip_error("ZIP64가 필요한 크기의 APK 엔트리는 지원하지 않습니다")
+            raise _zip_error("APK entries requiring ZIP64-sized fields are not supported.")
         return method, crc, size, len(compressed)
 
     @staticmethod
@@ -280,7 +280,7 @@ class SurgicalZip:
 
     def write(self, dst: str | Path, align: int = 4) -> Path:
         if align <= 0 or align & (align - 1):
-            raise ValueError("align은 2의 거듭제곱이어야 합니다")
+            raise ValueError("align must be a power of 2.")
         target = Path(dst)
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -304,7 +304,7 @@ class SurgicalZip:
                     # Deflated entries need no data alignment; retain their local extra bytes.
                     local_extra_bytes = entry.local_extra
                 if len(local_extra_bytes) > 0xFFFF:
-                    raise _zip_error(f"로컬 extra field가 너무 큽니다: {entry.name}")
+                    raise _zip_error(f"Local extra field is too large: {entry.name}")
                 local_header = bytearray(entry.local)
                 struct.pack_into("<H", local_header, 8, method)
                 struct.pack_into("<I", local_header, 14, crc)
@@ -340,7 +340,7 @@ class SurgicalZip:
                 output.extend(record)
             cd_size = len(output) - cd_offset
             if len(self.entries) >= 0xFFFF or cd_offset > _MAX_U32 or cd_size > _MAX_U32:
-                raise _zip_error("ZIP64가 필요한 APK는 지원하지 않습니다")
+                raise _zip_error("APKs requiring ZIP64 are not supported.")
             output.extend(
                 struct.pack(
                     "<IHHHHIIH",
@@ -360,7 +360,7 @@ class SurgicalZip:
         except C2AError:
             raise
         except (OSError, ValueError, struct.error, OverflowError, zlib.error) as exc:
-            raise _zip_error(f"APK ZIP을 다시 쓰지 못했습니다: {exc}") from exc
+            raise _zip_error(f"Could not rewrite APK ZIP: {exc}") from exc
 
 
 def rewrite_zip(src: str | Path, dst: str | Path, replacements: Mapping[str, tuple[bytes, str]], *, align: int = 4) -> Path:

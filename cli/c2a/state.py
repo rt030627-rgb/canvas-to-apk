@@ -85,8 +85,8 @@ def home_dir() -> Path:
         return candidate
     raise C2AError(
         "E0501",
-        f"C2A_HOME은 저장소 내부에 둘 수 없습니다: {candidate}",
-        "C2A_HOME을 저장소 밖의 디렉터리로 지정하세요",
+        f"C2A_HOME cannot be placed inside the repository: {candidate}",
+        "Set C2A_HOME to a directory outside the repository.",
     )
 
 
@@ -104,7 +104,7 @@ def master_key_path() -> Path:
 
 def _safe_pkg(pkg: str) -> str:
     if not isinstance(pkg, str) or not _PACKAGE_FILE_RE.fullmatch(pkg) or pkg in {".", ".."}:
-        raise ValueError(f"유효하지 않은 패키지 식별자입니다: {pkg!r}")
+        raise ValueError(f"Invalid package identifier: {pkg!r}")
     return pkg
 
 
@@ -191,7 +191,7 @@ def _atomic_bytes(path: Path, contents: bytes, *, mode: int = 0o600) -> None:
 def _read_object(path: Path) -> dict[str, Any]:
     parsed = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(parsed, dict):
-        raise ValueError(f"JSON 객체가 아닙니다: {path}")  # noqa: TRY004
+        raise ValueError(f"Not a JSON object: {path}")  # noqa: TRY004
     return parsed
 
 
@@ -236,8 +236,8 @@ def _migrate_legacy() -> None:
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
         raise C2AError(
             "E0504",
-            f"구버전 상태 파일을 패키지별 파일로 옮기지 못했습니다: {exc}",
-            "state.json을 보존한 뒤 JSON과 패키지 키를 확인하세요",
+            f"Failed to move the old version status file to the package-specific file: {exc}",
+            "After saving state.json, check the JSON and package key.",
         ) from exc
 
 
@@ -316,7 +316,7 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         local_free.argtypes = [ctypes.c_void_p]
         local_free.restype = ctypes.c_void_p
     except (AttributeError, OSError) as exc:
-        print(f"경고: {target.name} Win32 ACL API를 불러오지 못했습니다: {exc}", file=sys.stderr)
+        print(f"Warning: {target.name} Failed to load the Win32 ACL API: {exc}", file=sys.stderr)
         return False
 
     security_descriptor = ctypes.c_void_p()
@@ -336,12 +336,12 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         )
         if status != 0:
             print(
-                f"경고: {target.name} GetNamedSecurityInfoW 실패: 반환 코드={status}.",
+                f"Warning: {target.name} GetNamedSecurityInfoW failed: Return code={status}.",
                 file=sys.stderr,
             )
             return False
         if not dacl.value:
-            print(f"경고: {target.name} DACL이 없습니다.", file=sys.stderr)
+            print(f"Warning: {target.name} No DACL.", file=sys.stderr)
             return False
 
         acl_info = _ACL_SIZE_INFORMATION()
@@ -352,31 +352,31 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
             _ACL_SIZE_INFORMATION_CLASS,
         ):
             print(
-                f"경고: {target.name} GetAclInformation 실패: GetLastError={_windows_last_error()}",
+                f"Warning: {target.name} GetAclInformation failed: GetLastError={_windows_last_error()}",
                 file=sys.stderr,
             )
             return False
         if acl_info.AceCount != 1:
             print(
-                f"경고: {target.name} DACL AceCount={acl_info.AceCount}; 단일 ACE가 아닙니다.",
+                f"Warning: {target.name} DACL AceCount={acl_info.AceCount}; Not a single ACE.",
                 file=sys.stderr,
             )
             return False
 
         ace_pointer = ctypes.c_void_p()
         if not get_ace(dacl, 0, ctypes.byref(ace_pointer)):
-            print(f"경고: {target.name} GetAce 실패: GetLastError={_windows_last_error()}", file=sys.stderr)
+            print(f"Warning: {target.name} GetAce failed: GetLastError={_windows_last_error()}", file=sys.stderr)
             return False
         ace = ctypes.cast(ace_pointer, ctypes.POINTER(_ACCESS_ALLOWED_ACE)).contents
         if ace.AceType != _ACCESS_ALLOWED_ACE_TYPE:
             print(
-                f"경고: {target.name} ACE 유형이 ACCESS_ALLOWED_ACE가 아닙니다: AceType={ace.AceType}.",
+                f"Warning: {target.name} ACE type is not ACCESS_ALLOWED_ACE: AceType={ace.AceType}.",
                 file=sys.stderr,
             )
             return False
         if ace.AceFlags & _INHERITED_ACE:
             print(
-                f"경고: {target.name} ACE에 상속 플래그가 있습니다: AceFlags=0x{ace.AceFlags:02x}.",
+                f"Warning: {target.name} ACE has an inheritance flag: AceFlags=0x{ace.AceFlags:02x}.",
                 file=sys.stderr,
             )
             return False
@@ -384,7 +384,7 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         minimum_ace_size = ctypes.sizeof(_ACCESS_ALLOWED_ACE) + 8
         if ace.AceSize < minimum_ace_size:
             print(
-                f"경고: {target.name} ACE 크기가 SID를 담기에 작습니다: AceSize={ace.AceSize}.",
+                f"Warning: {target.name} ACE is too small to contain the SID: AceSize={ace.AceSize}.",
                 file=sys.stderr,
             )
             return False
@@ -393,14 +393,14 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         sid_pointer = ctypes.c_void_p(sid_address)
         if not convert_sid(sid_pointer, ctypes.byref(sid_string)):
             print(
-                f"경고: {target.name} ConvertSidToStringSidW 실패: GetLastError={_windows_last_error()}",
+                f"Warning: {target.name} ConvertSidToStringSidW failed: GetLastError={_windows_last_error()}.",
                 file=sys.stderr,
             )
             return False
         actual_sid = sid_string.value or ""
         if actual_sid.upper() != user_sid.upper():
             print(
-                f"경고: {target.name} ACE SID 불일치: 예상={user_sid}, 실제={actual_sid}.",
+                f"Warning: {target.name} ACE SID mismatch: expected={user_sid}, actual={actual_sid}.",
                 file=sys.stderr,
             )
             return False
@@ -411,8 +411,8 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
         unexpected_mask = mask & ~_WINDOWS_RW_ACL_MASK
         if missing_mask:
             print(
-                f"경고: {target.name} ACL Mask=0x{mask:08x}에 필수 읽기/쓰기 권한이 없습니다 "
-                f"(누락=0x{missing_mask:08x}).",
+                f"Warning: {target.name} ACL mask 0x{mask:08x} is missing required read/write permissions "
+                f"(missing=0x{missing_mask:08x}).",
                 file=sys.stderr,
             )
             return False
@@ -424,36 +424,36 @@ def _verify_windows_file_dacl(path: str | Path, user_sid: str) -> bool:
                 extra_rights.append("WRITE_OWNER")
             detail = f" ({', '.join(extra_rights)})" if extra_rights else ""
             print(
-                f"경고: {target.name} ACL Mask=0x{mask:08x}에 허용되지 않은 권한이 있습니다 "
-                f"(초과=0x{unexpected_mask:08x}{detail}).",
+                f"Warning: {target.name} ACL mask 0x{mask:08x} contains permissions that are not allowed "
+                f"(extra=0x{unexpected_mask:08x}{detail}).",
                 file=sys.stderr,
             )
             return False
         return True
     except (AttributeError, OSError, TypeError, ValueError) as exc:
-        print(f"경고: {target.name} Win32 DACL 재검증 실패: {exc}", file=sys.stderr)
+        print(f"Warning: {target.name} Win32 DACL revalidation failed: {exc}", file=sys.stderr)
         return False
     finally:
         if sid_string:
             try:
                 if local_free(ctypes.cast(sid_string, ctypes.c_void_p)):
                     print(
-                        f"경고: {target.name} SID 문자열 메모리 해제 실패: "
+                        f"Warning: failed to free the SID string for {target.name}: "
                         f"GetLastError={_windows_last_error()}",
                         file=sys.stderr,
                     )
             except (OSError, TypeError, ValueError) as exc:
-                print(f"경고: {target.name} SID 문자열 메모리 해제 중 오류: {exc}", file=sys.stderr)
+                print(f"Warning: {target.name} Error releasing SID string memory: {exc}", file=sys.stderr)
         if security_descriptor.value:
             try:
                 if local_free(security_descriptor):
                     print(
-                        f"경고: {target.name} 보안 설명자 메모리 해제 실패: "
+                        f"Warning: failed to free the security descriptor for {target.name}: "
                         f"GetLastError={_windows_last_error()}",
                         file=sys.stderr,
                     )
             except (OSError, TypeError, ValueError) as exc:
-                print(f"경고: {target.name} 보안 설명자 메모리 해제 중 오류: {exc}", file=sys.stderr)
+                print(f"Warning: {target.name} Error uninitializing security descriptor memory: {exc}", file=sys.stderr)
 
 
 def protect_private_file(path: str | Path) -> bool:
@@ -463,7 +463,7 @@ def protect_private_file(path: str | Path) -> bool:
         if os.name == "nt":
             user_sid = _current_windows_sid()
             if user_sid is None:
-                print(f"경고: {target.name} 현재 사용자 SID를 확인하지 못했습니다.", file=sys.stderr)
+                print(f"Warning: {target.name} The current user's SID could not be verified.", file=sys.stderr)
                 return False
             result = subprocess.run(
                 ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{user_sid}:(R,W)"],
@@ -475,7 +475,7 @@ def protect_private_file(path: str | Path) -> bool:
             )
             if result.returncode != 0:
                 print(
-                    f"경고: icacls로 {target.name} 접근 권한을 제한하지 못했습니다: "
+                    f"Warning: icacls could not restrict access to {target.name}: "
                     f"returncode={result.returncode}, stderr={result.stderr.strip()}",
                     file=sys.stderr,
                 )
@@ -484,7 +484,7 @@ def protect_private_file(path: str | Path) -> bool:
         os.chmod(target, 0o600)
         return True
     except (OSError, subprocess.SubprocessError) as exc:
-        print(f"경고: {target.name} 권한을 제한하지 못했습니다: {exc}", file=sys.stderr)
+        print(f"Warning: failed to restrict permissions for {target.name}: {exc}", file=sys.stderr)
         return False
 
 
@@ -519,13 +519,13 @@ def master_key() -> bytes:
         try:
             key = path.read_bytes()
         except OSError as exc:
-            raise C2AError("E0501", f"master.key를 읽지 못했습니다: {exc}", str(path.parent)) from exc
+            raise C2AError("E0501", f"Failed to read master.key: {exc}", str(path.parent)) from exc
     if len(key) != 32:
-        raise C2AError("E0501", "master.key 크기가 32바이트가 아닙니다", "키 파일을 안전한 백업에서 복구하세요")
+        raise C2AError("E0501", "The master.key size is not 32 bytes.", "Restore the key file from a secure backup")
     if not protect_private_file(path):
         if created:
             path.unlink(missing_ok=True)
-        raise C2AError("E0501", "master.key 권한을 제한하지 못했습니다", "C2A_HOME의 파일 권한을 확인하세요")
+        raise C2AError("E0501", "Failed to restrict master.key permissions", "Check the file permissions of C2A_HOME.")
     return key
 
 
@@ -556,8 +556,8 @@ def load(pkg: str) -> dict[str, Any]:
             return recovered
         raise C2AError(
             "E0504",
-            f"패키지 상태와 백업이 모두 손상되었습니다: {pkg}",
-            "state 파일을 보존하고 수동으로 복구하세요",
+            f"Both the package status and the backup are corrupted: {pkg}",
+            "Preserve the state file and restore it manually.",
         ) from exc
 
 
@@ -565,7 +565,7 @@ def save(pkg: str, st: dict[str, Any]) -> None:
     """Atomically replace only this package's state and retain its .bak."""
     _safe_pkg(pkg)
     if not isinstance(st, dict):
-        raise TypeError("state 값은 JSON 객체여야 합니다")
+        raise TypeError("The state value must be a JSON object.")
     _ensure_layout()
     _atomic_json(_state_path(pkg), st)
 
@@ -575,14 +575,14 @@ def bump(pkg: str, name: str, *, version_code: int | None = None) -> int:
     st = load(pkg)
     old = st.get("versionCode", 0)
     if isinstance(old, bool) or not isinstance(old, int) or old < 0:
-        raise C2AError("E0505", f"기존 versionCode 값이 올바르지 않습니다: {old!r}", "state 파일을 확인하세요")
+        raise C2AError("E0505", f"The existing versionCode is invalid: {old!r}", "Check the state file")
     if version_code is None:
         next_code = old + 1
     elif isinstance(version_code, bool) or not isinstance(version_code, int) or version_code <= old:
         raise C2AError(
             "E0505",
-            f"versionCode는 이전 값({old})보다 커야 합니다: {version_code!r}",
-            "--version-code에 더 큰 정수를 지정하세요",
+            f"versionCode must be greater than the previous value ({old}): {version_code!r}",
+            "Specify a larger integer for --version-code.",
         )
     else:
         next_code = version_code
@@ -625,7 +625,7 @@ def forget(pkg: str) -> bool:
         current = load(pkg) if path.exists() else {}
         generation = current.get("keyGeneration", 0)
         if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
-            raise C2AError("E0504", f"state의 keyGeneration 값이 올바르지 않습니다: {pkg}", "상태 파일의 키 세대를 확인하세요")
+            raise C2AError("E0504", f"The keyGeneration value of the state is incorrect: {pkg}", "Check the key generation in the status file.")
         if generation:
             _atomic_json(path, {"keyGeneration": generation}, backup=False)
         else:
@@ -650,7 +650,7 @@ def _rotate_key_locked(pkg: str) -> bool:
     st = load(pkg)
     generation = st.get("keyGeneration", 0)
     if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
-        raise C2AError("E0504", f"state의 keyGeneration 값이 올바르지 않습니다: {pkg}", "상태 파일의 키 세대를 확인하세요")
+        raise C2AError("E0504", f"The keyGeneration value of the state is incorrect: {pkg}", "Check the key generation in the status file.")
     st["keyGeneration"] = generation + 1
     st.pop("certSha256", None)
     save(pkg, st)

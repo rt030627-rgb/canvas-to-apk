@@ -40,7 +40,7 @@ def template_apk() -> Path:
             return candidate.resolve()
     raise C2AError(
         "E0003",
-        "템플릿 APK가 없습니다",
+        "No template APK available",
         "python tools/bake_template.py",
     )
 
@@ -62,7 +62,7 @@ def template_manifest() -> Path:
             return candidate.resolve()
     raise C2AError(
         "E0003",
-        "템플릿 manifest.json이 없습니다",
+        "Template manifest.json is missing",
         "python tools/bake_template.py",
     )
 

@@ -11,7 +11,9 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 GUIDE_IMAGE_DIR = STATIC_DIR / "guide"
 GUIDE_IMAGES = {
     "install-source-setting.svg": GUIDE_IMAGE_DIR / "install-source-setting.svg",
+    "install-source-setting-ko.svg": GUIDE_IMAGE_DIR / "install-source-setting-ko.svg",
     "install-confirmation-play-protect.svg": GUIDE_IMAGE_DIR / "install-confirmation-play-protect.svg",
+    "install-confirmation-play-protect-ko.svg": GUIDE_IMAGE_DIR / "install-confirmation-play-protect-ko.svg",
 }
 
 

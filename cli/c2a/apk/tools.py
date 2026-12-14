@@ -30,16 +30,16 @@ def find_tool(
                 return str(candidate)
         raise C2AError(
             "E0001",
-            f"Android 도구를 실행할 수 없습니다: {candidate}",
-            "도구 경로를 확인하거나 c2a setup을 실행하세요",
+            f"Could not execute Android tool: {candidate}",
+            "Check the tool path or run c2a setup.",
         )
     candidates = tool_candidates(name, include_managed=include_managed)
     if candidates:
         return str(candidates[0])
     raise C2AError(
         "E0001",
-        f"Android 도구를 찾을 수 없습니다: {name}",
-        "ANDROID_HOME/PATH를 확인하거나 c2a setup을 실행하세요",
+        f"Android tool not found: {name}",
+        "Check ANDROID_HOME/PATH or run c2a setup.",
     )
 
 
@@ -67,8 +67,8 @@ def find_java(*, include_managed: bool = True) -> str:
                 return str(candidate)
     raise C2AError(
         "E0001",
-        "Java 실행 파일을 찾을 수 없습니다",
-        "Java 17 이상을 설치하거나 c2a setup을 실행하세요",
+        "Java executable not found.",
+        "Install Java 17 or later, or run c2a setup.",
     )
 
 
@@ -79,7 +79,7 @@ def _prepare_command(
     env: dict[str, str] | None = None,
 ) -> list[str]:
     if not command:
-        raise ValueError("Android 도구 명령이 비어 있습니다")
+        raise ValueError("The Android tool command is empty.")
     windows = os.name == "nt" if is_windows is None else is_windows
     target = Path(command[0])
     suffix = target.suffix.lower()
@@ -91,9 +91,9 @@ def _prepare_command(
             if jar is not None:
                 return [find_java(), "-jar", str(jar), *command[1:]]
         if env is None:
-            raise ValueError("Windows batch 실행에는 격리된 환경 변수가 필요합니다")
+            raise ValueError("Windows batch execution requires an isolated environment.")
         if any('"' in argument for argument in command):
-            raise ValueError("Windows batch 인자에는 큰따옴표를 사용할 수 없습니다")
+            raise ValueError("Windows batch arguments cannot contain double quotes.")
         env["C2A_BATCH_TARGET"] = str(target)
         batch_parts = ['"%C2A_BATCH_TARGET%"']
         for index, argument in enumerate(command[1:]):
@@ -125,7 +125,7 @@ def run_tool(command: list[str], *, timeout: int = 120) -> ToolOutput:
     except (OSError, subprocess.SubprocessError) as exc:
         raise C2AError(
             "E0001",
-            f"Android 도구 실행 실패: {Path(prepared[0]).name}: {exc}",
-            "Android SDK 도구와 Java 실행 환경을 확인하세요",
+            f"Execution failed for Android tool {Path(prepared[0]).name}: {exc}",
+            "Check the Android SDK tools and Java runtime environment.",
         ) from exc
     return ToolOutput(tuple(prepared), result.returncode, result.stdout, result.stderr)

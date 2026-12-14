@@ -49,11 +49,11 @@ class IconSet:
 
 def _parse_color(value: str) -> tuple[int, int, int]:
     if not isinstance(value, str) or len(value) != 7 or value[0] != "#":
-        raise ValueError(f"색상은 #RRGGBB 형식이어야 합니다: {value!r}")
+        raise ValueError(f"Color must use #RRGGBB format: {value!r}")
     try:
         return tuple(int(value[index : index + 2], 16) for index in (1, 3, 5))  # type: ignore[return-value]
     except ValueError as exc:
-        raise ValueError(f"색상은 #RRGGBB 형식이어야 합니다: {value!r}") from exc
+        raise ValueError(f"Color must use #RRGGBB format: {value!r}") from exc
 
 
 def _color_hex(rgb: tuple[int, int, int]) -> str:
@@ -95,7 +95,7 @@ def _open_icon(source: str | Path | Image.Image) -> tuple[Image.Image, bytes]:
     try:
         if isinstance(source, Image.Image):
             if source.width < 1 or source.height < 1 or source.width * source.height > 25_000_000:
-                raise ValueError(f"이미지가 너무 큽니다: {source.width}×{source.height}")
+                raise ValueError(f"Image is too large: {source.width}×{source.height}")
             image = source.copy()
             buffer = io.BytesIO()
             image.save(buffer, format="PNG", optimize=False, compress_level=9)
@@ -104,15 +104,15 @@ def _open_icon(source: str | Path | Image.Image) -> tuple[Image.Image, bytes]:
             raw = Path(source).expanduser().read_bytes()
             image = Image.open(io.BytesIO(raw))
             if image.width < 1 or image.height < 1 or image.width * image.height > 25_000_000:
-                raise ValueError(f"이미지가 너무 큽니다: {image.width}×{image.height}")
+                raise ValueError(f"Image is too large: {image.width}×{image.height}")
             image.load()
         if image.width < 1 or image.height < 1:
-            raise ValueError("이미지 크기가 비었습니다")
+            raise ValueError("The image dimensions are empty.")
         if image.width * image.height > 25_000_000:
-            raise ValueError(f"이미지가 너무 큽니다: {image.width}×{image.height}")
+            raise ValueError(f"Image is too large: {image.width}×{image.height}")
         return image.convert("RGBA"), raw
     except Exception as exc:
-        raise C2AError("E0301", f"아이콘 이미지 디코드 실패: {exc}", "다른 PNG/JPEG 파일을 선택하세요") from exc
+        raise C2AError("E0301", f"Could not decode the icon image: {exc}", "Choose another PNG/JPEG file.") from exc
 
 
 def _cover(source: Image.Image, size: int) -> Image.Image:
@@ -234,11 +234,11 @@ def _write_preview(files: Mapping[str, bytes], background: tuple[int, int, int],
     draw = ImageDraw.Draw(preview)
     font_path = resource("icon", "fonts", "DejaVuSans-Bold.ttf")
     if not font_path.is_file():
-        raise C2AError("E0302", "글꼴을 찾을 수 없습니다: DejaVuSans-Bold.ttf", "c2a doctor --fonts로 점검하세요")
+        raise C2AError("E0302", "Font not found: DejaVuSans-Bold.ttf.", "Run c2a doctor --fonts.")
     try:
         label_font = ImageFont.truetype(str(font_path), 20)
     except Exception as exc:
-        raise C2AError("E0302", f"글꼴을 읽을 수 없습니다: DejaVuSans-Bold.ttf ({exc})", "번들 글꼴을 복구하세요") from exc
+        raise C2AError("E0302", f"Could not read DejaVuSans-Bold.ttf: {exc}", "Restore the bundled fonts.") from exc
 
     for index, (shape, label) in enumerate((("circle", "Circle"), ("square-cl", "Square-cl"), ("squircle", "Squircle"))):
         x = gap + index * (panel_width + gap)
@@ -266,7 +266,7 @@ def render_icon_set(
     """Render all 15 Android launcher PNGs from exactly one source."""
     supplied = sum(value is not None for value in (icon, emoji, glyph))
     if supplied > 1:
-        raise ValueError("icon, emoji, glyph 중 하나만 지정할 수 있습니다")
+        raise ValueError("Specify only one of icon, emoji, or glyph.")
     if supplied == 0:
         emoji = "🧪"
 
@@ -276,7 +276,7 @@ def render_icon_set(
         source_dimensions = source_image.size
     elif glyph is not None:
         if len(glyph) not in (1, 2):
-            raise ValueError("글리프는 1~2자여야 합니다")
+            raise ValueError("The glyph must be 1–2 characters.")
         source_kind = "glyph"
         source_bytes = glyph.encode("utf-8")
         source_image = None
@@ -284,7 +284,7 @@ def render_icon_set(
     else:
         assert emoji is not None
         if not 1 <= _grapheme_count(emoji) <= 2:
-            raise ValueError("이모지는 1~2 grapheme cluster여야 합니다")
+            raise ValueError("The emoji must be 1–2 grapheme clusters.")
         source_kind = "emoji"
         source_bytes = emoji.encode("utf-8")
         source_image = None
@@ -294,7 +294,7 @@ def render_icon_set(
     foreground = _parse_color(fg) if fg is not None else _auto_foreground(background)
     effective_fit = fit or ("fullbleed" if source_kind == "png" else "safe")
     if effective_fit not in {"fullbleed", "safe", "contain"}:
-        raise ValueError("fit은 fullbleed, safe, contain 중 하나여야 합니다")
+        raise ValueError("fit must be one of fullbleed, safe, or contain.")
 
     font_fingerprints: list[tuple[str, str]] = []
     if source_kind == "emoji":
@@ -317,9 +317,9 @@ def render_icon_set(
     cache_key = hashlib.sha256(json.dumps(key_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     warnings: list[IconWarning] = []
     if source_kind == "png" and source_dimensions and min(source_dimensions) < 1024:
-        warnings.append(IconWarning("ICON_UPSCALED", "info", f"원본 {source_dimensions[0]}×{source_dimensions[1]}px을 아이콘 크기로 확대했습니다"))
+        warnings.append(IconWarning("ICON_UPSCALED", "info", f"Upscaled the original image ({source_dimensions[0]}×{source_dimensions[1]}px) to icon size"))
     if source_kind == "png" and effective_fit == "fullbleed":
-        warnings.append(IconWarning("ICON_FULLBLEED_CROP_RISK", "info", "fullbleed 아이콘은 원형 런처 마스크에서 가장자리가 잘릴 수 있습니다"))
+        warnings.append(IconWarning("ICON_FULLBLEED_CROP_RISK", "info", "A fullbleed icon may be clipped at the edges by the circular launcher mask."))
 
     files = _cache_read(cache_key)
     if files is None:
@@ -359,7 +359,7 @@ def render_icon_set(
         _cache_write(cache_key, files)
 
     if len(files) != 15:
-        raise RuntimeError(f"아이콘 파일 수가 15개가 아닙니다: {len(files)}")
+        raise RuntimeError(f"Expected 15 icon files, found {len(files)}")
     if preview_path is not None:
         _write_preview(files, background, preview_path)
     return IconSet(

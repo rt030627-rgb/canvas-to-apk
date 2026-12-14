@@ -129,7 +129,7 @@ def test_deleted_pkcs12_with_recorded_certificate_fails_closed_as_e0503(
         ensure_keystore(PKG)
 
     assert caught.value.code == "E0503"
-    assert "기존 설치본을 업데이트할 수 없습니다" in caught.value.hint
+    assert "The existing installation cannot be updated" in caught.value.hint
     assert state.load(PKG)["certSha256"] == saved.certificate_sha256
 
 
@@ -198,15 +198,15 @@ def test_rotate_key_cli_warns_twice_and_records_a_new_certificate(
     recorded = state.load(PKG)
     warnings = stderr.getvalue()
     assert exit_code == 0
-    assert warnings.count("경고 1/2") == 1
-    assert warnings.count("경고 2/2") == 1
-    assert warnings.count("기존 설치본은 업데이트할 수 없습니다") == 2
+    assert warnings.count("Warning 1/2") == 1
+    assert warnings.count("Warning 2/2") == 1
+    assert warnings.count("Existing installations cannot be updated") == 2
     assert rotated.certificate_sha256 != original.certificate_sha256
     assert recorded["certSha256"] == rotated.certificate_sha256
     assert recorded["versionCode"] == 7
     assert recorded["lastBuild"] == "b_previous"
     assert rotated.path.is_file()
-    assert "새 certSha256" in stdout.getvalue()
+    assert "New certSha256" in stdout.getvalue()
 
 
 def test_rotation_and_replacement_keystore_share_one_package_lock(

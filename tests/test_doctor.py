@@ -22,14 +22,14 @@ def test_doctor_reports_template_drift_for_one_byte_mutation(tmp_path, monkeypat
     checks = collect_checks()
     drift = [item for item in checks if item.code == "E0004"]
     assert drift
-    assert any("SHA-256 불일치" in item.detail for item in drift)
+    assert any("SHA-256 mismatch" in item.detail for item in drift)
     assert exit_code_for(checks) == 2
 
 
 def test_missing_p1_3_fonts_are_e0302_error(monkeypatch, tmp_path):
     monkeypatch.setattr("c2a.doctor.resource", lambda *parts: tmp_path / "missing-fonts")
     checks = collect_checks(fonts=True)
-    font_checks = [item for item in checks if item.name == "글꼴"]
+    font_checks = [item for item in checks if item.name == "Font Manager"]
     assert len(font_checks) == 1
     assert font_checks[0].status == "error"
     assert font_checks[0].code == "E0302"
@@ -38,8 +38,8 @@ def test_missing_p1_3_fonts_are_e0302_error(monkeypatch, tmp_path):
 
 def test_doctor_accepts_usable_bundled_fonts_and_licenses():
     checks = collect_checks(fonts=True)
-    font_checks = [item for item in checks if item.name == "글꼴"]
+    font_checks = [item for item in checks if item.name == "Font Manager"]
     assert len(font_checks) == 1
     assert font_checks[0].status == "ok"
     assert "NotoColorEmoji.ttf" in font_checks[0].detail
-    assert "라이선스 3개 확인" in font_checks[0].detail
+    assert "3 licenses available" in font_checks[0].detail
