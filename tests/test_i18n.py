@@ -96,6 +96,36 @@ def test_build_missing_input_error_is_translated(monkeypatch, capsys, tmp_path) 
     assert "Input file not found:" not in error_output
 
 
+def test_korean_build_dry_run_translates_warning_detail(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    html_file = tmp_path / "wide.html"
+    html_file.write_text(
+        "<!doctype html><html><head><style>.container{max-width:1200px}</style></head>"
+        "<body><div class='container'>Demo</div></body></html>",
+        encoding="utf-8",
+    )
+
+    exit_code = cli_module.main(
+        [
+            "--lang",
+            "ko",
+            "build",
+            str(html_file),
+            "--name",
+            "Demo",
+            "--fresh-package",
+            "--package-salt",
+            "1a2b",
+            "--dry-run",
+            "--out",
+            str(tmp_path / "out"),
+        ]
+    )
+
+    assert exit_code == 0
+    assert "[warn] WIDE_LAYOUT: 고정 폭 후보: 1200px" in capsys.readouterr().out
+
+
 def test_doctor_table_translates_cells_and_aligns_korean_width() -> None:
     output = StringIO()
     rows = [

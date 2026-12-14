@@ -252,7 +252,7 @@ def _inspect_command(args: argparse.Namespace) -> int:
     print(f"External host: {', '.join(analysis.hosts) if analysis.hosts else '(Empty)'}")
     print(f"relative reference {', '.join(analysis.relative_refs) if analysis.relative_refs else '(Empty)'}")
     for warning in result.warnings:
-        print(f"[{warning.severity}] {warning.code}: {warning.detail}")
+        print(f"[{warning.severity}] {warning.code}: {translate(warning.detail)}")
     return 0
 
 
@@ -313,7 +313,7 @@ def _build_command(args: argparse.Namespace) -> int:
         print(f"Update to existing app: {notice}")
     for warning in result.report.get("warnings", []):
         if warning.get("severity") in {"warn", "error"}:
-            print(f"[{warning['severity']}] {warning['code']}: {warning['detail']}")
+            print(f"[{warning['severity']}] {warning['code']}: {translate(warning['detail'])}")
     if result.fresh_salt:
         print(f"package salt: {result.fresh_salt}")
     if result.apk_path:

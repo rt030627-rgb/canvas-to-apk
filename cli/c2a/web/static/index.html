@@ -138,7 +138,7 @@ Object.assign(KO,{
 });
 let currentLang='en';try{const stored=localStorage.getItem('c2a_lang');if(['en','ko'].includes(stored))currentLang=stored}catch{}
 const t=(en,ko=KO[en]||en)=>currentLang==='ko'?ko:en;
-function langUrl(input,lang=currentLang){const u=new URL(input,location.href);u.searchParams.set('lang',lang);return u.pathname+u.search+u.hash}
+function langUrl(input,lang=currentLang){const u=new URL(input,location.href);u.searchParams.set('lang',lang);return (u.origin!==location.origin?u.origin:'')+u.pathname+u.search+u.hash}
 function langFetch(input,options={},lang=currentLang){const headers=new Headers(options.headers||{});headers.set('X-C2A-Lang',lang);return fetch(langUrl(input,lang),{...options,headers})}
 function matchTranslationTemplate(template,value){const names=[];const chunks=template.split(/(\{[A-Za-z_][A-Za-z0-9_]*\})/g);let pattern='^';for(const chunk of chunks){if(/^\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(chunk)){names.push(chunk.slice(1,-1));pattern+='([\\s\\S]*?)'}else pattern+=chunk.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}const match=value.match(new RegExp(pattern+'$'));if(!match)return null;const captures={};for(let i=0;i<names.length;i++){if(names[i] in captures&&captures[names[i]]!==match[i+1])return null;captures[names[i]]=match[i+1]}return captures}
 function localize(value,language=currentLang){if(typeof value!=='string')return value;for(const [english,korean] of Object.entries(KO)){const from=language==='ko'?english:korean,to=language==='ko'?korean:english;if(value===from)return to;const captures=matchTranslationTemplate(from,value);if(captures)return to.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g,(_match,name)=>captures[name]??'')}return value}
@@ -181,7 +181,7 @@ async function updatePreviewFromActive(revision){
  if(!html.trim()){showPreviewNotice(emptyPreviewMessage());return}
  if(new TextEncoder().encode(html).byteLength>MAX_HTML_BYTES){showPreviewNotice('Reduce the HTML input to 30 MB or less.');return}
  previewEmpty.textContent='Refreshing preview…';previewEmpty.hidden=false;
- try{const response=await langFetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:html,credentials:'include'});if(!response.ok)throw new Error('Preview server response error');const payload=await response.json();if(revision!==previewRevision)return;showPreviewFrame(previewUrl(payload.id),revision)}catch{if(revision===previewRevision)showPreviewNotice('Could not refresh the preview.')}
+ try{const response=await fetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:html,credentials:'include'});if(!response.ok)throw new Error('Preview server response error');const payload=await response.json();if(revision!==previewRevision)return;showPreviewFrame(previewUrl(payload.id),revision)}catch{if(revision===previewRevision)showPreviewNotice('Could not refresh the preview.')}
 }
 function schedulePreview(delay=0){clearTimeout(previewTimer);const revision=++previewRevision;if(delay>0){previewEmpty.textContent='Typing…';previewEmpty.hidden=false;previewTimer=window.setTimeout(()=>updatePreviewFromActive(revision),delay)}else void updatePreviewFromActive(revision)}
 fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)});

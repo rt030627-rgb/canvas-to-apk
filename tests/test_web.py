@@ -324,6 +324,12 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert 'id="previewEmpty"' in html and 'id="previewNote"' in html
         assert "iframe CSS viewport" in html and "390×844 Portrait frame" in html
         assert "preview-live" in html and "schedulePreview(180)" in html and "await file.text()" in html
+        assert "url.port=String(previewPort);url.pathname='/preview-live'" in html
+        assert "function langUrl(input,lang=currentLang){const u=new URL(input,location.href);u.searchParams.set('lang',lang);return (u.origin!==location.origin?u.origin:'')+u.pathname+u.search+u.hash}" in html
+        assert "await fetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'}" in html
+        assert "await langFetch(previewSubmitUrl()" not in html
+        assert "fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)})" in html
+        assert "htmlText.addEventListener('input',()=>schedulePreview(180))" in html
         assert 'id="htmlBrowseButton"' in html and 'id="iconBrowseButton"' in html
         assert "apk.versionCode" in html and "apk.versionName" in html
         assert "for(const warning of report.warnings||[])" in html
@@ -520,6 +526,12 @@ def test_preview_server_accepts_live_html_only_from_ui_origin(tmp_path: Path) ->
         preview_html = preview_file.read_bytes()
         assert b"Live preview" in preview_html
         assert b'body.style.setProperty("zoom"' in preview_html
+
+        iframe_url = f"http://127.0.0.1:{port}/preview/{preview_id}/?lang=ko"
+        with urlopen(Request(iframe_url, headers={"Cookie": f"c2a_sess={PREVIEW_SESSION}"})) as iframe_response:
+            assert iframe_response.status == 200
+            assert iframe_response.headers["Content-Type"].startswith("text/html")
+            assert b"Live preview" in iframe_response.read()
 
         forged = Request(
             url,
