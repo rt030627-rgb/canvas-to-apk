@@ -196,6 +196,56 @@ def test_api_guard_rejects_bad_host_origin_and_missing_auth(tmp_path: Path) -> N
         assert accepted.json()["engine"] == "c"
 
 
+def test_language_api_is_guarded_persistent_and_respects_explicit_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    monkeypatch.delenv("C2A_LANG", raising=False)
+    monkeypatch.delenv("C2A_LANG_FROM_HOME", raising=False)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "jobs")
+
+    with TestClient(app, base_url=BASE) as client:
+        assert client.get("/api/language", headers=_headers()).status_code == 401
+        bad_origin = client.get(
+            "/api/language",
+            headers=_headers(Origin="https://evil.example", Authorization=f"Bearer {TOKEN}"),
+        )
+        assert bad_origin.status_code == 403
+        assert bad_origin.json()["error"] == "E0007"
+
+        headers = _headers(Authorization=f"Bearer {TOKEN}")
+        assert client.get("/api/language", headers=headers).json() == {"language": "en"}
+        saved = client.post("/api/language", headers=headers, json={"language": "ko"})
+        assert saved.status_code == 200
+        assert saved.json() == {"language": "ko"}
+        assert (home / "language").read_text(encoding="utf-8") == "ko\n"
+        invalid = client.post("/api/language", headers=headers, json={"language": "fr"})
+        assert invalid.status_code == 422
+
+    reloaded = create_app(
+        host="127.0.0.1", port=9001, token=TOKEN, storage_root=tmp_path / "jobs-reloaded"
+    )
+    with TestClient(reloaded, base_url="http://127.0.0.1:9001") as client:
+        headers = {"Host": "127.0.0.1:9001", "Authorization": f"Bearer {TOKEN}"}
+        assert client.get("/api/language", headers=headers).json() == {"language": "ko"}
+        assert client.get("/api/language?lang=en", headers=headers).json() == {"language": "en"}
+        assert (home / "language").read_text(encoding="utf-8") == "ko\n"
+
+    monkeypatch.setenv("C2A_LANG", "en")
+    cli_override = create_app(
+        host="127.0.0.1",
+        port=9002,
+        token=TOKEN,
+        storage_root=tmp_path / "jobs-cli",
+        language_override="ko",
+    )
+    with TestClient(cli_override, base_url="http://127.0.0.1:9002") as client:
+        headers = {"Host": "127.0.0.1:9002", "Authorization": f"Bearer {TOKEN}"}
+        assert client.get("/api/language", headers=headers).json() == {"language": "ko"}
+        assert client.get("/api/language?lang=en", headers=headers).json() == {"language": "en"}
+
+
 def test_toolchain_setup_api_polls_background_progress_and_refreshes_readiness(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

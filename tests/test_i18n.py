@@ -452,8 +452,10 @@ def test_source_has_no_raw_hangul_outside_localization_assets() -> None:
     assert not findings, "Korean text found outside localized assets:\n" + "\n".join(findings)
 
 
-def test_language_resolution_and_async_context_isolation(monkeypatch) -> None:
+def test_language_resolution_and_async_context_isolation(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
     monkeypatch.delenv("C2A_LANG", raising=False)
+    monkeypatch.delenv("C2A_LANG_FROM_HOME", raising=False)
     assert i18n.resolve_language() == "en"
     monkeypatch.setenv("C2A_LANG", "ko")
     assert i18n.resolve_language() == "ko"
@@ -470,6 +472,25 @@ def test_language_resolution_and_async_context_isolation(monkeypatch) -> None:
 
     assert asyncio.run(run()) == ["ko", "en"]
     assert i18n.get_language() == "ko"
+
+
+def test_persisted_language_load_store_and_override_priority(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.delenv("C2A_LANG", raising=False)
+    monkeypatch.delenv("C2A_LANG_FROM_HOME", raising=False)
+
+    assert i18n.resolve_language() == "en"
+    i18n.write_persisted_language("ko")
+    assert i18n.read_persisted_language() == "ko"
+    assert i18n.resolve_language() == "ko"
+
+    monkeypatch.setenv("C2A_LANG", "en")
+    assert i18n.resolve_language() == "en"
+    assert i18n.resolve_language("ko") == "ko"
+
+    monkeypatch.setenv("C2A_LANG", "en")
+    monkeypatch.setenv("C2A_LANG_FROM_HOME", "1")
+    assert i18n.resolve_language() == "ko"
 
 
 def test_cli_accepts_language_before_or_after_subcommand(monkeypatch) -> None:
@@ -585,10 +606,13 @@ def test_api_language_snapshot_sse_localization_and_svg_serving(tmp_path, monkey
 
     html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     assert '<html lang="en">' in html
-    assert "localStorage.getItem('c2a_lang')" in html
-    assert "localStorage.setItem('c2a_lang',lang)" in html
+    assert "localStorage.getItem('c2a_lang')" not in html
+    assert "localStorage.setItem('c2a_lang',lang)" not in html
+    assert "new URL('/api/language',location.href)" in html
+    assert "fetch('/api/language'" in html
     assert "new URLSearchParams(location.search).get('lang')" in html
-    assert "url.searchParams.set('lang',lang)" in html
+    assert "url.searchParams.delete('lang')" in html
+    assert "url.searchParams.set('lang',lang)" not in html
     assert "X-C2A-Lang" in html
     assert 'data-i18n-source="Connected to c2a serve."' in html
     assert "line.dataset.i18nSource=message" in html

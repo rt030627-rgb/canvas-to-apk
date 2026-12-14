@@ -24,7 +24,13 @@ from fastapi.responses import (
 from .. import __version__
 from .. import toolchain as toolchain_module
 from ..errors import C2AError
-from ..i18n import get_language, reset_language, set_language, translate
+from ..i18n import (
+    get_language,
+    reset_language,
+    set_language,
+    translate,
+    write_persisted_language,
+)
 from ..paths import template_apk
 from .guide import guide_payload, template_apk_metadata
 from .guide import image_path as guide_image_path
@@ -439,6 +445,7 @@ def create_app(
     token: str | None = None,
     storage_root: Path | None = None,
     job_manager: JobManager | None = None,
+    language_override: str | None = None,
 ) -> FastAPI:
     app = FastAPI(title="c2a local web", docs_url=None, redoc_url=None, openapi_url=None)
     tempdir: tempfile.TemporaryDirectory[str] | None = None
@@ -458,6 +465,7 @@ def create_app(
     app.state.bind_host = host.strip().lower()
     app.state.port = port
     app.state.preview_port = preview_port
+    app.state.language_override = language_override
     app.state.toolchain_lock = threading.Lock()
     app.state.toolchain_setup: dict[str, Any] | None = None
 
@@ -524,6 +532,8 @@ def create_app(
         explicit_language = request.query_params.get("lang")
         if explicit_language is None:
             explicit_language = request.headers.get("x-c2a-lang")
+        if explicit_language is None:
+            explicit_language = app.state.language_override
         language_token = set_language(explicit_language)
         try:
             return await call_next(request)
@@ -588,6 +598,27 @@ def create_app(
             "template": template_state,
             "toolchainReady": toolchain_module.toolchain_status()["ready"],
         }
+
+    @app.get("/api/language")
+    async def get_language_route():
+        return {"language": get_language()}
+
+    @app.post("/api/language")
+    async def set_language_route(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError:
+            return _error("E0104", "Check the option values.", 422)
+        if not isinstance(payload, dict):
+            return _error("E0104", "Check the option values.", 422)
+        language = payload.get("language")
+        if not isinstance(language, str) or language not in {"en", "ko"}:
+            return _error("E0104", "Check the option values.", 422)
+        try:
+            write_persisted_language(language)
+        except (C2AError, OSError):
+            return _error("E0501", "Check the file permissions of C2A_HOME.", 500)
+        return {"language": language}
 
     def toolchain_snapshot() -> dict[str, Any]:
         status = toolchain_module.toolchain_status()

@@ -18,6 +18,35 @@ def test_master_key_is_0600_and_stable(tmp_path, monkeypatch):
     assert key_path.stat().st_size == 32
 
 
+def test_language_setting_is_atomic_and_defaults_to_english(tmp_path, monkeypatch):
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    assert state.read_language_setting() == "en"
+    state.write_language_setting("ko")
+    path = home / "language"
+    assert path.read_text(encoding="utf-8") == "ko\n"
+    assert state.read_language_setting() == "ko"
+    assert list(home.glob(".language.*.tmp")) == []
+
+
+def test_language_setting_rejects_unsupported_value_and_bad_file_falls_back(tmp_path, monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    with pytest.raises(ValueError, match="language must be 'en' or 'ko'"):
+        state.write_language_setting("fr")
+    path = tmp_path / "c2a-home" / "language"
+    path.parent.mkdir(parents=True)
+    path.write_text("fr\n", encoding="utf-8")
+    assert state.read_language_setting() == "en"
+
+
+def test_windows_command_encoding_uses_oem_even_in_python_utf8_mode(monkeypatch):
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setenv("PYTHONUTF8", "1")
+    assert state._command_encoding() == "oem"
+
+
 def test_corrupt_state_recovers_from_backup(tmp_path, monkeypatch):
     monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
     pkg = "app.c2a.alpha1234567"
@@ -287,6 +316,45 @@ def test_windows_dacl_rejects_file_owned_by_a_different_sid(tmp_path, monkeypatc
     assert fake.converted_addresses == [fake.owner_sid_address]
 
 
+def test_windows_dacl_accepts_administrators_owner_and_attempts_repair_once(tmp_path, monkeypatch):
+    current_sid = "S-1-5-21-100-200-300-1001"
+    _install_fake_win32_acl(monkeypatch, owner_sid=state._BUILTIN_ADMINISTRATORS_SID)
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt"))
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append((args, kwargs))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(state.subprocess, "run", fake_run)
+
+    assert state._verify_windows_file_dacl(tmp_path / "signing.p12", current_sid)
+    assert len(calls) == 1
+    assert calls[0][0] == ["icacls", str(tmp_path / "signing.p12"), "/setowner", f"*{current_sid}"]
+    assert calls[0][1]["encoding"] == "oem"
+    assert calls[0][1]["errors"] == "replace"
+
+
+def test_windows_dacl_falls_back_after_administrators_owner_repair_fails(
+    tmp_path, monkeypatch, capfd
+):
+    current_sid = "S-1-5-21-100-200-300-1001"
+    fake = _install_fake_win32_acl(monkeypatch, owner_sid=state._BUILTIN_ADMINISTRATORS_SID)
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt"))
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append((args, kwargs))
+        return SimpleNamespace(returncode=5, stdout="", stderr="Access is denied.")
+
+    monkeypatch.setattr(state.subprocess, "run", fake_run)
+
+    assert state._verify_windows_file_dacl(tmp_path / "signing.p12", current_sid)
+    assert len(calls) == 1
+    assert "owner repair from BUILTIN\\Administrators failed" in capfd.readouterr().err
+    assert len(fake.security_information) == 2
+
+
 def test_windows_dacl_rejects_excess_write_dac_permission(tmp_path, monkeypatch, capfd):
     _install_fake_win32_acl(monkeypatch, ace_mask=state._WINDOWS_RW_ACL_MASK | state._WRITE_DAC)
 
@@ -387,6 +455,7 @@ def test_windows_protect_private_file_runs_icacls_then_rechecks_native_dacl(
     assert len(calls) == 1
     assert calls[0][0] == ["icacls", str(target), "/inheritance:r", "/grant:r", f"*{current_sid}:(R,W)"]
     assert calls[0][1]["encoding"] == "oem"
+    assert calls[0][1]["errors"] == "replace"
 
 
 def test_windows_protect_private_file_fails_when_native_dacl_verification_fails(

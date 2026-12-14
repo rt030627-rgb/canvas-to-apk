@@ -355,6 +355,8 @@ def _serve_command(args: argparse.Namespace) -> int:
         "token": token,
         "storage_root": job_root,
     }
+    if getattr(args, "lang", None) is not None:
+        app_kwargs["language_override"] = args.lang
     if args.preview_port != 8788:
         app_kwargs["preview_port"] = args.preview_port
     app = create_app(**app_kwargs)

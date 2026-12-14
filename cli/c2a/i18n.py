@@ -2490,13 +2490,31 @@ def normalize_language(value: str | None) -> str:
     return normalized if normalized in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
 
 
+def read_persisted_language() -> str:
+    """Read the saved language from C2A_HOME, defaulting to English."""
+    from .state import read_language_setting
+
+    return read_language_setting()
+
+
+def write_persisted_language(language: str) -> None:
+    """Persist one supported language using the atomic state-file writer."""
+    if language not in SUPPORTED_LANGUAGES:
+        raise ValueError("language must be 'en' or 'ko'")
+    from .state import write_language_setting
+
+    write_language_setting(language)
+
+
 def resolve_language(explicit: str | None = None, environ: dict[str, str] | None = None) -> str:
-    """Resolve an explicit CLI/API value, then C2A_LANG, then English."""
+    """Resolve explicit input, C2A_LANG, the saved language, then English."""
     if explicit is not None:
         return normalize_language(explicit)
     env = os.environ if environ is None else environ
     configured = env.get("C2A_LANG")
-    return normalize_language(configured) if configured is not None else DEFAULT_LANGUAGE
+    if configured is not None and env.get("C2A_LANG_FROM_HOME") != "1":
+        return normalize_language(configured)
+    return read_persisted_language()
 
 
 def get_language() -> str:

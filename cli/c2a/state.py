@@ -22,6 +22,7 @@ from .paths import repo_root
 
 _PACKAGE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _WINDOWS_SID_RE = re.compile(r"\bS-\d-\d+(?:-\d+)+\b", re.IGNORECASE)
+_BUILTIN_ADMINISTRATORS_SID = "S-1-5-32-544"
 
 _FILE_READ_DATA = 0x0001
 _FILE_WRITE_DATA = 0x0002
@@ -72,14 +73,18 @@ class _ACCESS_ALLOWED_ACE(ctypes.Structure):
 
 
 def _command_encoding() -> str:
-    """Use the Windows OEM code page for console tools, with a portable fallback."""
+    """Use Windows OEM decoding for console tools even when PYTHONUTF8 is enabled."""
     return "oem" if os.name == "nt" else locale.getpreferredencoding(False)
+
+
+def _home_candidate() -> Path:
+    configured = os.environ.get("C2A_HOME")
+    return (Path(configured).expanduser() if configured else Path.home() / ".c2a").resolve()
 
 
 def home_dir() -> Path:
     """Return C2A_HOME or ~/.c2a, always expanded and resolved."""
-    configured = os.environ.get("C2A_HOME")
-    candidate = (Path(configured).expanduser() if configured else Path.home() / ".c2a").resolve()
+    candidate = _home_candidate()
     try:
         candidate.relative_to(repo_root().resolve())
     except ValueError:
@@ -189,6 +194,29 @@ def _atomic_bytes(path: Path, contents: bytes, *, mode: int = 0o600) -> None:
         raise
 
 
+def read_language_setting() -> str:
+    """Read the persisted UI language, defaulting safely to English."""
+    candidate = _home_candidate()
+    try:
+        candidate.relative_to(repo_root().resolve())
+    except ValueError:
+        pass
+    else:
+        return "en"
+    try:
+        value = (candidate / "language").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        return "en"
+    return value if value in {"en", "ko"} else "en"
+
+
+def write_language_setting(language: str) -> None:
+    """Atomically persist one supported UI language under C2A_HOME."""
+    if language not in {"en", "ko"}:
+        raise ValueError("language must be 'en' or 'ko'")
+    _atomic_bytes(home_dir() / "language", f"{language}\n".encode())
+
+
 def _read_object(path: Path) -> dict[str, Any]:
     parsed = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(parsed, dict):
@@ -287,8 +315,30 @@ def _windows_last_error() -> int:
     return int(get_last_error()) if get_last_error is not None else 0
 
 
+def _try_repair_windows_file_owner(path: Path, user_sid: str) -> tuple[bool, str]:
+    """Try once to assign an Administrators-owned file to the current user."""
+    try:
+        result = subprocess.run(
+            ["icacls", str(path), "/setowner", f"*{user_sid}"],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding=_command_encoding(),
+            errors="replace",
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, str(exc)
+    if result.returncode == 0:
+        return True, ""
+    return False, f"returncode={result.returncode}, stderr={result.stderr.strip()}"
+
+
 def _verify_windows_file_dacl(
-    path: str | Path, user_sid: str, *, quiet: bool = False
+    path: str | Path,
+    user_sid: str,
+    *,
+    quiet: bool = False,
+    _owner_repair_attempted: bool = False,
 ) -> bool:
     """Verify one explicit read/write ACE for the current user, without parsing icacls text."""
     def _warn(*args: Any, **kwargs: Any) -> None:
@@ -359,13 +409,28 @@ def _verify_windows_file_dacl(
             )
             return False
         actual_owner_sid = owner_sid_string.value or ""
-        if actual_owner_sid.upper() != user_sid.upper():
+        owner_is_user = actual_owner_sid.upper() == user_sid.upper()
+        owner_is_administrators = actual_owner_sid.upper() == _BUILTIN_ADMINISTRATORS_SID
+        if not owner_is_user and not owner_is_administrators:
             _warn(
                 f"Warning: {target.name} file owner SID mismatch: "
                 f"expected={user_sid}, actual={actual_owner_sid}.",
                 file=sys.stderr,
             )
             return False
+        if owner_is_administrators and not _owner_repair_attempted:
+            repaired, detail = _try_repair_windows_file_owner(target, user_sid)
+            if not repaired:
+                _warn(
+                    f"Warning: {target.name} owner repair from BUILTIN\\Administrators failed: {detail}.",
+                    file=sys.stderr,
+                )
+            return _verify_windows_file_dacl(
+                target,
+                user_sid,
+                quiet=quiet,
+                _owner_repair_attempted=True,
+            )
         if not dacl.value:
             _warn(f"Warning: {target.name} No DACL.", file=sys.stderr)
             return False

@@ -2,7 +2,7 @@
 
 use std::fs::{create_dir_all, OpenOptions};
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -131,8 +131,96 @@ fn desktop_language_override() -> Option<String> {
         .and_then(|value| normalize_desktop_language(&value))
 }
 
+fn expand_user_path(path: PathBuf, home: Option<&Path>) -> PathBuf {
+    let Some(home) = home else {
+        return path;
+    };
+    let text = path.to_string_lossy();
+    if text == "~" {
+        return home.to_path_buf();
+    }
+    if let Some(rest) = text.strip_prefix("~/").or_else(|| text.strip_prefix("~\\")) {
+        return home.join(rest);
+    }
+    path
+}
+
+fn default_desktop_c2a_home(
+    system: &str,
+    user_home: &Path,
+    local_app_data: Option<&Path>,
+    xdg_data_home: Option<&Path>,
+) -> PathBuf {
+    match system {
+        "windows" => local_app_data
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| user_home.join("AppData").join("Local"))
+            .join("c2a"),
+        "macos" => user_home
+            .join("Library")
+            .join("Application Support")
+            .join("c2a"),
+        _ => xdg_data_home
+            .filter(|path| path.is_absolute())
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| user_home.join(".local").join("share"))
+            .join("c2a"),
+    }
+}
+
+fn language_setting_path() -> Option<PathBuf> {
+    let user_home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from);
+    if let Some(home) = std::env::var_os("C2A_HOME").filter(|value| !value.is_empty()) {
+        let configured = expand_user_path(PathBuf::from(home), user_home.as_deref());
+        let resolved = if configured.is_absolute() {
+            configured
+        } else {
+            std::env::current_dir().ok()?.join(configured)
+        };
+        return Some(resolved.join("language"));
+    }
+    let user_home = user_home?;
+    let local_app_data = std::env::var_os("LOCALAPPDATA")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from);
+    let xdg_data_home = std::env::var_os("XDG_DATA_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .map(|path| expand_user_path(path, Some(&user_home)));
+    Some(
+        default_desktop_c2a_home(
+            std::env::consts::OS,
+            &user_home,
+            local_app_data.as_deref(),
+            xdg_data_home.as_deref(),
+        )
+        .join("language"),
+    )
+}
+
+fn read_language_file(path: &std::path::Path) -> Option<String> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|value| normalize_desktop_language(&value))
+}
+
+fn desktop_language_from(
+    language_file: Option<&std::path::Path>,
+    env_override: Option<&str>,
+) -> String {
+    if let Some(value) = env_override {
+        return normalize_desktop_language(value).unwrap_or_else(|| "en".to_owned());
+    }
+    language_file
+        .and_then(read_language_file)
+        .unwrap_or_else(|| "en".to_owned())
+}
+
 fn desktop_language() -> String {
-    desktop_language_override().unwrap_or_else(|| "en".to_owned())
+    let env_override = std::env::var("C2A_LANG").ok();
+    desktop_language_from(language_setting_path().as_deref(), env_override.as_deref())
 }
 
 fn append_language_override(parsed: &mut url::Url, language: Option<&str>) {
@@ -181,10 +269,12 @@ fn main() {
                 log_desktop_error(&format!("SIDECAR_RESOLVE_ERROR {error}"));
                 std::io::Error::other(error.to_string())
             })?;
+            let language_from_home = std::env::var_os("C2A_LANG").is_none();
             let (mut events, child) = command
                 .args(["--host", "127.0.0.1", "--port", "0", "--preview-port", "0"])
                 .env("C2A_PARENT_PID", std::process::id().to_string())
                 .env("C2A_LANG", desktop_language())
+                .env("C2A_LANG_FROM_HOME", if language_from_home { "1" } else { "0" })
                 .env("PYTHONUTF8", "1")
                 .env("PYTHONIOENCODING", "utf-8")
                 .set_process_group(true)
@@ -362,7 +452,11 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{append_language_override, normalize_desktop_language};
+    use super::{
+        append_language_override, default_desktop_c2a_home, desktop_language_from,
+        expand_user_path, normalize_desktop_language,
+    };
+    use std::path::{Path, PathBuf};
 
     #[test]
     fn desktop_language_override_accepts_only_en_and_ko() {
@@ -370,6 +464,60 @@ mod tests {
         assert_eq!(normalize_desktop_language(" ko "), Some("ko".to_owned()));
         assert_eq!(normalize_desktop_language("fr"), None);
         assert_eq!(normalize_desktop_language(""), None);
+    }
+
+    #[test]
+    fn desktop_data_home_matches_sidecar_platform_defaults() {
+        let user_home = Path::new("/home/test");
+        assert_eq!(
+            default_desktop_c2a_home(
+                "windows",
+                user_home,
+                Some(Path::new("/users/test/AppData/Local")),
+                None,
+            ),
+            PathBuf::from("/users/test/AppData/Local/c2a")
+        );
+        assert_eq!(
+            default_desktop_c2a_home("windows", user_home, None, None),
+            PathBuf::from("/home/test/AppData/Local/c2a")
+        );
+        assert_eq!(
+            default_desktop_c2a_home("macos", user_home, None, None),
+            PathBuf::from("/home/test/Library/Application Support/c2a")
+        );
+        assert_eq!(
+            default_desktop_c2a_home("linux", user_home, None, Some(Path::new("/tmp/c2a-xdg")),),
+            PathBuf::from("/tmp/c2a-xdg/c2a")
+        );
+        assert_eq!(
+            default_desktop_c2a_home("linux", user_home, None, Some(Path::new("relative/path")),),
+            PathBuf::from("/home/test/.local/share/c2a")
+        );
+        assert_eq!(
+            expand_user_path(PathBuf::from("~/custom"), Some(user_home)),
+            PathBuf::from("/home/test/custom")
+        );
+    }
+
+    #[test]
+    fn desktop_language_reads_saved_file_and_prefers_environment() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("c2a-language-{unique}"));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("language");
+        std::fs::write(&path, "ko\n").unwrap();
+
+        assert_eq!(desktop_language_from(Some(&path), None), "ko");
+        assert_eq!(desktop_language_from(Some(&path), Some("en")), "en");
+        assert_eq!(desktop_language_from(Some(&path), Some("fr")), "en");
+
+        std::fs::write(&path, "unsupported\n").unwrap();
+        assert_eq!(desktop_language_from(Some(&path), None), "en");
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
