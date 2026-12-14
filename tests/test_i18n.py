@@ -120,6 +120,22 @@ def test_catalog_keys_and_format_placeholders_match() -> None:
     assert all(_placeholders(i18n.EN[key]) == _placeholders(i18n.KO[key]) for key in i18n.EN)
 
 
+def test_obsolete_web_catalog_keys_are_removed_and_https_text_is_clean() -> None:
+    catalog = _web_korean_dictionary()
+    obsolete = (
+        "Add HTML to see\n390×844 Approximate preview",
+        "Add HTML to see\n{width}×{height} Approximate preview",
+        "allowBackup={enabled} · Android backup is enabled in the configuration.",
+    )
+    assert all(key not in catalog for key in obsolete)
+    assert catalog["Approximate preview"] == "근사 미리보기"
+    for key in (
+        "390×844 Portrait frame · iframe CSS viewport 390×844px · displays HTML isolated on a separate origin. Only HTTPS CDNs are allowed.",
+        "{size} {mode} frame · iframe CSS viewport {size}px · displays HTML isolated on a separate origin. Only HTTPS CDNs are allowed.",
+    ):
+        assert i18n.KO[key].endswith("HTTPS CDN만 허용됩니다.")
+
+
 def test_hangul_detector_checks_raw_and_unicode_escaped_text() -> None:
     assert _has_hangul_or_escaped_hangul("한글")
     assert _has_hangul_or_escaped_hangul(r"\ud55c\uae00")
@@ -238,6 +254,13 @@ def test_korean_inspect_text_translates_labels_and_false_empty_values(capsys, tm
     assert "외부 호스트: (없음)" in output
     assert "relative reference" not in output
     assert "상대 참조: (없음)" in output
+
+
+def test_korean_inspect_confidence_values_are_translated() -> None:
+    with i18n.language_context("ko"):
+        assert i18n.translate("high") == "높음"
+        assert i18n.translate("medium") == "중간"
+        assert i18n.translate("low") == "낮음"
 
 
 def test_korean_build_dry_run_translates_warning_detail(monkeypatch, capsys, tmp_path):

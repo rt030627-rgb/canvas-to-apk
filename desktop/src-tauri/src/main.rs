@@ -120,12 +120,25 @@ fn log_desktop_error(message: &str) {
     log_desktop_message(&format!("ERROR {message}"));
 }
 
-fn desktop_language() -> String {
+fn normalize_desktop_language(value: &str) -> Option<String> {
+    let language = value.trim().to_ascii_lowercase();
+    (language == "en" || language == "ko").then_some(language)
+}
+
+fn desktop_language_override() -> Option<String> {
     std::env::var("C2A_LANG")
         .ok()
-        .map(|value| value.trim().to_ascii_lowercase())
-        .filter(|value| value == "en" || value == "ko")
-        .unwrap_or_else(|| "en".to_owned())
+        .and_then(|value| normalize_desktop_language(&value))
+}
+
+fn desktop_language() -> String {
+    desktop_language_override().unwrap_or_else(|| "en".to_owned())
+}
+
+fn append_language_override(parsed: &mut url::Url, language: Option<&str>) {
+    if let Some(language) = language {
+        parsed.query_pairs_mut().append_pair("lang", language);
+    }
 }
 
 fn stop_sidecar<R: Runtime>(app: &AppHandle<R>) {
@@ -314,9 +327,7 @@ fn main() {
                     return Err(std::io::Error::other(error).into());
                 }
             };
-            parsed
-                .query_pairs_mut()
-                .append_pair("lang", &desktop_language());
+            append_language_override(&mut parsed, desktop_language_override().as_deref());
             if parsed.scheme() != "http"
                 || parsed.host_str() != Some("127.0.0.1")
                 || parsed.query_pairs().all(|(key, value)| key != "t" || value.is_empty())
@@ -347,4 +358,27 @@ fn main() {
         RunEvent::ExitRequested { .. } | RunEvent::Exit => stop_sidecar(app_handle),
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{append_language_override, normalize_desktop_language};
+
+    #[test]
+    fn desktop_language_override_accepts_only_en_and_ko() {
+        assert_eq!(normalize_desktop_language("en"), Some("en".to_owned()));
+        assert_eq!(normalize_desktop_language(" ko "), Some("ko".to_owned()));
+        assert_eq!(normalize_desktop_language("fr"), None);
+        assert_eq!(normalize_desktop_language(""), None);
+    }
+
+    #[test]
+    fn desktop_ui_url_only_gets_language_when_override_is_present() {
+        let mut url = url::Url::parse("http://127.0.0.1/?t=token").unwrap();
+        append_language_override(&mut url, None);
+        assert_eq!(url.query(), Some("t=token"));
+
+        append_language_override(&mut url, Some("ko"));
+        assert_eq!(url.query(), Some("t=token&lang=ko"));
+    }
 }

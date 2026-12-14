@@ -533,7 +533,9 @@ def create_app(
     @app.get("/")
     async def index(request: Request, t: str | None = None):
         if t and secrets.compare_digest(t, app.state.token):
-            response = RedirectResponse(url="/", status_code=303)
+            language = request.query_params.get("lang")
+            redirect_url = f"/?lang={language}" if language in {"en", "ko"} else "/"
+            response = RedirectResponse(url=redirect_url, status_code=303)
             response.set_cookie(
                 SESSION_COOKIE,
                 app.state.session_id,

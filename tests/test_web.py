@@ -297,6 +297,22 @@ def test_root_sets_httponly_cookie_and_token_query_does_not_auth_api(tmp_path: P
         assert query_only.json()["error"] == "E0008"
 
 
+def test_token_redirect_preserves_only_supported_language_values(tmp_path: Path) -> None:
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        for language in ("en", "ko"):
+            response = client.get(
+                f"/?t={TOKEN}&lang={language}",
+                follow_redirects=False,
+            )
+            assert response.status_code == 303
+            assert response.headers["location"] == f"/?lang={language}"
+
+        unsupported = client.get(f"/?t={TOKEN}&lang=fr", follow_redirects=False)
+        assert unsupported.status_code == 303
+        assert unsupported.headers["location"] == "/"
+
+
 def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
     app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
     with TestClient(app, base_url=BASE) as client:
