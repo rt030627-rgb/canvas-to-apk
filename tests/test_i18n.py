@@ -27,15 +27,22 @@ TOKEN = "i18n-test-token"
 BASE = "http://127.0.0.1:9000"
 
 
-def _web_korean_dictionary() -> dict[str, str]:
+def _web_korean_catalogs() -> list[dict[str, str]]:
     html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     base = re.search(r"const KO=(\{.*?\});", html)
     assert base is not None
-    catalog = json.loads(base.group(1))
+    catalogs = [json.loads(base.group(1))]
     decoder = json.JSONDecoder()
     for marker in re.finditer(r"Object\.assign\(KO,", html):
         overlay, _length = decoder.raw_decode(html[marker.end() :].lstrip())
-        catalog.update(overlay)
+        catalogs.append(overlay)
+    return catalogs
+
+
+def _web_korean_dictionary() -> dict[str, str]:
+    catalog: dict[str, str] = {}
+    for fragment in _web_korean_catalogs():
+        catalog.update(fragment)
     return catalog
 
 
@@ -134,6 +141,28 @@ def test_obsolete_web_catalog_keys_are_removed_and_https_text_is_clean() -> None
         "{size} {mode} frame · iframe CSS viewport {size}px · displays HTML isolated on a separate origin. Only HTTPS CDNs are allowed.",
     ):
         assert i18n.KO[key].endswith("HTTPS CDN만 허용됩니다.")
+
+
+def test_web_korean_catalog_has_no_mixed_language_residue() -> None:
+    catalogs = _web_korean_catalogs()
+    forbidden = ("All 채움", "확인할 수 None", "Allow됩니다", "Allow된", "APK Ready")
+    assert all(
+        residue not in value
+        for catalog in catalogs
+        for value in catalog.values()
+        for residue in forbidden
+    )
+
+    merged = _web_korean_dictionary()
+    assert merged["Full bleed"] == "전체 채움"
+    assert merged["None available"] == "사용 가능한 항목 없음"
+    assert merged["Android backup is enabled in the configuration."] == "Android 백업 기능이 허용된 설정입니다."
+    assert merged["Build complete · APK ready"] == "빌드 완료 · APK 준비됨"
+    for key in (
+        "390×844 Portrait frame · iframe CSS viewport 390×844px · displays HTML isolated on a separate origin. Only HTTPS CDNs are allowed.",
+        "{size} {mode} frame · iframe CSS viewport {size}px · displays HTML isolated on a separate origin. Only HTTPS CDNs are allowed.",
+    ):
+        assert merged[key].endswith("HTTPS CDN만 허용됩니다.")
 
 
 def test_hangul_detector_checks_raw_and_unicode_escaped_text() -> None:

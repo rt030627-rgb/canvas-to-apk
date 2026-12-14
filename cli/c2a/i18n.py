@@ -1487,7 +1487,7 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'An authenticated session is required.': '인증된 세션이 필요합니다.',
  'An error occurred during installation: {exc}': '설치 중 오류가 발생했습니다: {exc}',
  'Android backup is disabled in the configuration.': 'Android 백업 기능이 비활성화된 설정입니다.',
- 'Android backup is enabled in the configuration.': 'Android 백업 기능이 Allow된 설정입니다.',
+ 'Android backup is enabled in the configuration.': 'Android 백업 기능이 허용된 설정입니다.',
  'App name': '앱 이름',
  'App name to display in the launcher': '런처에 표시할 앱 이름',
  'Approximate preview': '근사 미리보기',
