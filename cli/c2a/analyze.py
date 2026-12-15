@@ -11,11 +11,11 @@ import codecs
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .errors import C2AError
 
@@ -40,6 +40,11 @@ _JS_STRING_CALL_RE = {
     "worker": re.compile(r"\bnew\s+(?:SharedWorker|Worker)\s*\(\s*(['\"])(.*?)\1", re.IGNORECASE | re.DOTALL),
     "dynamic_import": re.compile(r"\bimport\s*\(\s*(['\"])(.*?)\1", re.IGNORECASE | re.DOTALL),
 }
+_JS_CALL_HEAD_RE = {
+    "fetch": re.compile(r"\bfetch\s*\(", re.IGNORECASE),
+    "worker": re.compile(r"\bnew\s+(?:SharedWorker|Worker)\s*\(", re.IGNORECASE),
+    "dynamic_import": re.compile(r"\bimport\s*\(", re.IGNORECASE),
+}
 _STATIC_IMPORT_FROM_RE = re.compile(
     r"(?m)^[ \t]*import\s+(?:[\w*$,{ }\t\r\n]+?)\s+from\s+(['\"])([^'\"]+)\1"
 )
@@ -57,10 +62,217 @@ _CANVAS_ONLY_RE = re.compile(r"window\.gemini|generativelanguage\.googleapis|ai\
 _BIG_DATA_URI_RE = re.compile(r"data:[^\"']{100000,}", re.IGNORECASE | re.DOTALL)
 _ALERT_RE = re.compile(r"\b(?:alert|confirm|prompt)\s*\(", re.IGNORECASE)
 _DYNAMIC_DOWNLOAD_RE = re.compile(r"\.download\s*=|\.setAttribute\s*\(\s*['\"]download['\"]", re.IGNORECASE)
+_KEY_ASSIGNMENT_RE = re.compile(
+    r"""(?ix)\b(?P<field>api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|token|credential)\b\s*(?:[:=]\s*)?(?P<quote>[\"'`])(?P<value>[^\"'`]{4,})(?P=quote)"""
+)
+_KEY_FIELD_RE = re.compile(r"\b(?:api[\s_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|token|credential)\b", re.IGNORECASE)
+_KEY_PLACEHOLDER_RE = re.compile(r"(?i)(?:your|replace|insert|paste|placeholder|example|demo|test|\$\{|<[^>]*api[_-]?key)")
+_API_KEY_VALUE_PATTERNS = {
+    "openai": re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b"),
+    "anthropic": re.compile(r"\bsk-ant-[A-Za-z0-9_-]{16,}\b"),
+    "google": re.compile(r"\bAIza[0-9A-Za-z_-]{24,}\b"),
+}
+_KEY_PROMPT_RE = re.compile(r"(?is)\b(?:window\.)?prompt\s*\(\s*([\"'`])([^\"'`\n]{0,240})\1")
+_KEYBOARD_LISTENER_RE = re.compile(r"(?i)\baddEventListener\s*\(\s*(['\"])(?:keydown|keyup|keypress)\1")
+_KEYBOARD_CODE_RE = re.compile(r"(?i)\bon(?:keydown|keyup|keypress)\s*=|\b(?:event|e)\.key\b|\bkeyCode\b")
+_POINTER_LISTENER_RE = re.compile(r"(?i)\baddEventListener\s*\(\s*(['\"])(?:click|pointer(?:down|up|move)|mouse(?:down|up|move)|touch(?:start|end))\1")
+_POINTER_CODE_RE = re.compile(r"(?i)\bon(?:click|pointerdown|pointerup|mousedown|mouseup|touchstart|touchend)\s*=")
+_EVENT_LISTENER_HEAD_RE = re.compile(r"(?i)\baddEventListener\s*\(")
+_RESPONSIVE_LAYOUT_RE = re.compile(r"(?i)(?:@media\s*\([^)]*(?:max-width|min-width)\s*:\s*\d+px|(?:width|max-width)\s*:\s*(?:100%|100vw)|width\s*:\s*min\([^;{}]*100vw)")
+_CDN_HOSTS = frozenset({"cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "esm.sh", "skypack.dev", "ajax.googleapis.com", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.tailwindcss.com"})
+_SENSITIVE_QUERY_KEY_RE = re.compile(r"(?i)(?:api[_-]?key|access[_-]?token|auth|token|secret|password|credential)")
 
 
 def _unique(items: list[str]) -> list[str]:
     return list(dict.fromkeys(items))
+
+
+def _redact_url(value: str) -> str:
+    """Keep report URLs useful without serializing secret-like query values."""
+    try:
+        for pattern in _API_KEY_VALUE_PATTERNS.values():
+            value = pattern.sub("[redacted]", value)
+        parsed = urlsplit(value)
+        query = [
+            (name, "[redacted]" if _SENSITIVE_QUERY_KEY_RE.search(name) else item)
+            for name, item in parse_qsl(parsed.query, keep_blank_values=True)
+        ]
+        return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query, safe="[]"), parsed.fragment))
+    except ValueError:
+        return "[external URL omitted]"
+
+
+def _provider_name(value: str) -> str:
+    lowered = value.casefold()
+    if "anthropic" in lowered or "claude" in lowered or "sk-ant-" in lowered:
+        return "anthropic"
+    if "openai" in lowered or "chatgpt" in lowered or "sk-proj-" in lowered:
+        return "openai"
+    if "google" in lowered or "gemini" in lowered or "generativelanguage" in lowered or "AIza" in value:
+        return "google"
+    return "unknown"
+
+
+def _strip_js_comments(source: str) -> str:
+    chars = list(source)
+    quote: str | None = None
+    escaped = False
+    i = 0
+    while i < len(chars):
+        char = chars[i]
+        next_char = chars[i + 1] if i + 1 < len(chars) else ""
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            i += 1
+            continue
+        if char in {"'", '\"', "`"}:
+            quote = char
+            i += 1
+            continue
+        if char == "/" and next_char == "/":
+            end = i + 2
+            while end < len(chars) and chars[end] not in "\r\n":
+                end += 1
+            for index in range(i, end):
+                chars[index] = " "
+            i = end
+            continue
+        if char == "/" and next_char == "*":
+            end = source.find("*/", i + 2)
+            end = len(chars) if end < 0 else end + 2
+            for index in range(i, end):
+                if chars[index] not in "\r\n":
+                    chars[index] = " "
+            i = end
+            continue
+        i += 1
+    return "".join(chars)
+
+
+def _strip_js_strings(source: str) -> str:
+    chars = list(source)
+    quote: str | None = None
+    escaped = False
+    i = 0
+    while i < len(chars):
+        char = chars[i]
+        if quote:
+            if char not in "\r\n":
+                chars[i] = " "
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            i += 1
+            continue
+        if char in {"'", '\"', "`"}:
+            quote = char
+            chars[i] = " "
+        i += 1
+    return "".join(chars)
+
+
+def _javascript_input_signals(source: str) -> tuple[bool, bool]:
+    comment_free = _strip_js_comments(source)
+    code_only = _strip_js_strings(comment_free)
+    keyboard_listener = any(
+        _EVENT_LISTENER_HEAD_RE.match(code_only, match.start())
+        for match in _KEYBOARD_LISTENER_RE.finditer(comment_free)
+    )
+    pointer_listener = any(
+        _EVENT_LISTENER_HEAD_RE.match(code_only, match.start())
+        for match in _POINTER_LISTENER_RE.finditer(comment_free)
+    )
+    keyboard = bool(keyboard_listener or _KEYBOARD_CODE_RE.search(code_only))
+    pointer = bool(pointer_listener or _POINTER_CODE_RE.search(code_only))
+    return keyboard, pointer
+
+
+def _api_key_warnings(document: _Document, full_script_text: str, source_text: str) -> list[AnalysisWarning]:
+    script_contexts = [_strip_js_comments(script.text) for script in document.scripts]
+    attribute_context = " ".join(
+        f'{name}="{value or ""}"'
+        for _, attrs in document.attributes
+        for name, value in attrs.items()
+    )
+    markup_context = re.sub(r"<!--.*?-->", " ", source_text, flags=re.DOTALL)
+    markup_context = re.sub(r"<script\b[^>]*>[\s\S]*?</script\s*>", " ", markup_context, flags=re.IGNORECASE)
+    context = "\n".join([*script_contexts, attribute_context, markup_context])
+    assignments: list[tuple[str, str]] = []
+    for script_text in script_contexts:
+        code_only = _strip_js_strings(script_text)
+        for match in _KEY_ASSIGNMENT_RE.finditer(script_text):
+            if _KEY_FIELD_RE.match(code_only, match.start("field")):
+                assignments.append((match.group("field"), match.group("value")))
+    for tag, attrs in document.attributes:
+        for name, value in attrs.items():
+            if value and _KEY_FIELD_RE.search(name):
+                assignments.append((name, value))
+        if tag == "input":
+            field_name = " ".join(
+                str(attrs.get(name) or "") for name in ("id", "name", "aria-label", "placeholder")
+            )
+            if _KEY_FIELD_RE.search(field_name) and attrs.get("value"):
+                assignments.append((field_name, str(attrs["value"])))
+
+    warnings: list[AnalysisWarning] = []
+    embedded_providers: set[str] = set()
+    placeholder_providers: set[str] = set()
+    for field_name, value in assignments:
+        provider = _provider_name(field_name + " " + context)
+        matched_provider = next(
+            (name for name, pattern in _API_KEY_VALUE_PATTERNS.items() if pattern.search(value)),
+            None,
+        )
+        if matched_provider and provider == matched_provider:
+            embedded_providers.add(matched_provider)
+        elif _KEY_PLACEHOLDER_RE.search(value) and provider != "unknown":
+            placeholder_providers.add(provider)
+
+    for provider in sorted(embedded_providers):
+        warnings.append(AnalysisWarning(
+            "API_KEY_EMBEDDED", "warn",
+            "A key-shaped value was detected in page content; the value is omitted from this report.",
+            confidence="high",
+            params={"provider": provider, "source": "page-content", "value_redacted": True, "counter_signals": []},
+        ))
+    for provider in sorted(placeholder_providers - embedded_providers):
+        warnings.append(AnalysisWarning(
+            "API_KEY_PLACEHOLDER", "warn",
+            "An API-key placeholder was detected; configure secrets outside the HTML.",
+            confidence="high", params={"provider": provider, "counter_signals": []},
+        ))
+
+    prompts: list[str] = []
+    for script_text in script_contexts:
+        code_only = _strip_js_strings(script_text)
+        prompts.extend(
+            match.group(2)
+            for match in _KEY_PROMPT_RE.finditer(script_text)
+            if re.match(r"(?is)\b(?:window\.)?prompt\s*\(", code_only[match.start():])
+        )
+    has_key_input = any(
+        tag == "input"
+        and (attrs.get("type") or "").casefold() in {"password", "text"}
+        and _KEY_FIELD_RE.search(" ".join(str(value or "") for value in attrs.values()))
+        for tag, attrs in document.attributes
+    )
+    if (any(_KEY_FIELD_RE.search(prompt) for prompt in prompts) or has_key_input) and not embedded_providers:
+        provider = _provider_name(context)
+        if provider != "unknown":
+            warnings.append(AnalysisWarning(
+                "API_KEY_PROMPT", "info",
+                "The page requests an API key; user-entered secrets may be exposed to page scripts.",
+                confidence="medium", params={"provider": provider, "source": "page-prompt", "counter_signals": []},
+            ))
+    return warnings
 
 
 def _is_relative_reference(value: str) -> bool:
@@ -174,8 +386,10 @@ class AnalysisWarning:
     code: str
     severity: str
     detail: str
+    confidence: str = "medium"
+    params: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -223,6 +437,10 @@ class _Document(HTMLParser):
         self.classes: list[str] = []
         self.attribute_refs: list[str] = []
         self.srcset_refs: list[str] = []
+        self.attributes: list[tuple[str, dict[str, str | None]]] = []
+        self.external_resources: list[tuple[str, str, dict[str, str | None]]] = []
+        self.visible_text: list[str] = []
+        self.has_viewport = False
         self.downloads = False
         self.file_input = False
         self.title_chunks: list[str] = []
@@ -231,14 +449,31 @@ class _Document(HTMLParser):
         self._in_title = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.tags.add(tag.lower())
+        lowered = tag.lower()
+        self.tags.add(lowered)
         values = {name.lower(): value for name, value in attrs}
-        if tag.lower() == "script":
+        self.attributes.append((lowered, values))
+        if lowered == "meta" and (values.get("name") or "").casefold() == "viewport":
+            self.has_viewport = True
+        if lowered == "script":
             self._script = _Script(values, [])
             self.scripts.append(self._script)
-        elif tag.lower() == "style":
+            if values.get("src"):
+                self.external_resources.append(("script", values["src"] or "", values))
+        elif lowered == "link":
+            rel = set((values.get("rel") or "").casefold().split())
+            resource_kind = None
+            if "stylesheet" in rel:
+                resource_kind = "stylesheet"
+            elif "modulepreload" in rel:
+                resource_kind = "module"
+            elif "preload" in rel and (values.get("as") or "").casefold() in {"script", "style"}:
+                resource_kind = "script" if (values.get("as") or "").casefold() == "script" else "stylesheet"
+            if resource_kind and values.get("href"):
+                self.external_resources.append((resource_kind, values["href"] or "", values))
+        elif lowered == "style":
             self._in_style = True
-        elif tag.lower() == "title":
+        elif lowered == "title":
             self._in_title = True
 
         if values.get("style"):
@@ -277,6 +512,8 @@ class _Document(HTMLParser):
             self.styles.append(data)
         if self._in_title:
             self.title_chunks.append(data)
+        if self._script is None and not self._in_style and not self._in_title:
+            self.visible_text.append(data)
 
 
 def _decode_input(raw: bytes, encoding: str | None) -> str:
@@ -319,7 +556,6 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
     script_sources = [script.attrs.get("src") or "" for script in document.scripts]
     full_script_text = "\n".join(script_texts)
     all_script_source_text = "\n".join(script_sources)
-
     jsx_blocks: list[tuple[str, str]] = []
     babel_cdn = any(re.search(r"babel(?:\.min)?\.js", src, re.IGNORECASE) for src in script_sources)
     for script in document.scripts:
@@ -348,7 +584,7 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
         if host:
             hosts.append(host)
         if url.lower().startswith("http://"):
-            cleartext.append(url)
+            cleartext.append(_redact_url(url))
     hosts = _unique(hosts)
     cleartext = _unique(cleartext)
 
@@ -381,14 +617,18 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
     module_script = any(script.type == "module" for script in document.scripts)
     for script in document.scripts:
         body = script.text
-        for call_re in _JS_STRING_CALL_RE.values():
-            for match in call_re.finditer(body):
-                add_ref(match.group(2))
+        comment_free = _strip_js_comments(body)
+        code_only = _strip_js_strings(comment_free)
+        for call_name, call_re in _JS_STRING_CALL_RE.items():
+            for match in call_re.finditer(comment_free):
+                if _JS_CALL_HEAD_RE[call_name].match(code_only, match.start()):
+                    add_ref(match.group(2))
         if script.type == "module":
-            static_matches = list(_STATIC_IMPORT_FROM_RE.finditer(body))
-            static_matches.extend(_STATIC_IMPORT_SIDE_EFFECT_RE.finditer(body))
+            static_matches = list(_STATIC_IMPORT_FROM_RE.finditer(comment_free))
+            static_matches.extend(_STATIC_IMPORT_SIDE_EFFECT_RE.finditer(comment_free))
             for match in static_matches:
-                add_ref(match.group(2), module_static=True)
+                if re.match(r"[ \t]*import\b", code_only[match.start():]):
+                    add_ref(match.group(2), module_static=True)
 
     css_for_width = _MEDIA_PRELUDE_RE.sub(" ", "\n".join(style_texts))
     fixed_width_values = [f"{match.group(1)}px" for match in _CSS_WIDTH_RE.finditer(css_for_width)]
@@ -436,22 +676,86 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
 
     warnings: list[AnalysisWarning] = []
     for url in cleartext:
-        warnings.append(AnalysisWarning("CLEARTEXT_CDN", "warn", f"Plain HTTP external resource: {url}"))
+        warnings.append(AnalysisWarning(
+            "CLEARTEXT_CDN", "warn", f"Plain HTTP external resource: {url}",
+            confidence="high", params={"counter_signals": []},
+        ))
     for ref in relative_refs:
         severity = "warn" if ref in module_refs else "error"
-        warnings.append(AnalysisWarning("MULTI_FILE", severity, f"Relative-path external file reference: {ref}"))
+        warnings.append(AnalysisWarning(
+            "MULTI_FILE", severity,
+            "The page references a local file that is not embedded in the HTML.",
+            confidence="high", params={"kind": "module-import" if ref in module_refs else "local-resource", "counter_signals": []},
+        ))
     for api in canvas_only:
-        warnings.append(AnalysisWarning("CANVAS_ONLY_API", "warn", f"Canvas-only API detected: {api}"))
+        warnings.append(AnalysisWarning("CANVAS_ONLY_API", "warn", f"Canvas-only API detected: {api}", confidence="high", params={"counter_signals": []}))
+    cdn_resources: list[tuple[str, str, dict[str, str | None]]] = []
+    for kind, resource_url, attrs in document.external_resources:
+        try:
+            parsed_resource = urlsplit(resource_url)
+        except ValueError:
+            continue
+        resource_host = (parsed_resource.hostname or "").casefold()
+        if parsed_resource.scheme.casefold() in {"http", "https"} and any(
+            resource_host == cdn_host or resource_host.endswith("." + cdn_host)
+            for cdn_host in _CDN_HOSTS
+        ):
+            cdn_resources.append((kind, resource_host, attrs))
+    if cdn_resources:
+        executable_resource = any(kind in {"script", "module"} for kind, _, _ in cdn_resources)
+        warnings.append(AnalysisWarning(
+            "CDN_DEPENDENCE", "warn",
+            "The page loads executable or style resources from a recognized CDN.",
+            confidence="high" if executable_resource else "medium",
+            params={
+                "hosts": _unique([host for _, host, _ in cdn_resources]),
+                "resource_types": _unique([kind for kind, _, _ in cdn_resources]),
+                "counter_signals": [],
+            },
+        ))
+    keyboard_signal, pointer_signal = _javascript_input_signals(full_script_text)
+    keyboard_signal = keyboard_signal or any(
+        name.casefold() in {"onkeydown", "onkeyup", "onkeypress"}
+        for _, attrs in document.attributes
+        for name in attrs
+    )
+    pointer_control = any(
+        tag in {"button", "select", "textarea"}
+        or (tag == "input" and (attrs.get("type") or "").casefold() in {"button", "submit", "reset", "checkbox", "radio", "range"})
+        or (attrs.get("role") or "").casefold() == "button"
+        for tag, attrs in document.attributes
+    )
+    pointer_signal = pointer_signal or pointer_control or any(
+        name.casefold() in {"onclick", "onpointerdown", "onmousedown", "ontouchstart"}
+        for _, attrs in document.attributes
+        for name in attrs
+    )
+    interactive_surface = "canvas" in document.tags or bool(re.search(r"(?i)\.getContext\s*\(\s*['\"]2d", full_script_text))
+    if keyboard_signal and interactive_surface and not pointer_signal:
+        warnings.append(AnalysisWarning(
+            "KEYBOARD_ONLY", "warn",
+            "The interactive surface appears keyboard-only; no pointer or touch control was detected.",
+            confidence="high", params={"input_modes": ["keyboard"], "counter_signals": []},
+        ))
+    warnings.extend(_api_key_warnings(document, full_script_text, text))
     if fixed_width:
-        warnings.append(AnalysisWarning("WIDE_LAYOUT", "warn", f"Fixed-width candidate: {', '.join(fixed_width)}"))
+        has_responsive_counter = document.has_viewport and bool(_RESPONSIVE_LAYOUT_RE.search("\n".join(style_texts)))
+        warnings.append(AnalysisWarning(
+            "WIDE_LAYOUT", "info" if has_responsive_counter else "warn",
+            "Fixed-width layout detected.",
+            confidence="medium" if has_responsive_counter else "high", params={
+                "widths": fixed_width,
+                "counter_signals": ["viewport-and-responsive-css"] if has_responsive_counter else [],
+            },
+        ))
     if media:
-        warnings.append(AnalysisWarning("MEDIA_NO_SEEK", "info", "Bundled asset seeking may be limited because <video>/<audio> is present"))
+        warnings.append(AnalysisWarning("MEDIA_NO_SEEK", "info", "Bundled asset seeking may be limited because <video>/<audio> is present", confidence="high", params={"counter_signals": []}))
     if service_worker:
-        warnings.append(AnalysisWarning("SERVICE_WORKER", "warn", "Check for Service Worker/Worker usage"))
+        warnings.append(AnalysisWarning("SERVICE_WORKER", "warn", "Check for Service Worker/Worker usage", confidence="high", params={"counter_signals": []}))
     if big_data_uri:
-        warnings.append(AnalysisWarning("BIG_DATA_URI", "warn", "A data URI exceeds 100 KB"))
+        warnings.append(AnalysisWarning("BIG_DATA_URI", "warn", "A data URI exceeds 100 KB", confidence="high", params={"counter_signals": []}))
     if react_19:
-        warnings.append(AnalysisWarning("REACT_19_API_ON_18", "warn", "React 19 or a React 19-specific API was detected"))
+        warnings.append(AnalysisWarning("REACT_19_API_ON_18", "warn", "React 19 or a React 19-specific API was detected", confidence="high", params={"counter_signals": []}))
 
     return analysis, warnings, hard_refs
 
@@ -472,7 +776,13 @@ def analyze_bytes(
         raise C2AError("E0106", f"Relative-path external file reference {ref}", "Include external files in the HTML or use --allow-multifile")
     if allow_multifile:
         warnings = [
-            AnalysisWarning(warning.code, "warn" if warning.code == "MULTI_FILE" else warning.severity, warning.detail)
+            AnalysisWarning(
+                warning.code,
+                "warn" if warning.code == "MULTI_FILE" else warning.severity,
+                warning.detail,
+                warning.confidence,
+                warning.params,
+            )
             for warning in warnings
         ]
     return AnalysisResult(input_path=input_path, analysis=analysis, warnings=warnings)

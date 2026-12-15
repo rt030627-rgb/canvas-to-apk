@@ -84,6 +84,36 @@ def print_ndjson(
     print(json.dumps(done, ensure_ascii=False, separators=(",", ":")), file=stream)
 
 
+def print_analysis_warning(
+    warning: dict[str, Any],
+    *,
+    json_mode: bool = False,
+    stream: TextIO | None = None,
+) -> None:
+    """Print an inspect warning before build/signing, preserving additive fields."""
+    stream = stream or sys.stdout
+    code = str(warning.get("code", "WARN"))
+    severity = str(warning.get("severity", "warn"))
+    confidence = str(warning.get("confidence", "medium"))
+    severity_label = translate(severity)
+    confidence_label = translate(confidence)
+    detail = translate(str(warning.get("detail", "")))
+    params = warning.get("params", {})
+    if json_mode:
+        event = {
+            "t": "warn",
+            "step": "preflight",
+            "code": code,
+            "severity": severity,
+            "confidence": confidence,
+            "params": params if isinstance(params, dict) else {},
+            "message": detail,
+        }
+        print(json.dumps(event, ensure_ascii=False, separators=(",", ":")), file=stream)
+        return
+    print(f"[{severity_label} · {confidence_label}] {code}: {detail}", file=stream)
+
+
 def print_error(code: str, message: str, hint: str = "", *, json_mode: bool = False) -> None:
     if json_mode:
         print(json.dumps({"t": "error", "code": code, "message": message}, ensure_ascii=False))

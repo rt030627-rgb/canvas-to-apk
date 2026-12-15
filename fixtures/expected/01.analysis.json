@@ -7,13 +7,27 @@
     "title": "Canvas Notes Dashboard"
   },
   "analysis": {
-    "jsx": { "found": false, "confidence": "none", "blocks": 0, "babelCdn": false },
-    "react": { "global": false, "scriptPresent": false, "bareImport": false, "versionDeclared": false },
+    "jsx": {
+      "found": false,
+      "confidence": "none",
+      "blocks": 0,
+      "babelCdn": false
+    },
+    "react": {
+      "global": false,
+      "scriptPresent": false,
+      "bareImport": false,
+      "versionDeclared": false
+    },
     "canvasOnlyApi": [],
-    "hosts": ["cdn.tailwindcss.com"],
+    "hosts": [
+      "cdn.tailwindcss.com"
+    ],
     "cleartext": [],
     "relative_refs": [],
-    "fixed_width": ["1200px"],
+    "fixed_width": [
+      "1200px"
+    ],
     "media": false,
     "fileInput": false,
     "serviceWorker": false,
@@ -25,6 +39,32 @@
     "importmap": false
   },
   "warnings": [
-    { "code": "WIDE_LAYOUT", "severity": "warn", "detail": "Fixed-width candidate: 1200px" }
+    {
+      "code": "CDN_DEPENDENCE",
+      "severity": "warn",
+      "detail": "The page loads executable or style resources from a recognized CDN.",
+      "confidence": "high",
+      "params": {
+        "hosts": [
+          "cdn.tailwindcss.com"
+        ],
+        "resource_types": [
+          "script"
+        ],
+        "counter_signals": []
+      }
+    },
+    {
+      "code": "WIDE_LAYOUT",
+      "severity": "warn",
+      "detail": "Fixed-width layout detected.",
+      "confidence": "high",
+      "params": {
+        "widths": [
+          "1200px"
+        ],
+        "counter_signals": []
+      }
+    }
   ]
 }

@@ -23,7 +23,13 @@ from .i18n import (
     translate,
 )
 from .keys.hkdf import rotate_key_and_ensure_keystore, validate_package
-from .report import CheckResult, print_error, print_ndjson, print_table
+from .report import (
+    CheckResult,
+    print_analysis_warning,
+    print_error,
+    print_ndjson,
+    print_table,
+)
 
 
 class _LanguageAction(argparse.Action):
@@ -305,6 +311,15 @@ def _build_command(args: argparse.Namespace) -> int:
         strict_runtime=args.strict_runtime,
         strict_imports=args.strict_imports,
     )
+    preflight = analyze_module.analyze_file(
+        args.input,
+        encoding=args.encoding,
+        allow_multifile=True,
+    )
+    preflight_keys: set[tuple[str, str, str]] = set()
+    for warning in preflight.warnings:
+        preflight_keys.add((warning.code, warning.severity, warning.detail))
+        print_analysis_warning(warning.to_dict(), json_mode=args.json)
     result = build_module.build_apk(options)
     if args.json:
         rows = list(result.steps)
@@ -312,6 +327,7 @@ def _build_command(args: argparse.Namespace) -> int:
             CheckResult("warning", "warn", warning.get("detail", ""), warning.get("code"))
             for warning in result.report.get("warnings", [])
             if warning.get("severity") == "warn"
+            and (warning.get("code", ""), warning.get("severity", ""), warning.get("detail", "")) not in preflight_keys
         )
         rows.extend(CheckResult("package", "warn", notice) for notice in result.notices)
         print_ndjson(rows, ok=True, exit_code=0, report=str(result.report_path))
@@ -320,7 +336,8 @@ def _build_command(args: argparse.Namespace) -> int:
     for notice in result.notices:
         print(f"Update to existing app: {notice}")
     for warning in result.report.get("warnings", []):
-        if warning.get("severity") in {"warn", "error"}:
+        warning_key = (warning.get("code", ""), warning.get("severity", ""), warning.get("detail", ""))
+        if warning.get("severity") in {"warn", "error"} and warning_key not in preflight_keys:
             print(f"[{warning['severity']}] {warning['code']}: {translate(warning['detail'])}")
     if result.fresh_salt:
         print(f"package salt: {result.fresh_salt}")

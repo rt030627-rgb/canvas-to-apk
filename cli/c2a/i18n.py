@@ -2741,6 +2741,13 @@ EN.update({
     "positional arguments": "positional arguments",
     "options": "options",
     "show this help message and exit": "show this help message and exit",
+    "An API-key placeholder was detected; configure secrets outside the HTML.": "An API-key placeholder was detected; configure secrets outside the HTML.",
+    "A key-shaped value was detected in page content; the value is omitted from this report.": "A key-shaped value was detected in page content; the value is omitted from this report.",
+    "The page requests an API key; user-entered secrets may be exposed to page scripts.": "The page requests an API key; user-entered secrets may be exposed to page scripts.",
+    "The page references a local file that is not embedded in the HTML.": "The page references a local file that is not embedded in the HTML.",
+    "The page loads executable or style resources from a recognized CDN.": "The page loads executable or style resources from a recognized CDN.",
+    "The interactive surface appears keyboard-only; no pointer or touch control was detected.": "The interactive surface appears keyboard-only; no pointer or touch control was detected.",
+    "Fixed-width layout detected.": "Fixed-width layout detected.",
 })
 KO.update({
     "Description": "설명",
@@ -2750,6 +2757,13 @@ KO.update({
     "positional arguments": "위치 인수",
     "options": "옵션",
     "show this help message and exit": "도움말을 표시하고 종료합니다",
+    "An API-key placeholder was detected; configure secrets outside the HTML.": "HTML 안에서 API 키 자리표시자를 찾았습니다. 비밀값은 HTML 밖에서 설정하세요.",
+    "A key-shaped value was detected in page content; the value is omitted from this report.": "페이지 내용에서 API 키 형식의 값을 찾았습니다. 값은 이 보고서에 포함하지 않습니다.",
+    "The page requests an API key; user-entered secrets may be exposed to page scripts.": "페이지가 API 키 입력을 요청합니다. 입력한 비밀값이 페이지 스크립트에 노출될 수 있습니다.",
+    "The page references a local file that is not embedded in the HTML.": "페이지가 HTML에 포함되지 않은 로컬 파일을 참조합니다.",
+    "The page loads executable or style resources from a recognized CDN.": "페이지가 확인된 CDN에서 실행 파일 또는 스타일 리소스를 불러옵니다.",
+    "The interactive surface appears keyboard-only; no pointer or touch control was detected.": "대화형 영역은 키보드만 사용하는 것으로 보이며 포인터·터치 조작은 감지되지 않았습니다.",
+    "Fixed-width layout detected.": "고정 너비 레이아웃이 감지되었습니다.",
 })
 
 _TEMPLATE_TRANSLATIONS = tuple(

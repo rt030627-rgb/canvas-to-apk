@@ -196,6 +196,97 @@ def test_api_guard_rejects_bad_host_origin_and_missing_auth(tmp_path: Path) -> N
         assert accepted.json()["engine"] == "c"
 
 
+def test_api_inspect_is_guarded_returns_warning_fields_and_redacts_api_keys(tmp_path: Path) -> None:
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    secret = "sk-proj-1234567890abcdefghijklmnopqrst"
+    html = f'<html><body><script>const apiKey="{secret}";</script><img src="./icon.png"></body></html>'
+    with TestClient(app, base_url=BASE) as client:
+        payload = {"html": html}
+        assert client.post("/api/inspect", headers=_headers(), json=payload).status_code == 401
+
+        bad_host = client.post(
+            "/api/inspect",
+            headers={"Host": "evil.example:9000", "Authorization": f"Bearer {TOKEN}"},
+            json=payload,
+        )
+        assert bad_host.status_code == 403
+        assert bad_host.json()["error"] == "E0006"
+
+        bad_origin = client.post(
+            "/api/inspect",
+            headers=_headers(Origin="https://evil.example", Authorization=f"Bearer {TOKEN}"),
+            json=payload,
+        )
+        assert bad_origin.status_code == 403
+        assert bad_origin.json()["error"] == "E0007"
+
+        multipart_auth_missing = client.post(
+            "/api/inspect",
+            headers=_headers(),
+            files={"file": ("page.html", html.encode("utf-8"), "text/html")},
+        )
+        assert multipart_auth_missing.status_code == 401
+        multipart_bad_host = client.post(
+            "/api/inspect",
+            headers={"Host": "evil.example:9000", "Authorization": f"Bearer {TOKEN}"},
+            files={"file": ("page.html", html.encode("utf-8"), "text/html")},
+        )
+        assert multipart_bad_host.status_code == 403
+        assert multipart_bad_host.json()["error"] == "E0006"
+        multipart_bad_origin = client.post(
+            "/api/inspect",
+            headers=_headers(Origin="https://evil.example", Authorization=f"Bearer {TOKEN}"),
+            files={"file": ("page.html", html.encode("utf-8"), "text/html")},
+        )
+        assert multipart_bad_origin.status_code == 403
+        assert multipart_bad_origin.json()["error"] == "E0007"
+
+        response = client.post(
+            "/api/inspect",
+            headers=_headers(Authorization=f"Bearer {TOKEN}"),
+            json=payload,
+        )
+        assert response.status_code == 200
+        report = response.json()
+        assert {warning["code"] for warning in report["warnings"]} >= {"API_KEY_EMBEDDED", "MULTI_FILE"}
+        embedded = next(warning for warning in report["warnings"] if warning["code"] == "API_KEY_EMBEDDED")
+        assert embedded["confidence"] == "high"
+        assert embedded["params"]["value_redacted"] is True
+        assert secret not in response.text
+
+        uploaded = client.post(
+            "/api/inspect",
+            headers=_headers(Authorization=f"Bearer {TOKEN}"),
+            files={"file": ("page.html", html.encode("utf-8"), "text/html")},
+        )
+        assert uploaded.status_code == 200
+        assert uploaded.json()["schema"] == 2
+        assert "API_KEY_EMBEDDED" in {warning["code"] for warning in uploaded.json()["warnings"]}
+        assert secret not in uploaded.text
+
+
+def test_api_inspect_multipart_enforces_html_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(server_module, "MAX_HTML_BYTES", 64)
+    monkeypatch.setattr(server_module, "MAX_REQUEST_BYTES", 512)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        headers = _headers(Authorization=f"Bearer {TOKEN}")
+        accepted = client.post(
+            "/api/inspect",
+            headers=headers,
+            files={"file": ("small.html", b"<html><body>ok</body></html>", "text/html")},
+        )
+        assert accepted.status_code == 200
+
+        oversized = client.post(
+            "/api/inspect",
+            headers=headers,
+            files={"file": ("large.html", b"x" * 65, "text/html")},
+        )
+        assert oversized.status_code == 413
+        assert oversized.json()["error"] == "E0703"
+
+
 def test_language_api_is_guarded_persistent_and_respects_explicit_overrides(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -395,8 +486,15 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert "function langUrl(input,lang=currentLang){const u=new URL(input,location.href);u.searchParams.set('lang',lang);return (u.origin!==location.origin?u.origin:'')+u.pathname+u.search+u.hash}" in html
         assert "await fetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'}" in html
         assert "await langFetch(previewSubmitUrl()" not in html
-        assert "fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)})" in html
-        assert "htmlText.addEventListener('input',()=>schedulePreview(180))" in html
+        assert "fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0);scheduleInspection(0)})" in html
+        assert "htmlText.addEventListener('input',()=>{schedulePreview(180);scheduleInspection(180)})" in html
+        assert "langFetch('/api/inspect'" in html
+        assert 'id="inspectCard"' in html and 'id="inspectInfoDetails"' in html
+        assert "inspect-warning[data-severity=\"error\"]" in html
+        assert "inspect-warning[data-severity=\"warn\"]" in html
+        assert "inspect-warning[data-severity=\"info\"]" in html
+        assert "infoDetails.hidden=informational.length===0" in html
+        assert "panel.hidden=!(status||warnings.length)" in html
         assert 'id="htmlBrowseButton"' in html and 'id="iconBrowseButton"' in html
         assert "apk.versionCode" in html and "apk.versionName" in html
         assert "for(const warning of report.warnings||[])" in html

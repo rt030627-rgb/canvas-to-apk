@@ -189,10 +189,12 @@ def test_dry_run_report_includes_explicit_slug_change_warning(
 ) -> None:
     monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
     out = tmp_path / "out"
+    source = tmp_path / "slug.html"
+    source.write_text("<!doctype html><html><head></head><body>Slug test</body></html>", encoding="utf-8")
 
     assert main(
         [
-            "build", str(FIXTURE), "--name", "Slug Name", "--slug", "separate-package",
+            "build", str(source), "--name", "Slug Name", "--slug", "separate-package",
             "--strict", "--dry-run", "--out", str(out),
         ]
     ) == 0

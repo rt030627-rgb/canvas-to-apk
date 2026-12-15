@@ -319,7 +319,7 @@ def test_korean_build_dry_run_translates_warning_detail(monkeypatch, capsys, tmp
     )
 
     assert exit_code == 0
-    assert "[warn] WIDE_LAYOUT: 고정 폭 후보: 1200px" in capsys.readouterr().out
+    assert "[경고 · 높음] WIDE_LAYOUT: 고정 너비 레이아웃이 감지되었습니다." in capsys.readouterr().out
 
 
 def test_doctor_table_translates_cells_and_aligns_korean_width() -> None:

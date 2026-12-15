@@ -20,8 +20,10 @@ from fastapi.responses import (
     RedirectResponse,
     StreamingResponse,
 )
+from starlette.datastructures import UploadFile
 
 from .. import __version__
+from .. import analyze as analyze_module
 from .. import toolchain as toolchain_module
 from ..errors import C2AError
 from ..i18n import (
@@ -500,7 +502,7 @@ def create_app(
     @app.middleware("http")
     async def bound_job_body(request: Request, call_next):
         """Bound /api/jobs request bytes before the JSON or multipart parser reads them."""
-        if request.url.path != "/api/jobs" or request.method != "POST":
+        if request.url.path not in {"/api/jobs", "/api/inspect"} or request.method != "POST":
             return await call_next(request)
         content_type = request.headers.get("content-type", "")
         json_guard = _JSONHTMLSizeGuard(MAX_HTML_BYTES) if content_type.startswith("application/json") else None
@@ -679,6 +681,60 @@ def create_app(
 
         threading.Thread(target=run_setup, name="c2a-toolchain-setup", daemon=True).start()
         return {"id": setup_id, "status": "queued"}
+
+    @app.post("/api/inspect")
+    async def inspect_html(request: Request):
+        content_type = request.headers.get("content-type", "")
+        input_path = "<web-input>"
+        if content_type.startswith("application/json"):
+            try:
+                payload = await request.json()
+            except ValueError:
+                return _error("E0104", "Check the option values.", 400)
+            if not isinstance(payload, dict) or not isinstance(payload.get("html"), str):
+                return _error("E0104", "An HTML string is required.", 422)
+            html_bytes = payload["html"].encode("utf-8")
+        elif content_type.startswith("multipart/form-data"):
+            try:
+                form = await request.form()
+            except (ValueError, RuntimeError):
+                return _error("E0104", "Check the option values.", 400)
+            try:
+                upload = form.get("file")
+                if isinstance(upload, UploadFile):
+                    if not upload.filename:
+                        return _error("E0104", "An HTML filename is required.", 422)
+                    input_path = upload.filename
+                    html_bytes = await upload.read(MAX_HTML_BYTES + 1)
+                elif isinstance(form.get("html"), str):
+                    html_bytes = str(form.get("html")).encode("utf-8")
+                else:
+                    return _error("E0104", "An HTML file or string is required.", 422)
+            finally:
+                await form.close()
+        else:
+            return _error("E0104", "An HTML file or string is required.", 415)
+        if len(html_bytes) > MAX_HTML_BYTES:
+            return _error("E0703", "The HTML exceeds 30MB.", 413)
+        try:
+            result = analyze_module.analyze_bytes(
+                html_bytes,
+                input_path=input_path,
+                allow_multifile=True,
+            )
+        except C2AError as exc:
+            return _error(exc.code, exc.msg, 422)
+        return {
+            "schema": 2,
+            "analysis": result.analysis.to_dict(),
+            "warnings": [
+                {
+                    **warning.to_dict(),
+                    "detail": translate(warning.detail),
+                }
+                for warning in result.warnings
+            ],
+        }
 
     @app.post("/api/jobs", status_code=202)
     async def create_job(request: Request):

@@ -27,6 +27,20 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 @media(max-width:850px){.preview-card{position:static;top:auto;max-height:none;overflow:visible}}
  .language-toggle{display:flex;gap:4px;margin-left:auto;margin-right:18px}.language-toggle button{border:1px solid #dbe1eb;background:#fff;color:#66728a;border-radius:7px;padding:6px 9px;font-size:11px}.language-toggle button[aria-pressed=true]{background:#eceeff;border-color:#c8cbff;color:#454cc9;font-weight:700}
 </style>
+<style>
+.inspect-card{margin-top:12px;padding:12px;border:1px solid #dbe1eb;border-radius:10px;background:#fafbfe;font-size:12px;line-height:1.5}
+.inspect-card[hidden],.inspect-info[hidden]{display:none}
+.inspect-title{font-weight:750;color:#34415a}
+.inspect-status{margin:5px 0;color:#68758c}
+.inspect-warnings{list-style:none;padding:0;margin:6px 0 0}
+.inspect-warning{padding:8px 10px;margin-top:5px;border-radius:8px;overflow-wrap:anywhere}
+.inspect-warning strong{display:block;margin-bottom:2px;font-size:11px}
+.inspect-warning[data-severity="error"]{background:#fff0f0;color:#8d2d32;border-left:3px solid #d55a61}
+.inspect-warning[data-severity="warn"]{background:#fff5df;color:#795500;border-left:3px solid #e0aa42}
+.inspect-warning[data-severity="info"]{background:#edf4ff;color:#355785;border-left:3px solid #6e9dd8}
+.inspect-info{margin-top:7px;color:#526078}
+.inspect-info summary{cursor:pointer;font-weight:650}
+</style>
 </head>
 <body>
 <header><div class="brand">c<span>2</span>a <span class="subtle">Canvas HTML → Android APK</span></div><div class="subtle">Processed locally · authentication uses an HttpOnly session cookie</div><div class="language-toggle" role="group" aria-label="Language"><button type="button" id="langEn" aria-pressed="true">EN</button><button type="button" id="langKo" aria-pressed="false">&#xd55c;&#xad6d;&#xc5b4;</button></div></header>
@@ -67,6 +81,12 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 <div class="field"><label for="jsx">JSX handling</label><select id="jsx"><option value="auto">Automatic</option><option value="off">Off</option><option value="runtime">Runtime</option></select></div>
 <div class="field"><label for="bg">Background color (optional)</label><input id="bg" type="color" value="#5b63e6"></div>
 <div class="field"><label for="iconFit">Icon fit</label><select id="iconFit"><option value="safe">Safe area</option><option value="fullbleed">Full bleed</option><option value="contain">Contain</option></select></div>
+</div>
+<div class="inspect-card" id="inspectCard" hidden aria-live="polite">
+<div class="inspect-title" id="inspectTitle">Pre-build inspection</div>
+<p class="inspect-status" id="inspectStatus"></p>
+<ul class="inspect-warnings" id="inspectWarnings"></ul>
+<details class="inspect-info" id="inspectInfoDetails" hidden><summary id="inspectInfoSummary"></summary><ul class="inspect-warnings" id="inspectInfoWarnings"></ul></details>
 </div>
 <div class="row"><span class="status" id="statusText">Ready</span><button class="primary" id="buildButton">Build APK</button></div>
 </div>
@@ -191,6 +211,9 @@ Object.assign(KO,
 );
 </script>
 <script>
+Object.assign(KO,{"Pre-build inspection":"빌드 전 검사","Checking page before build…":"빌드 전에 페이지를 검사하는 중…","Could not complete pre-build inspection; the build button remains available.":"빌드 전 검사를 마치지 못했습니다. 빌드 버튼은 계속 사용할 수 있습니다.","No blocking warnings were detected.":"빌드를 막는 경고가 없습니다.","Informational notes ({count})":"참고 사항 ({count}개)","Warning ({confidence})":"경고 ({confidence})","Error ({confidence})":"오류 ({confidence})","Info ({confidence})":"정보 ({confidence})","high":"높음","medium":"보통","low":"낮음","warn":"경고","error":"오류","info":"정보","An API-key placeholder was detected; configure secrets outside the HTML.":"HTML 안에서 API 키 자리표시자를 찾았습니다. 비밀값은 HTML 밖에서 설정하세요.","A key-shaped value was detected in page content; the value is omitted from this report.":"페이지 내용에서 API 키 형식의 값을 찾았습니다. 값은 이 보고서에 포함하지 않습니다.","The page requests an API key; user-entered secrets may be exposed to page scripts.":"페이지가 API 키 입력을 요청합니다. 입력한 비밀값이 페이지 스크립트에 노출될 수 있습니다.","The page references a local file that is not embedded in the HTML.":"페이지가 HTML에 포함되지 않은 로컬 파일을 참조합니다.","The page loads executable or style resources from a recognized CDN.":"페이지가 확인된 CDN에서 실행 파일 또는 스타일 리소스를 불러옵니다.","The interactive surface appears keyboard-only; no pointer or touch control was detected.":"대화형 영역은 키보드만 사용하는 것으로 보이며 포인터·터치 조작은 감지되지 않았습니다.","Fixed-width layout detected.":"고정 너비 레이아웃이 감지되었습니다."});
+</script>
+<script>
 'use strict';
 const $=id=>document.getElementById(id);
 const phoneWrap=document.querySelector('.phone-wrap'),phone=document.querySelector('.phone');
@@ -210,13 +233,36 @@ fitPhonePreview();
 const fileTab=$('fileTab'),pasteTab=$('pasteTab'),filePanel=$('filePanel'),pastePanel=$('pastePanel');
 const fileInput=$('htmlFile'),drop=$('dropZone'),htmlText=$('htmlText');
 let previewRevision=0,previewTimer=null,previewPort=8788;
-function selectTab(which,refresh=true){const file=which==='file';fileTab.setAttribute('aria-selected',String(file));pasteTab.setAttribute('aria-selected',String(!file));filePanel.hidden=!file;pastePanel.hidden=file;if(refresh)schedulePreview(0)}
+function selectTab(which,refresh=true){const file=which==='file';fileTab.setAttribute('aria-selected',String(file));pasteTab.setAttribute('aria-selected',String(!file));filePanel.hidden=!file;pastePanel.hidden=file;if(refresh){schedulePreview(0);scheduleInspection(0)}}
 fileTab.addEventListener('click',()=>selectTab('file'));pasteTab.addEventListener('click',()=>selectTab('paste'));
 function setFileChip(element,file){element.textContent=file?file.name:'';element.hidden=!file}
 function previewUrl(id){const url=new URL(window.location.href);url.port=String(previewPort);url.pathname=`/preview/${id}/`;url.search='';url.searchParams.set('lang',currentLang);url.hash='';return url.toString()}
 function previewSubmitUrl(){const url=new URL(window.location.href);url.port=String(previewPort);url.pathname='/preview-live';url.search='';url.searchParams.set('lang',currentLang);url.hash='';return url.toString()}
 function showPreviewNotice(message){previewFrame.onload=null;previewFrame.removeAttribute('src');previewEmpty.textContent=localize(message);previewEmpty.hidden=false}
 function showPreviewFrame(url,revision){previewEmpty.textContent=localize('Loading preview…');previewEmpty.hidden=false;previewFrame.onload=()=>{if(revision===previewRevision)previewEmpty.hidden=true};previewFrame.src=url}
+async function renderPreflight(warnings=[],status=''){
+ const panel=$('inspectCard'),mainList=$('inspectWarnings'),infoList=$('inspectInfoWarnings'),infoDetails=$('inspectInfoDetails');
+ const visible=[],informational=[];
+ for(const warning of warnings){const severity=warning.severity||'warn';(severity==='info'?informational:visible).push(warning)}
+ const add=(list,warning)=>{const li=document.createElement('li');const severity=warning.severity||'warn';const confidence=warning.confidence||'medium';li.className='inspect-warning';li.dataset.severity=severity;const label=document.createElement('strong');label.textContent=`${localize(severity==='error'?'Error ({confidence})':severity==='info'?'Info ({confidence})':'Warning ({confidence})').replace('{confidence}',localize(confidence))} · ${warning.code||'WARN'}`;li.append(label,document.createTextNode(localize(warning.detail||warning.message||'')));list.append(li)};
+ mainList.replaceChildren();infoList.replaceChildren();for(const warning of visible)add(mainList,warning);for(const warning of informational)add(infoList,warning);
+ $('inspectStatus').textContent=status?localize(status):(warnings.length?'':localize('No blocking warnings were detected.'));
+ $('inspectTitle').textContent=localize('Pre-build inspection');
+ infoDetails.open=false;infoDetails.hidden=informational.length===0;$('inspectInfoSummary').textContent=localize('Informational notes ({count})').replace('{count}',String(informational.length));
+ panel.hidden=!(status||warnings.length);applyLanguage();
+}
+let inspectRevision=0,inspectTimer=null;
+async function updateInspectionFromActive(revision){
+ let html='';
+ if(filePanel.hidden)html=htmlText.value;
+ else{const file=fileInput.files[0];if(!file){renderPreflight([]);return}try{html=await file.text()}catch{if(revision===inspectRevision)renderPreflight([],'Could not complete pre-build inspection; the build button remains available.');return}}
+ if(revision!==inspectRevision)return;
+ if(!html.trim()){renderPreflight([]);return}
+ if(new TextEncoder().encode(html).byteLength>MAX_HTML_BYTES){renderPreflight([],'E0703: HTML input exceeds 30 MB.');return}
+ renderPreflight([],'Checking page before build…');
+ try{const response=await langFetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html})});const payload=await response.json();if(revision!==inspectRevision)return;if(!response.ok)throw new Error(payload.detail||'Inspection failed');renderPreflight(payload.warnings||[])}catch{if(revision===inspectRevision)renderPreflight([],'Could not complete pre-build inspection; the build button remains available.')}
+}
+function scheduleInspection(delay=120){clearTimeout(inspectTimer);const revision=++inspectRevision;if(delay>0)inspectTimer=window.setTimeout(()=>void updateInspectionFromActive(revision),delay);else void updateInspectionFromActive(revision)}
 async function updatePreviewFromActive(revision){
  let html='';
  if(filePanel.hidden)html=htmlText.value;
@@ -228,13 +274,13 @@ async function updatePreviewFromActive(revision){
  try{const response=await fetch(previewSubmitUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:html,credentials:'include'});if(!response.ok)throw new Error('Preview server response error');const payload=await response.json();if(revision!==previewRevision)return;showPreviewFrame(previewUrl(payload.id),revision)}catch{if(revision===previewRevision)showPreviewNotice('Could not refresh the preview.')}
 }
 function schedulePreview(delay=0){clearTimeout(previewTimer);const revision=++previewRevision;if(delay>0){previewEmpty.textContent='Typing…';previewEmpty.hidden=false;previewTimer=window.setTimeout(()=>updatePreviewFromActive(revision),delay)}else void updatePreviewFromActive(revision)}
-fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)});
+fileInput.addEventListener('change',()=>{const file=fileInput.files[0]||null;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0);scheduleInspection(0)});
 $('htmlBrowseButton').addEventListener('click',()=>fileInput.click());
 drop.addEventListener('click',event=>{if(event.target.closest('.file-button'))return;fileInput.click()});
 for(const eventName of ['dragenter','dragover'])drop.addEventListener(eventName,event=>{event.preventDefault();drop.classList.add('over')});
 for(const eventName of ['dragleave','drop'])drop.addEventListener(eventName,event=>{event.preventDefault();drop.classList.remove('over')});
-drop.addEventListener('drop',event=>{const file=event.dataTransfer?.files[0];if(!file)return;const transfer=new DataTransfer();transfer.items.add(file);fileInput.files=transfer.files;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0)});
-htmlText.addEventListener('input',()=>schedulePreview(180));
+drop.addEventListener('drop',event=>{const file=event.dataTransfer?.files[0];if(!file)return;const transfer=new DataTransfer();transfer.items.add(file);fileInput.files=transfer.files;setFileChip($('fileName'),file);selectTab('file',false);schedulePreview(0);scheduleInspection(0)});
+htmlText.addEventListener('input',()=>{schedulePreview(180);scheduleInspection(180)});
 const emojiInput=$('emoji'),glyphInput=$('glyph'),iconFileInput=$('iconFile');
 emojiInput.addEventListener('input',()=>{if(emojiInput.value.trim()){glyphInput.value='';iconFileInput.value='';setFileChip($('iconName'),null)}});
 glyphInput.addEventListener('input',()=>{if(glyphInput.value.trim()){emojiInput.value='';iconFileInput.value='';setFileChip($('iconName'),null)}});

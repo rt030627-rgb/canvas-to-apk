@@ -7,10 +7,22 @@
     "title": "Canvas Revenue Chart"
   },
   "analysis": {
-    "jsx": { "found": false, "confidence": "none", "blocks": 0, "babelCdn": false },
-    "react": { "global": false, "scriptPresent": false, "bareImport": false, "versionDeclared": false },
+    "jsx": {
+      "found": false,
+      "confidence": "none",
+      "blocks": 0,
+      "babelCdn": false
+    },
+    "react": {
+      "global": false,
+      "scriptPresent": false,
+      "bareImport": false,
+      "versionDeclared": false
+    },
     "canvasOnlyApi": [],
-    "hosts": ["cdn.jsdelivr.net"],
+    "hosts": [
+      "cdn.jsdelivr.net"
+    ],
     "cleartext": [],
     "relative_refs": [],
     "fixed_width": [],
@@ -24,5 +36,21 @@
     "moduleScript": false,
     "importmap": false
   },
-  "warnings": []
+  "warnings": [
+    {
+      "code": "CDN_DEPENDENCE",
+      "severity": "warn",
+      "detail": "The page loads executable or style resources from a recognized CDN.",
+      "confidence": "high",
+      "params": {
+        "hosts": [
+          "cdn.jsdelivr.net"
+        ],
+        "resource_types": [
+          "script"
+        ],
+        "counter_signals": []
+      }
+    }
+  ]
 }

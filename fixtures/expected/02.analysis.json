@@ -7,10 +7,23 @@
     "title": "React Habit Tracker"
   },
   "analysis": {
-    "jsx": { "found": true, "confidence": "high", "blocks": 1, "babelCdn": true },
-    "react": { "global": true, "scriptPresent": true, "bareImport": false, "versionDeclared": false },
+    "jsx": {
+      "found": true,
+      "confidence": "high",
+      "blocks": 1,
+      "babelCdn": true
+    },
+    "react": {
+      "global": true,
+      "scriptPresent": true,
+      "bareImport": false,
+      "versionDeclared": false
+    },
     "canvasOnlyApi": [],
-    "hosts": ["unpkg.com", "cdnjs.cloudflare.com"],
+    "hosts": [
+      "unpkg.com",
+      "cdnjs.cloudflare.com"
+    ],
     "cleartext": [],
     "relative_refs": [],
     "fixed_width": [],
@@ -24,5 +37,22 @@
     "moduleScript": false,
     "importmap": false
   },
-  "warnings": []
+  "warnings": [
+    {
+      "code": "CDN_DEPENDENCE",
+      "severity": "warn",
+      "detail": "The page loads executable or style resources from a recognized CDN.",
+      "confidence": "high",
+      "params": {
+        "hosts": [
+          "unpkg.com",
+          "cdnjs.cloudflare.com"
+        ],
+        "resource_types": [
+          "script"
+        ],
+        "counter_signals": []
+      }
+    }
+  ]
 }

@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from c2a.analyze import MAX_INPUT_BYTES, analyze_bytes, analyze_file
@@ -205,3 +206,200 @@ def test_bad_charset_can_be_overridden_explicitly():
 
     result = analyze_file(source, encoding="cp949")
     assert result.analysis.has_html and result.analysis.has_body
+
+
+@pytest.mark.parametrize(
+    ("code", "positive", "negative"),
+    [
+        (
+            "KEYBOARD_ONLY",
+            '<html><body><canvas></canvas><script>addEventListener("keydown",e=>move(e.key))</script></body></html>',
+            '<html><body><canvas></canvas><script>addEventListener("keydown",e=>move(e.key));addEventListener("pointerdown",e=>movePointer(e))</script></body></html>',
+        ),
+        (
+            "API_KEY_PLACEHOLDER",
+            '<html><body><script>const apiKey="YOUR_OPENAI_API_KEY_HERE";</script></body></html>',
+            '<html><body><script>const apiKey=process.env.OPENAI_API_KEY;</script></body></html>',
+        ),
+        (
+            "API_KEY_EMBEDDED",
+            '<html><body><script>const apiKey="sk-proj-1234567890abcdefghijklmnopqrst";</script></body></html>',
+            '<html><body><script>const apiKey=process.env.OPENAI_API_KEY;</script></body></html>',
+        ),
+        (
+            "API_KEY_PROMPT",
+            '<html><body><script>const key=prompt("Enter your OpenAI API key");</script></body></html>',
+            '<html><body><script>const name=prompt("What is your name?");</script></body></html>',
+        ),
+        (
+            "MULTI_FILE",
+            '<html><body><img src="./image.png"></body></html>',
+            '<html><body><p>All content is inline.</p></body></html>',
+        ),
+        (
+            "CDN_DEPENDENCE",
+            '<html><head><script src="https://cdn.jsdelivr.net/npm/example"></script></head><body></body></html>',
+            '<html><head><script src="https://example.com/app.js"></script></head><body></body></html>',
+        ),
+        (
+            "WIDE_LAYOUT",
+            '<html><head><style>.container{max-width:1200px}</style></head><body><div class="container"></div></body></html>',
+            '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>.container{max-width:1200px}@media(max-width:600px){.container{width:100%}}</style></head><body><div class="container"></div></body></html>',
+        ),
+    ],
+)
+def test_extended_warnings_have_positive_and_counter_signal_pairs(code, positive, negative):
+    positive_result = analyze_bytes(positive.encode(), allow_multifile=True)
+    negative_result = analyze_bytes(negative.encode(), allow_multifile=True)
+    positives = [warning for warning in positive_result.warnings if warning.code == code]
+    negatives = [warning for warning in negative_result.warnings if warning.code == code]
+    assert positives, code
+    if code == "WIDE_LAYOUT":
+        assert len(negatives) == 1 and negatives[0].severity == "info"
+        assert "viewport-and-responsive-css" in negatives[0].params["counter_signals"]
+    else:
+        assert not negatives, code
+    assert all(warning.confidence in {"high", "medium", "low"} for warning in positives)
+    assert all(isinstance(warning.params.get("counter_signals"), list) for warning in positives)
+
+
+def test_api_key_values_are_redacted_from_warning_params_cleartext_and_json_report():
+    secret = "sk-proj-1234567890abcdefghijklmnopqrst"
+    html = (
+        '<html><head><script src="http://cdn.example/app.js?api_key=' + secret
+        + '"></script></head><body><script>const apiKey="' + secret
+        + '";</script></body></html>'
+    ).encode()
+    result = analyze_bytes(html, allow_multifile=True)
+    report = json.dumps(result.to_dict(), ensure_ascii=False)
+    assert secret not in report
+    embedded = next(warning for warning in result.warnings if warning.code == "API_KEY_EMBEDDED")
+    assert secret not in embedded.detail
+    assert secret not in json.dumps(embedded.params)
+    assert embedded.params["value_redacted"] is True
+    assert "[redacted]" in json.dumps(result.analysis.cleartext)
+    from c2a.build import _merge_warnings
+
+    merged = _merge_warnings(result.warnings)
+    merged_embedded = next(warning for warning in merged if warning["code"] == "API_KEY_EMBEDDED")
+    assert merged_embedded["confidence"] == embedded.confidence
+    assert merged_embedded["params"] == embedded.params
+
+
+def test_strict_promotes_extended_inspect_warnings_to_errors():
+    from c2a.build import _ensure_valid_warnings
+
+    result = analyze_bytes(
+        b'<html><body><script>const apiKey="YOUR_OPENAI_API_KEY_HERE";</script></body></html>'
+    )
+    warning = next(item for item in result.warnings if item.code == "API_KEY_PLACEHOLDER")
+    assert warning.severity == "warn"
+    with pytest.raises(C2AError) as caught:
+        _ensure_valid_warnings([warning.to_dict()], strict=True)
+    assert caught.value.code == "E0201"
+
+
+def test_strict_does_not_promote_informational_wide_layout_note():
+    from c2a.build import _ensure_valid_warnings
+
+    result = analyze_bytes(
+        b'<html><head><meta name="viewport" content="width=device-width">'
+        b"<style>.container{max-width:1200px}@media(max-width:600px){.container{width:100%}}</style>"
+        b"</head><body><div class='container'></div></body></html>"
+    )
+    warning = next(item for item in result.warnings if item.code == "WIDE_LAYOUT")
+    assert warning.severity == "info"
+    _ensure_valid_warnings([warning.to_dict()], strict=True)
+
+
+def test_javascript_comments_and_string_literals_do_not_create_key_or_keyboard_warnings():
+    secret = "sk-proj-1234567890abcdefghijklmnopqrst"
+    html = (
+        "<html><body><canvas></canvas><script>"
+        f'const example = "const apiKey=\\\"{secret}\\\"; prompt(\\\'Enter OpenAI API key\\\'); addEventListener(\\\'keydown\\\')";'
+        f'// const apiKey="{secret}"; prompt("Enter OpenAI API key"); addEventListener("keydown");'
+        "</script></body></html>"
+    ).encode()
+    result = analyze_bytes(html)
+    assert not {
+        "API_KEY_EMBEDDED",
+        "API_KEY_PLACEHOLDER",
+        "API_KEY_PROMPT",
+        "KEYBOARD_ONLY",
+    } & {warning.code for warning in result.warnings}
+    assert secret not in json.dumps(result.to_dict())
+
+
+def test_cdn_warning_covers_stylesheets_modules_and_script_preloads_but_not_images():
+    result = analyze_bytes(
+        b'<!doctype html><html><head>'
+        b'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/site.css">'
+        b'<link rel="modulepreload" href="https://unpkg.com/mod.js">'
+        b'<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/app.js">'
+        b'<link rel="preload" as="image" href="https://cdn.jsdelivr.net/photo.png">'
+        b"</head><body></body></html>"
+    )
+    warning = next(item for item in result.warnings if item.code == "CDN_DEPENDENCE")
+    assert warning.severity == "warn"
+    assert warning.confidence == "high"
+    assert warning.params["resource_types"] == ["stylesheet", "module", "script"]
+    assert set(warning.params["hosts"]) == {
+        "cdn.jsdelivr.net",
+        "unpkg.com",
+        "cdnjs.cloudflare.com",
+    }
+
+    stylesheet_only = analyze_bytes(
+        b'<html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css"></head><body></body></html>'
+    )
+    style_warning = next(item for item in stylesheet_only.warnings if item.code == "CDN_DEPENDENCE")
+    assert style_warning.severity == "warn"
+    assert style_warning.confidence == "medium"
+
+
+def test_cli_prints_inspect_preflight_before_invoking_build(tmp_path, monkeypatch, capsys):
+    source = tmp_path / "cdn.html"
+    source.write_text(
+        '<html><head><script src="https://cdn.jsdelivr.net/npm/example"></script></head><body></body></html>',
+        encoding="utf-8",
+    )
+
+    def fake_build(options):
+        assert "CDN_DEPENDENCE" in capsys.readouterr().out
+        return SimpleNamespace(
+            report_path=tmp_path / "report.json",
+            report={"warnings": []},
+            fresh_salt=None,
+            apk_path=None,
+            duration_ms=0,
+            notices=(),
+            steps=(),
+        )
+
+    monkeypatch.setattr("c2a.cli.build_module.build_apk", fake_build)
+    assert main(["build", str(source), "--name", "Preflight", "--dry-run"]) == 0
+
+
+def test_cli_preflight_localizes_severity_and_confidence_in_korean(tmp_path, monkeypatch, capsys):
+    source = tmp_path / "cdn.html"
+    source.write_text(
+        '<html><head><script src="https://cdn.jsdelivr.net/npm/example"></script></head><body></body></html>',
+        encoding="utf-8",
+    )
+    observed = []
+
+    def fake_build(options):
+        observed.append(capsys.readouterr().out)
+        return SimpleNamespace(
+            report_path=tmp_path / "report.json",
+            report={"warnings": []},
+            fresh_salt=None,
+            apk_path=None,
+            duration_ms=0,
+            notices=(),
+            steps=(),
+        )
+
+    monkeypatch.setattr("c2a.cli.build_module.build_apk", fake_build)
+    assert main(["--lang", "ko", "build", str(source), "--name", "Preflight", "--dry-run"]) == 0
+    assert "[경고 · 높음] CDN_DEPENDENCE" in observed[0]

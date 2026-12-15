@@ -371,12 +371,14 @@ def _manifest_metadata(data: bytes) -> tuple[list[dict[str, Any]], int | None, i
     return permissions, min_sdk, target_sdk
 
 
-def _merge_warnings(*collections: list[dict[str, str]] | tuple[Any, ...]) -> list[dict[str, str]]:
-    output: list[dict[str, str]] = []
+def _merge_warnings(*collections: list[dict[str, Any]] | tuple[Any, ...]) -> list[dict[str, Any]]:
+    output: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
     for collection in collections:
         for value in collection:
-            if hasattr(value, "code") and hasattr(value, "severity"):
+            if hasattr(value, "to_dict") and callable(value.to_dict):
+                item = value.to_dict()
+            elif hasattr(value, "code") and hasattr(value, "severity"):
                 item = {"code": value.code, "severity": value.severity, "detail": value.detail}
             else:
                 item = dict(value)
@@ -504,7 +506,7 @@ def _run_zipalign(source: Path, target: Path) -> None:
         raise
 
 
-def _ensure_valid_warnings(warnings: list[dict[str, str]], *, strict: bool) -> None:
+def _ensure_valid_warnings(warnings: list[dict[str, Any]], *, strict: bool) -> None:
     for warning in warnings:
         if warning.get("severity") == "error":
             raise C2AError("E0201", warning.get("detail", "There is an error-level warning."), f"Warning {warning.get('code', '')}: resolve this warning.")
