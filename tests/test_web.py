@@ -526,6 +526,18 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
     assert "frame-ancestors 'none'" in preview_csp("http://127.0.0.1:9000/path")
 
 
+def test_inspection_warning_strong_labels_refresh_on_language_change() -> None:
+    html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+
+    assert "label.dataset.warningSeverity=severity" in html
+    assert "label.dataset.warningConfidence=confidence" in html
+    assert "label.dataset.warningCode=warning.code||'WARN'" in html
+    assert "document.querySelectorAll('strong[data-warning-severity]')" in html
+    assert "localize(template).replace('{confidence}',localize(confidence))" in html
+    assert '"medium":"중간"' in html
+    assert '"medium":"보통"' not in html
+
+
 def test_live_preview_post_uses_only_simple_content_type_header() -> None:
     html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     request = html[html.index("await fetch(previewSubmitUrl()") :]
