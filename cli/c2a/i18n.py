@@ -14,6 +14,11 @@ from typing import Any, TextIO
 SUPPORTED_LANGUAGES = frozenset({"en", "ko"})
 DEFAULT_LANGUAGE = "en"
 
+KEYBOARD_ONLY_GUIDANCE_KO_RE = re.compile(
+    r"키보드\s*(?:만|전용)|(?:화살표|방향)\s*키.{0,30}(?:로만|만|전용|이동|조작)|"
+    r"WASD.{0,30}(?:키보드|로만|이동|조작)"
+)
+
 # Each catalog uses identical keys; EN is deliberately explicit for validation.
 EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expected=',
  ' Cannot execute: ': ' Cannot execute: ',

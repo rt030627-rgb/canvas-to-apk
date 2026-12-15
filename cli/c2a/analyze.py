@@ -15,9 +15,10 @@ from dataclasses import asdict, dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, unquote_plus, urlencode, urlsplit, urlunsplit
 
 from .errors import C2AError
+from .i18n import KEYBOARD_ONLY_GUIDANCE_KO_RE
 
 MAX_INPUT_BYTES = 30 * 1024 * 1024
 
@@ -66,9 +67,11 @@ _KEY_ASSIGNMENT_RE = re.compile(
     r"""(?ix)\b(?P<field>api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|token|credential)\b\s*(?:[:=]\s*)?(?P<quote>[\"'`])(?P<value>[^\"'`]{4,})(?P=quote)"""
 )
 _KEY_FIELD_RE = re.compile(r"\b(?:api[\s_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|token|credential)\b", re.IGNORECASE)
+_API_KEY_HEADER_RE = re.compile(r"(?i)\b(?:authorization|proxy-authorization|x-api-key|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|token|credential)\b")
+_API_KEY_QUERY_RE = re.compile(r"(?i)[?&](?:api[_-]?key|access[_-]?token|auth[_-]?token|token|secret|credential)=")
 _KEY_PLACEHOLDER_RE = re.compile(r"(?i)(?:your|replace|insert|paste|placeholder|example|demo|test|\$\{|<[^>]*api[_-]?key)")
 _API_KEY_VALUE_PATTERNS = {
-    "openai": re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b"),
+    "openai": re.compile(r"\bsk-(?!ant-)(?:proj-)?[A-Za-z0-9_-]{20,}\b"),
     "anthropic": re.compile(r"\bsk-ant-[A-Za-z0-9_-]{16,}\b"),
     "google": re.compile(r"\bAIza[0-9A-Za-z_-]{24,}\b"),
 }
@@ -77,6 +80,14 @@ _KEYBOARD_LISTENER_RE = re.compile(r"(?i)\baddEventListener\s*\(\s*(['\"])(?:key
 _KEYBOARD_CODE_RE = re.compile(r"(?i)\bon(?:keydown|keyup|keypress)\s*=|\b(?:event|e)\.key\b|\bkeyCode\b")
 _POINTER_LISTENER_RE = re.compile(r"(?i)\baddEventListener\s*\(\s*(['\"])(?:click|pointer(?:down|up|move)|mouse(?:down|up|move)|touch(?:start|end))\1")
 _POINTER_CODE_RE = re.compile(r"(?i)\bon(?:click|pointerdown|pointerup|mousedown|mouseup|touchstart|touchend)\s*=")
+_DOM_INTERACTION_RE = re.compile(
+    r"(?i)\bdocument\.(?:getElementById|querySelector(?:All)?)\b|\b(?:innerHTML|innerText|textContent|classList)\b|\.style\s*\."
+)
+_DOM_GAME_NAME_RE = re.compile(r"(?i)\b(?:game|board|puzzle|play|stage|world|maze|player|tetris|snake|pong)\b")
+_KEYBOARD_ONLY_GUIDANCE_RE = re.compile(
+    r"(?i)keyboard[\s-]*only|only\s+keyboard|no\s+(?:mouse|touch)|"
+    r"(?:use|press)[^.!?]{0,80}\b(?:arrow\s+keys?|WASD|spacebar)\b[^.!?]{0,80}\b(?:move|control|play|jump)\b"
+)
 _EVENT_LISTENER_HEAD_RE = re.compile(r"(?i)\baddEventListener\s*\(")
 _RESPONSIVE_LAYOUT_RE = re.compile(r"(?i)(?:@media\s*\([^)]*(?:max-width|min-width)\s*:\s*\d+px|(?:width|max-width)\s*:\s*(?:100%|100vw)|width\s*:\s*min\([^;{}]*100vw)")
 _CDN_HOSTS = frozenset({"cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "esm.sh", "skypack.dev", "ajax.googleapis.com", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.tailwindcss.com"})
@@ -85,6 +96,15 @@ _SENSITIVE_QUERY_KEY_RE = re.compile(r"(?i)(?:api[_-]?key|access[_-]?token|auth|
 
 def _unique(items: list[str]) -> list[str]:
     return list(dict.fromkeys(items))
+
+
+def _redact_fragment(fragment: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        key = unquote_plus(match.group(2))
+        value = "[redacted]" if _SENSITIVE_QUERY_KEY_RE.search(key) else match.group(3)
+        return f"{match.group(1)}{match.group(2)}={value}"
+
+    return re.sub(r"(^|[?&])([^=&]+)=([^&]*)", replace, fragment)
 
 
 def _redact_url(value: str) -> str:
@@ -97,7 +117,11 @@ def _redact_url(value: str) -> str:
             (name, "[redacted]" if _SENSITIVE_QUERY_KEY_RE.search(name) else item)
             for name, item in parse_qsl(parsed.query, keep_blank_values=True)
         ]
-        return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query, safe="[]"), parsed.fragment))
+        netloc = parsed.netloc
+        if "@" in netloc:
+            netloc = "[redacted]@" + netloc.rsplit("@", 1)[1]
+        fragment = _redact_fragment(parsed.fragment)
+        return urlunsplit((parsed.scheme, netloc, parsed.path, urlencode(query, safe="[]"), fragment))
     except ValueError:
         return "[external URL omitted]"
 
@@ -195,6 +219,27 @@ def _javascript_input_signals(source: str) -> tuple[bool, bool]:
     return keyboard, pointer
 
 
+def _javascript_string_literals(source: str) -> list[tuple[int, int, str]]:
+    literals: list[tuple[int, int, str]] = []
+    quote: str | None = None
+    escaped = False
+    start = -1
+    for index, char in enumerate(source):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                literals.append((start, index + 1, source[start + 1:index]))
+                quote = None
+            continue
+        if char in {"'", '"', "`"}:
+            quote = char
+            start = index
+    return literals
+
+
 def _api_key_warnings(document: _Document, full_script_text: str, source_text: str) -> list[AnalysisWarning]:
     script_contexts = [_strip_js_comments(script.text) for script in document.scripts]
     attribute_context = " ".join(
@@ -231,10 +276,37 @@ def _api_key_warnings(document: _Document, full_script_text: str, source_text: s
             (name for name, pattern in _API_KEY_VALUE_PATTERNS.items() if pattern.search(value)),
             None,
         )
-        if matched_provider and provider == matched_provider:
+        if matched_provider:
             embedded_providers.add(matched_provider)
         elif _KEY_PLACEHOLDER_RE.search(value) and provider != "unknown":
             placeholder_providers.add(provider)
+
+    for provider, pattern in _API_KEY_VALUE_PATTERNS.items():
+        if pattern.search(attribute_context) or pattern.search(markup_context):
+            embedded_providers.add(provider)
+
+    for script_text in script_contexts:
+        code_only = _strip_js_strings(script_text)
+        literals = _javascript_string_literals(script_text)
+        for literal_index, (start, _, literal) in enumerate(literals):
+            matched_provider = next(
+                (name for name, pattern in _API_KEY_VALUE_PATTERNS.items() if pattern.search(literal)),
+                None,
+            )
+            if not matched_provider:
+                continue
+            has_query_key = bool(_API_KEY_QUERY_RE.search(literal))
+            prefix = code_only[max(0, start - 160):start]
+            has_header = bool(_API_KEY_HEADER_RE.search(prefix))
+            if not has_header:
+                for _, previous_end, previous_literal in reversed(literals[:literal_index]):
+                    if start - previous_end > 160:
+                        break
+                    if _API_KEY_HEADER_RE.search(previous_literal) and re.search(r"[:,]\s*$", code_only[previous_end:start]):
+                        has_header = True
+                        break
+            if has_query_key or has_header:
+                embedded_providers.add(matched_provider)
 
     for provider in sorted(embedded_providers):
         warnings.append(AnalysisWarning(
@@ -596,6 +668,7 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
         value = value.strip()
         if not _is_relative_reference(value):
             return
+        value = _redact_url(value)
         if value not in relative_refs:
             relative_refs.append(value)
         if module_static:
@@ -730,12 +803,35 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
         for _, attrs in document.attributes
         for name in attrs
     )
-    interactive_surface = "canvas" in document.tags or bool(re.search(r"(?i)\.getContext\s*\(\s*['\"]2d", full_script_text))
+    dom_surface = any(
+        (name == "tabindex" and value is not None)
+        or (name == "role" and (value or "").casefold() in {"application", "grid", "listbox", "menu", "slider", "tree"})
+        or (name == "contenteditable" and (value or "").casefold() != "false")
+        or (name in {"id", "class"} and bool(_DOM_GAME_NAME_RE.search(value or "")))
+        for _, attrs in document.attributes
+        for name, value in attrs.items()
+    )
+    script_code = _strip_js_strings(_strip_js_comments(full_script_text))
+    dom_script_interaction = bool(_DOM_INTERACTION_RE.search(script_code))
+    interactive_surface = (
+        "canvas" in document.tags
+        or bool(re.search(r"(?i)\.getContext\s*\(\s*['\"]2d", full_script_text))
+        or dom_surface
+        or dom_script_interaction
+    )
+    guidance_text = " ".join(
+        [*document.visible_text, *document.title_chunks]
+        + [str(value) for _, attrs in document.attributes for name, value in attrs.items() if value and not name.startswith("on")]
+    )
+    explicit_keyboard_guidance = bool(
+        _KEYBOARD_ONLY_GUIDANCE_RE.search(guidance_text) or KEYBOARD_ONLY_GUIDANCE_KO_RE.search(guidance_text)
+    )
     if keyboard_signal and interactive_surface and not pointer_signal:
         warnings.append(AnalysisWarning(
             "KEYBOARD_ONLY", "warn",
             "The interactive surface appears keyboard-only; no pointer or touch control was detected.",
-            confidence="high", params={"input_modes": ["keyboard"], "counter_signals": []},
+            confidence="high" if explicit_keyboard_guidance else "medium",
+            params={"input_modes": ["keyboard"], "counter_signals": []},
         ))
     warnings.extend(_api_key_warnings(document, full_script_text, text))
     if fixed_width:

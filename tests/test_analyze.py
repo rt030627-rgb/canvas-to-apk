@@ -260,7 +260,33 @@ def test_extended_warnings_have_positive_and_counter_signal_pairs(code, positive
     else:
         assert not negatives, code
     assert all(warning.confidence in {"high", "medium", "low"} for warning in positives)
+    if code == "KEYBOARD_ONLY":
+        assert positives[0].confidence == "medium"
     assert all(isinstance(warning.params.get("counter_signals"), list) for warning in positives)
+
+
+def test_dom_keyboard_only_detection_defaults_medium_and_explicit_guidance_is_high():
+    source = (
+        '<html><body><div id="game" tabindex="0"></div><script>'
+        'document.getElementById("game");addEventListener("keydown",e=>{game.textContent=e.key})'
+        "</script></body></html>"
+    )
+    result = analyze_bytes(source.encode())
+    warning = next(item for item in result.warnings if item.code == "KEYBOARD_ONLY")
+    assert warning.confidence == "medium"
+
+    guided = analyze_bytes(
+        ("<html><body><p>Keyboard only: use arrow keys to move.</p>" + source.split("<body>", 1)[1]).encode()
+    )
+    guided_warning = next(item for item in guided.warnings if item.code == "KEYBOARD_ONLY")
+    assert guided_warning.confidence == "high"
+
+    korean_guidance = "\ud0a4\ubcf4\ub4dc\ub9cc \uc0ac\uc6a9\ud558\uc138\uc694."
+    guided_korean = analyze_bytes(
+        ("<html><body><p>" + korean_guidance + "</p>" + source.split("<body>", 1)[1]).encode()
+    )
+    korean_warning = next(item for item in guided_korean.warnings if item.code == "KEYBOARD_ONLY")
+    assert korean_warning.confidence == "high"
 
 
 def test_api_key_values_are_redacted_from_warning_params_cleartext_and_json_report():
@@ -284,6 +310,43 @@ def test_api_key_values_are_redacted_from_warning_params_cleartext_and_json_repo
     merged_embedded = next(warning for warning in merged if warning["code"] == "API_KEY_EMBEDDED")
     assert merged_embedded["confidence"] == embedded.confidence
     assert merged_embedded["params"] == embedded.params
+
+
+def test_api_key_embedded_scans_mixed_providers_headers_and_url_queries():
+    google_key = "AIza" + "G" * 32
+    openai_key = "sk-proj-" + "O" * 28
+    html = (
+        '<html><head><script>const provider="OpenAI";'
+        f'fetch("/endpoint",{{headers:{{"x-api-key":"{google_key}"}}}});'
+        f'</script></head><body><img src="./loader.js?api_key={openai_key}"></body></html>'
+    ).encode()
+    result = analyze_bytes(html, allow_multifile=True)
+    embedded = [warning for warning in result.warnings if warning.code == "API_KEY_EMBEDDED"]
+
+    assert {warning.params["provider"] for warning in embedded} == {"google", "openai"}
+    assert "./loader.js?api_key=[redacted]" in result.analysis.relative_refs
+    report = json.dumps(result.to_dict(), ensure_ascii=False)
+    assert google_key not in report
+    assert openai_key not in report
+
+
+def test_relative_refs_and_url_redaction_cover_sensitive_fragments_and_userinfo():
+    from c2a.analyze import _redact_url
+
+    url = "https://alice:query-pass@example.test/path?keep=visible&access_token=query-secret#access_token=fragment-secret&state=ok"
+    redacted = _redact_url(url)
+    assert redacted == (
+        "https://[redacted]@example.test/path?keep=visible&access_token=[redacted]"
+        "#access_token=[redacted]&state=ok"
+    )
+
+    relative = analyze_bytes(
+        b'<html><body><script src="./loader.js?token=query-secret#secret=fragment-secret"></script></body></html>',
+        allow_multifile=True,
+    )
+    assert relative.analysis.relative_refs == ["./loader.js?token=[redacted]#secret=[redacted]"]
+    assert "query-secret" not in json.dumps(relative.to_dict())
+    assert "fragment-secret" not in json.dumps(relative.to_dict())
 
 
 def test_strict_promotes_extended_inspect_warnings_to_errors():
