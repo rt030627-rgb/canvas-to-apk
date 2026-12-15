@@ -30,22 +30,22 @@ The local web UI shows an approximate Android-sized preview as soon as you load 
 
 ### Desktop app
 
-Download the [v0.2.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0) and run the installer for your system.
+Download the [v0.2.1 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.1) and run the installer for your system.
 
 - **Windows:** run the `.exe` installer.
-- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.2.0_amd64.deb`.
+- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.2.1_amd64.deb`.
 - **Other Linux distributions:** make the `.AppImage` executable and launch it:
   ```bash
-  chmod +x ./c2a_0.2.0_amd64.AppImage
-  ./c2a_0.2.0_amd64.AppImage
+  chmod +x ./c2a_0.2.1_amd64.AppImage
+  ./c2a_0.2.1_amd64.AppImage
   ```
 
 ### Python CLI and local web UI
 
-Python 3.11 or newer is required. Download the `c2a-0.2.0` wheel from the [v0.2.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0), then install it with the web UI extra and prepare the Android build tools and Java 17:
+Python 3.11 or newer is required. Download the `c2a-0.2.1` wheel from the [v0.2.1 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.1), then install it with the web UI extra and prepare the Android build tools and Java 17:
 
 ```bash
-python -m pip install "./c2a-0.2.0-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.2.1-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve

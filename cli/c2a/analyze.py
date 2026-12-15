@@ -243,7 +243,8 @@ def _javascript_string_literals(source: str) -> list[tuple[int, int, str]]:
 def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
     script_contexts = [_strip_js_comments(script.text) for script in document.scripts]
     assignments: list[tuple[str, str, str]] = []
-    embedded_providers: set[str] = set()
+    embedded_warn_providers: set[str] = set()
+    embedded_info_providers: set[str] = set()
     placeholder_providers: set[str] = set()
 
     for script_text in script_contexts:
@@ -266,7 +267,7 @@ def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
                 None,
             )
             if matched_provider and _API_KEY_QUERY_RE.search(value):
-                embedded_providers.add(matched_provider)
+                embedded_warn_providers.add(matched_provider)
             if _KEY_FIELD_RE.search(name):
                 local_context = " ".join(
                     f"{attr_name}={attr_value or ''}"
@@ -294,7 +295,9 @@ def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
         provider_context = _provider_name(field_name + " " + local_context)
         if matched_provider:
             if provider_context != "unknown" or _API_KEY_QUERY_RE.search(value):
-                embedded_providers.add(matched_provider)
+                embedded_warn_providers.add(matched_provider)
+            else:
+                embedded_info_providers.add(matched_provider)
         elif _KEY_PLACEHOLDER_RE.search(value):
             provider = provider_context if provider_context != "unknown" else _provider_name(value)
             if provider != "unknown":
@@ -321,14 +324,16 @@ def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
                     has_header = True
                     break
             if has_query_key or has_header:
-                embedded_providers.add(matched_provider)
+                embedded_warn_providers.add(matched_provider)
 
+    embedded_providers = embedded_warn_providers | embedded_info_providers
     warnings: list[AnalysisWarning] = []
     for provider in sorted(embedded_providers):
+        has_provider_context = provider in embedded_warn_providers
         warnings.append(AnalysisWarning(
-            "API_KEY_EMBEDDED", "warn",
+            "API_KEY_EMBEDDED", "warn" if has_provider_context else "info",
             "A key-shaped value was detected in page content; the value is omitted from this report.",
-            confidence="high",
+            confidence="high" if has_provider_context else "medium",
             params={"provider": provider, "source": "page-content", "value_redacted": True, "counter_signals": []},
         ))
     for provider in sorted(placeholder_providers - embedded_providers):

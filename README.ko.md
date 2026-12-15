@@ -30,22 +30,22 @@ Gemini Canvas·Claude Artifacts 등에서 만든 단일 HTML 앱을 Android APK�
 
 ### 데스크톱 앱
 
-[v0.2.0 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0)에서 운영체제에 맞는 설치 파일을 받으세요.
+[v0.2.1 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.1)에서 운영체제에 맞는 설치 파일을 받으세요.
 
 - **Windows:** `.exe` 설치 프로그램을 실행합니다.
-- **Ubuntu/Debian:** `.deb` 패키지를 설치합니다. 예: `sudo apt install ./c2a_0.2.0_amd64.deb`
+- **Ubuntu/Debian:** `.deb` 패키지를 설치합니다. 예: `sudo apt install ./c2a_0.2.1_amd64.deb`
 - **기타 Linux:** `.AppImage`에 실행 권한을 주고 실행합니다.
   ```bash
-  chmod +x ./c2a_0.2.0_amd64.AppImage
-  ./c2a_0.2.0_amd64.AppImage
+  chmod +x ./c2a_0.2.1_amd64.AppImage
+  ./c2a_0.2.1_amd64.AppImage
   ```
 
 ### Python CLI와 로컬 웹 UI
 
-Python 3.11 이상이 필요합니다. [v0.2.0 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0)에서 `c2a-0.2.0` wheel을 받은 뒤 웹 UI 추가 기능과 함께 설치하고 Android 빌드 도구와 Java 17을 준비합니다.
+Python 3.11 이상이 필요합니다. [v0.2.1 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.1)에서 `c2a-0.2.1` wheel을 받은 뒤 웹 UI 추가 기능과 함께 설치하고 Android 빌드 도구와 Java 17을 준비합니다.
 
 ```bash
-python -m pip install "./c2a-0.2.0-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.2.1-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve

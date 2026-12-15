@@ -114,17 +114,17 @@ def test_known_limitations_and_readme_internal_links_resolve() -> None:
         _check_local_links(path)
 
 
-def test_readmes_link_v020_downloads_and_preserve_measured_screenshots() -> None:
+def test_readmes_link_v021_downloads_and_preserve_measured_screenshots() -> None:
     english = (ROOT / "README.md").read_text(encoding="utf-8")
     korean = (ROOT / "README.ko.md").read_text(encoding="utf-8")
     for text, image, known_link in (
         (english, "docs/images/c2a-web-ui-en.png", "docs/known-limitations.md"),
         (korean, "docs/images/c2a-web-ui-ko.png", "docs/known-limitations.ko.md"),
     ):
-        assert "releases/tag/v0.2.0" in text
+        assert "releases/tag/v0.2.1" in text
         assert image in text
         assert known_link in text
-        assert "0.2.0" in text
+        assert "0.2.1" in text
         assert "0.1.6" not in text
         assert "release download links above remain" not in text
         assert "위 릴리스 다운로드 링크는 계속" not in text

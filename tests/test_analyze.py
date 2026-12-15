@@ -393,22 +393,69 @@ def test_api_key_detection_requires_a_local_key_field_and_api_provider_context()
     unrelated = [
         f"<html><body><p>Example value: {secret}</p></body></html>",
         f'<html><body><script>const sample="{secret}";</script></body></html>',
-        f'<html><body><script>const apiKey="{secret}";</script></body></html>',
-        (
-            '<html><body><script>const provider="OpenAI";</script>'
-            f'<script>const apiKey="{secret}";</script></body></html>'
-        ),
     ]
     for html in unrelated:
         result = analyze_bytes(html.encode(), allow_multifile=True)
         assert not any(warning.code == "API_KEY_EMBEDDED" for warning in result.warnings)
         assert secret not in json.dumps(result.to_dict())
 
+    separate_script_context = analyze_bytes(
+        (
+            '<html><body><script>const provider="OpenAI";</script>'
+            f'<script>const apiKey="{secret}";</script></body></html>'
+        ).encode()
+    )
+    separate_warning = next(
+        warning for warning in separate_script_context.warnings if warning.code == "API_KEY_EMBEDDED"
+    )
+    assert separate_warning.severity == "info"
+
     relevant = analyze_bytes(
         f'<html><body><script>const apiKey="{secret}";new OpenAI()</script></body></html>'.encode()
     )
-    assert any(warning.code == "API_KEY_EMBEDDED" for warning in relevant.warnings)
+    embedded = [warning for warning in relevant.warnings if warning.code == "API_KEY_EMBEDDED"]
+    assert len(embedded) == 1
+    assert embedded[0].severity == "warn"
     assert secret not in json.dumps(relevant.to_dict())
+
+
+def test_bare_api_key_assignment_is_info_and_secret_never_reaches_output(tmp_path, capsys, caplog):
+    secret = "sk-proj-1234567890abcdefghijklmnopqrst"
+    source = tmp_path / "bare-key.html"
+    source.write_text(
+        f'<html><body><script>const apiKey="{secret}";</script></body></html>',
+        encoding="utf-8",
+    )
+
+    result = analyze_file(source)
+    embedded = [warning for warning in result.warnings if warning.code == "API_KEY_EMBEDDED"]
+    assert len(embedded) == 1
+    assert embedded[0].severity == "info"
+    assert embedded[0].params["provider"] == "openai"
+    assert secret not in json.dumps(result.to_dict())
+
+    assert main(["inspect", str(source)]) == 0
+    assert secret not in capsys.readouterr().out
+    assert main(["inspect", str(source), "--json"]) == 0
+    assert secret not in capsys.readouterr().out
+    assert secret not in caplog.text
+
+
+def test_api_key_embedded_warn_wins_once_per_provider_over_bare_assignment():
+    secret = "sk-proj-1234567890abcdefghijklmnopqrst"
+    html = (
+        "<html><body>"
+        f'<script>const apiKey="{secret}";new OpenAI();</script>'
+        f'<script>const apiKey="{secret}";</script>'
+        "</body></html>"
+    )
+    result = analyze_bytes(html.encode())
+    embedded = [warning for warning in result.warnings if warning.code == "API_KEY_EMBEDDED"]
+
+    assert len(embedded) == 1
+    assert embedded[0].params["provider"] == "openai"
+    assert embedded[0].severity == "warn"
+    assert secret not in json.dumps(result.to_dict())
 
 
 def test_api_key_prompt_ignores_provider_context_in_an_unrelated_script():

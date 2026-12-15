@@ -1,7 +1,7 @@
 {
   "name": "c2a-desktop",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Convert standalone HTML apps into Android APKs with c2a.",
   "license": "MIT",
   "type": "module",

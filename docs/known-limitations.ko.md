@@ -22,7 +22,7 @@ ADB 탐지와 설치는 USB만 지원합니다. 무선 ADB와 logcat 수집/스�
 
 ## 5. 입력 파일과 네트워크 의존 리소스
 
-빌드 입력은 **독립 HTML 파일 1개**입니다. 폴더나 ZIP 프로젝트 묶음은 가져오지 않습니다. 상대 파일 참조는 `MULTI_FILE`로 보고될 수 있고 명시적 다중 파일 허용 옵션이 필요할 수 있습니다. 참조 파일을 자동으로 하나의 파일에 포함하지는 않습니다. 외부 CDN 리소스는 계속 원격에 남으므로 CDN에 의존하는 앱은 오프라인에서 해당 리소스를 불러올 수 없습니다. `CDN_DEPENDENCE`는 알려진 CDN 호스트 일부를 인식하는 검사 경고이지 오프라인 캐시나 접속 가능성 확인이 아닙니다. 클라이언트 HTML/JavaScript에 넣은 키는 앱이나 소스를 볼 수 있는 사람이 추출할 수 있습니다. inspect는 일부 제공자 형태 키를 경고할 수 있지만 클라이언트 자격 증명을 비밀로 만들어 주지는 않습니다([빌드 경로](../cli/c2a/build.py), [inspect 구현](../cli/c2a/analyze.py), [inspect 테스트](../tests/test_analyze.py), [v0.3 범위](v0.2-spec.md)). 가상 D패드는 v0.2에서 감지·제안만 하며 입력 주입과 폴더/ZIP은 v0.3 범위입니다([정본 규격](v0.2-spec.md)).
+빌드 입력은 **독립 HTML 파일 1개**입니다. 폴더나 ZIP 프로젝트 묶음은 가져오지 않습니다. 상대 파일 참조는 `MULTI_FILE`로 보고될 수 있고 명시적 다중 파일 허용 옵션이 필요할 수 있습니다. 참조 파일을 자동으로 하나의 파일에 포함하지는 않습니다. 외부 CDN 리소스는 계속 원격에 남으므로 CDN에 의존하는 앱은 오프라인에서 해당 리소스를 불러올 수 없습니다. `CDN_DEPENDENCE`는 알려진 CDN 호스트 일부를 인식하는 검사 경고이지 오프라인 캐시나 접속 가능성 확인이 아닙니다. 클라이언트 HTML/JavaScript에 넣은 키는 앱이나 소스를 볼 수 있는 사람이 추출할 수 있습니다. inspect는 키 필드의 제공자 형태 키에 제공자/API 문맥이 있으면 `warn`, 맥락 없는 단독 하드코딩 할당이면 `info`를 표시합니다. 같은 공급자에서 두 형태가 함께 탐지되면 `warn` 한 건만 남으며, 키 값은 출력하지 않습니다. 클라이언트 자격 증명을 비밀로 만들어 주지는 않습니다([빌드 경로](../cli/c2a/build.py), [inspect 구현](../cli/c2a/analyze.py), [inspect 테스트](../tests/test_analyze.py), [v0.3 범위](v0.2-spec.md)). 가상 D패드는 v0.2에서 감지·제안만 하며 입력 주입과 폴더/ZIP은 v0.3 범위입니다([정본 규격](v0.2-spec.md)).
 
 ## 6. Inspect 경고 코드와 근거
 
@@ -56,3 +56,4 @@ v0.2에서는 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어�
 ## 9. 검증 기록
 
 소유자는 2026-12-15 Samsung SM-S942N에서 P2 프로필 업데이트, P3 같은 Wi-Fi QR 흐름, P4 `keepScreenOn`, P5 Windows ADB 빌드/설치/실행 게이트가 통과했다고 보고했습니다. 이 통과 게이트는 이번 패치에서 다시 열지 않았습니다. 브라우저 회귀 테스트는 한국어 SSE 실패가 기계 판독 상태 `error`를 유지하면서 실제 DOM에 현지화된 실패 메시지를 표시하는지 확인합니다([Playwright 회귀 테스트](../tests/test_p5_playwright.py)). 소유자 보고는 독립 캡처나 로그로 확인한 결과가 아닙니다. **다음 턴 이월:** 패키징된 Tauri 앱+휴대폰 공유, 앱 삭제·재설치 `localStorage` 동작, 출처를 찾지 못한 P1~P5 기존 Low 목록(항목을 지어내지 않음). **ACCEPTED_RISK:** 제스처 없는 media autoplay, 기본값 false 런타임 동등성, QR 두 번째 스캔 차단, 실제 unauthorized 기기 표시, 다른 서명 키의 실제 `UPDATE_INCOMPATIBLE` 설치 확인은 이 감사에서 실행하지 않았습니다. 가능한 비실기 코드 경로는 자동 테스트로 확인합니다. P0 실기 확인은 계속 `PENDING`입니다([실기 테스트 로그](device-test-log.md)).
+| `API_KEY_EMBEDDED` | 키/자격 증명 필드에 할당된 제공자 형태 키는 제공자/API 문맥이 있으면 `warn`, 없으면 `info`입니다. 공급자별로 중복을 제거하고 `warn`을 우선하며 키 값은 출력하지 않습니다. | [analyze.py](../cli/c2a/analyze.py), [문맥·우선순위·가림 테스트](../tests/test_analyze.py) |
