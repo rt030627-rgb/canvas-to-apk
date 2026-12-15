@@ -58,37 +58,76 @@ def test_adb_discovery_ignores_relative_path_and_current_directory_hijack(
 def test_parse_devices_distinguishes_ready_unauthorized_offline_and_model() -> None:
     devices = adb.parse_devices(
         "List of devices attached\n"
-        "SERIAL-A device usb:1-1 product:oriole model:Pixel_6 transport_id:1\n"
-        "SERIAL-B unauthorized usb:1-2\n"
-        "SERIAL-C offline usb:1-3\n"
+        "R3KL20DQZMN device product:m1sksx model:SM_S942N device:m1s transport_id:3\n"
+        "SERIAL-B unauthorized model:Galaxy_A transport_id:4\n"
+        "SERIAL-C offline product:oriole model:Pixel_6 transport_id:5\n"
         "* daemon started successfully *\n"
     )
     assert [(row["serial"], row["status"]) for row in devices] == [
-        ("SERIAL-A", "device"),
+        ("R3KL20DQZMN", "device"),
         ("SERIAL-B", "unauthorized"),
         ("SERIAL-C", "offline"),
     ]
-    assert devices[0]["model"] == "Pixel_6"
+    assert devices[0]["model"] == "SM_S942N"
+    assert devices[0]["product"] == "m1sksx"
+    assert devices[0]["transport"] == "3"
+    assert devices[0]["usb"] == ""
+
+
+def test_windows_device_without_usb_attribute_can_be_selected_and_installed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    serial = "R3KL20DQZMN"
+    device = adb.parse_devices(
+        "R3KL20DQZMN device product:m1sksx model:SM_S942N device:m1s transport_id:3\n"
+    )[0]
+    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [device]})
+    assert adb.select_device(serial) == device
+
+    adb_path = tmp_path / "platform-tools" / "adb.exe"
+    adb_path.parent.mkdir(parents=True)
+    adb_path.write_text("adb stub", encoding="utf-8")
+    apk = tmp_path / "app.apk"
+    apk.write_bytes(b"apk")
+    monkeypatch.setattr(adb, "find_adb", lambda: adb_path)
+    calls: list[list[str]] = []
+
+    def fake_run(args, **_kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=0, stdout="Success\n", stderr="")
+
+    monkeypatch.setattr(adb.subprocess, "run", fake_run)
+    result = adb.install_apk(serial, PACKAGE, apk)
+    assert result["status"] == "installed"
+    assert result["serial"] == serial
+    assert calls[0][1:4] == ["-s", serial, "install"]
 
 
 def test_parse_devices_rejects_wireless_and_non_usb_transports() -> None:
     devices = adb.parse_devices(
         "List of devices attached\n"
         "adb-ABC123_adb-tls-connect._tcp device product:p model:Wireless transport_id:1\n"
+        "192.168.1.40:5555 device product:p model:WirelessIP transport_id:4\n"
         "emulator-5554 device product:sdk_gphone model:Emulator transport_id:2\n"
         "USB-123 device usb:2-1 product:oriole model:Pixel_8 transport_id:3\n"
     )
     assert [row["serial"] for row in devices] == ["USB-123"]
     assert devices[0]["usb"] == "2-1"
+    for serial in ("adb-ABC123_adb-tls-connect._tcp", "adb-ABC123_adb-tls-pairing._tcp", "192.168.1.40:5555"):
+        with pytest.raises(C2AError):
+            adb.validate_serial(serial)
 
 
 def test_select_device_refuses_unauthorized_and_offline(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "SERIAL-A", "status": "unauthorized", "usb": "1-1"}]})
-    with pytest.raises(C2AError, match="unauthorized"):
-        adb.select_device("SERIAL-A")
-    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "SERIAL-A", "status": "offline", "usb": "1-1"}]})
-    with pytest.raises(C2AError, match="offline"):
-        adb.select_device("SERIAL-A")
+    for status, expected_code in (("unauthorized", "E0606"), ("offline", "E0607")):
+        row = {"serial": "SERIAL-A", "status": status, "usb": ""}
+        monkeypatch.setattr(adb, "list_devices", lambda row=row: {"devices": [row]})
+        with pytest.raises(C2AError, match=status) as selected:
+            adb.select_device("SERIAL-A")
+        assert selected.value.code == expected_code
+        with pytest.raises(C2AError) as installed:
+            adb.install_apk("SERIAL-A", PACKAGE, Path("missing.apk"))
+        assert installed.value.code == expected_code
     with pytest.raises(C2AError):
         adb.validate_serial("SERIAL-A;rm -rf /")
     with pytest.raises(C2AError):
@@ -99,17 +138,21 @@ def test_select_device_and_install_reject_non_usb_and_wireless_serials(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "EMULATOR-5554", "status": "device"}]})
-    with pytest.raises(C2AError, match="USB device"):
+    with pytest.raises(C2AError, match="wireless ADB"):
         adb.select_device("EMULATOR-5554")
     with pytest.raises(C2AError, match="wireless ADB"):
         adb.select_device("adb-ABC123_adb-tls-pairing._tcp")
+    with pytest.raises(C2AError):
+        adb.select_device("192.168.1.40:5555")
 
     apk = tmp_path / "app.apk"
     apk.write_bytes(b"apk")
-    with pytest.raises(C2AError, match="USB device"):
+    with pytest.raises(C2AError, match="wireless ADB"):
         adb.install_apk("EMULATOR-5554", PACKAGE, apk)
     with pytest.raises(C2AError, match="wireless ADB"):
         adb.install_apk("adb-ABC123_adb-tls-connect._tcp", PACKAGE, apk)
+    with pytest.raises(C2AError):
+        adb.install_apk("192.168.1.40:5555", PACKAGE, apk)
 
 
 def test_install_uses_absolute_adb_and_argv_without_shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

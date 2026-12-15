@@ -471,6 +471,49 @@ def test_build_api_rejects_when_required_toolchain_is_missing(
         assert "automatic installation button" in response.json()["detail"]
 
 
+def test_adb_status_api_preserves_windows_device_and_attention_states(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    adb_path = tmp_path / "platform-tools" / "adb.exe"
+    devices = [
+        {"serial": "R3KL20DQZMN", "status": "device", "model": "SM_S942N", "product": "m1sksx", "usb": "", "transport": "3"},
+        {"serial": "SAMSUNG-UNAUTH", "status": "unauthorized", "model": "SM_S942N", "usb": "", "transport": "4"},
+        {"serial": "SAMSUNG-OFFLINE", "status": "offline", "model": "SM_S942N", "usb": "", "transport": "5"},
+    ]
+    monkeypatch.setattr(server_module.adb_module, "find_adb", lambda: adb_path)
+    monkeypatch.setattr(server_module.adb_module, "managed_tools_root", lambda: tmp_path / "managed")
+    monkeypatch.setattr(server_module.adb_module, "list_devices", lambda: {"devices": devices})
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, headers=_headers(), follow_redirects=False)
+        response = client.get("/api/adb/status", headers=_headers())
+
+    assert response.status_code == 200
+    assert response.json()["adb"]["devices"] == devices
+
+
+@pytest.mark.parametrize(("status", "error_code"), [("unauthorized", "E0606"), ("offline", "E0607")])
+def test_device_plan_api_returns_attention_state_errors(
+    status: str, error_code: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def reject_plan(_options, _serial, *, allow_downgrade=False):
+        message = "The Android device is unauthorized." if status == "unauthorized" else "The Android device is offline."
+        raise C2AError(error_code, message, "Approve USB debugging or reconnect the device.")
+
+    monkeypatch.setattr(server_module.adb_module, "plan_build", reject_plan)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, headers=_headers(), follow_redirects=False)
+        response = client.post(
+            "/api/device/plan",
+            headers=_headers(),
+            json={"html": "<html><title>Plan</title></html>", "serial": "SAMSUNG", "options": {}},
+        )
+
+    assert response.status_code == 409
+    assert response.json()["error"] == error_code
+
+
 def test_device_build_plan_requires_confirmation_and_is_consumed_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

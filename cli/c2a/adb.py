@@ -43,7 +43,12 @@ _PLATFORM_TOOLS_ARCHIVES = {
     ),
 }
 _SERIAL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-_WIRELESS_SERIAL_RE = re.compile(r"^adb-.+_adb-tls-(?:connect|pairing)\._tcp$")
+_WIRELESS_SERIAL_RE = re.compile(
+    r"^(?:adb-.+_adb-tls-(?:connect|pairing)\._tcp|"
+    r"(?:\d{1,3}\.){3}\d{1,3}:\d{1,5}|"
+    r"\[[0-9A-Fa-f:.]+\]:\d{1,5}|emulator-\d+)$",
+    re.IGNORECASE,
+)
 _VERSION_RE = re.compile(r"\bversionCode=(\d+)\b")
 
 
@@ -183,21 +188,19 @@ def parse_devices(output: str) -> list[dict[str, str]]:
         if len(fields) < 2:
             continue
         serial, status = fields[0], fields[1]
-        if not _SERIAL_RE.fullmatch(serial):
+        if _WIRELESS_SERIAL_RE.fullmatch(serial) or not _SERIAL_RE.fullmatch(serial):
             continue
         attributes: dict[str, str] = {}
         for field in fields[2:]:
             key, sep, value = field.partition(":")
             if sep:
                 attributes[key] = value
-        if "usb" not in attributes:
-            continue
         devices.append({
             "serial": serial,
             "status": status,
             "model": attributes.get("model", ""),
             "product": attributes.get("product", ""),
-            "usb": attributes["usb"],
+            "usb": attributes.get("usb", ""),
             "transport": attributes.get("transport_id", ""),
         })
     return devices
@@ -216,8 +219,8 @@ def list_devices() -> dict[str, Any]:
 def validate_serial(serial: str) -> str:
     if (
         not isinstance(serial, str)
-        or not _SERIAL_RE.fullmatch(serial)
         or _WIRELESS_SERIAL_RE.fullmatch(serial)
+        or not _SERIAL_RE.fullmatch(serial)
     ):
         raise C2AError("E0605", "The ADB serial is invalid or wireless ADB is not supported.", "Select one USB device serial shown by `adb devices -l`.")
     return serial
@@ -227,7 +230,7 @@ def select_device(serial: str) -> dict[str, str]:
     safe_serial = validate_serial(serial)
     devices = list_devices()["devices"]
     matching = next((item for item in devices if item["serial"] == safe_serial), None)
-    if matching is None or not matching.get("usb"):
+    if matching is None:
         raise C2AError("E0605", "The selected ADB serial is not attached as a USB device.", "Refresh the device list and select a connected USB device.")
     if matching["status"] == "unauthorized":
         raise C2AError("E0606", "The Android device is unauthorized.", "Unlock the phone and approve the USB debugging RSA prompt, then refresh devices.")

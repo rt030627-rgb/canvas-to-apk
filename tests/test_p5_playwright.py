@@ -89,9 +89,11 @@ def test_p5_chromium_device_selection_version_warning_and_license_consent(
             "path": "/opt/android/platform-tools/adb",
             "source": "system",
             "devices": [
+                {"serial": "R3KL20DQZMN", "status": "device", "model": "SM_S942N", "product": "m1sksx", "transport": "3"},
                 {"serial": "USB-ONE", "status": "device", "model": "Pixel_8"},
                 {"serial": "USB-TWO", "status": "device", "model": "Galaxy_S24"},
                 {"serial": "USB-LOCKED", "status": "unauthorized", "model": "Galaxy_A"},
+                {"serial": "USB-OFFLINE", "status": "offline", "model": "Galaxy_B"},
             ],
         },
     )
@@ -108,9 +110,20 @@ def test_p5_chromium_device_selection_version_warning_and_license_consent(
                 page.goto(f"http://127.0.0.1:{port}/?t={token}", wait_until="networkidle")
                 page.locator("#adbDeviceCard").wait_for(state="visible")
                 assert page.locator("#adbDeviceSelect").input_value() == ""
-                assert page.locator("#adbDeviceSelect option").count() == 4
+                assert page.locator("#adbDeviceSelect option").count() == 6
+                windows_device = page.locator('#adbDeviceSelect option[value="R3KL20DQZMN"]')
+                assert not windows_device.is_disabled()
+                assert "SM_S942N" in windows_device.inner_text()
+                assert "device" in windows_device.inner_text()
                 assert page.locator('#adbDeviceSelect option[value="USB-LOCKED"]').is_disabled()
+                assert "unauthorized" in page.locator('#adbDeviceSelect option[value="USB-LOCKED"]').inner_text()
+                assert page.locator('#adbDeviceSelect option[value="USB-OFFLINE"]').is_disabled()
+                assert "offline" in page.locator('#adbDeviceSelect option[value="USB-OFFLINE"]').inner_text()
+                assert page.evaluate("localize('unauthorized','ko')") == "USB 디버깅 승인 필요"
+                assert page.evaluate("localize('offline','ko')") == "오프라인"
                 assert page.locator("#buildInstallButton").is_disabled()
+                page.locator("#adbDeviceSelect").select_option("R3KL20DQZMN")
+                assert not page.locator("#buildInstallButton").is_disabled()
                 page.locator("#adbDeviceSelect").select_option("USB-TWO")
                 assert not page.locator("#buildInstallButton").is_disabled()
 
