@@ -49,6 +49,11 @@ def test_registry_rejects_unknown_or_invalid_options(tmp_path: Path, monkeypatch
     with pytest.raises(C2AError, match="schemaVersion"):
         profiles.read_sidecar_from_value({**profiles.sidecar_for(_profile()), "schemaVersion": True})
 
+    saved = profiles.save_profile({**_profile(), "options": {"keep_screen_on": True, "media_autoplay": False}})
+    assert saved["options"] == {"keep_screen_on": True, "media_autoplay": False}
+    with pytest.raises(C2AError, match="invalid value for build option keep_screen_on"):
+        profiles.save_profile({**_profile(), "options": {"keep_screen_on": "true"}})
+
 
 def test_sidecar_contains_only_allowlisted_fields_and_never_overwrites_conflicts(
     tmp_path: Path,

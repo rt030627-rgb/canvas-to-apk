@@ -156,6 +156,18 @@ def _parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--strict", action="store_true", help="Promote warning to error")
     build_parser.add_argument("--strict-runtime", action="store_true")
     build_parser.add_argument("--strict-imports", action="store_true")
+    build_parser.add_argument(
+        "--keep-screen-on",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=translate("Keep the screen on while this app runs (may increase battery use)."),
+    )
+    build_parser.add_argument(
+        "--media-autoplay",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=translate("Allow media autoplay without a user gesture (media may play sound)."),
+    )
 
     state_parser = commands.add_parser("state", parents=[language_parent], help="Manage the status and keys for each package")
     actions = state_parser.add_mutually_exclusive_group()
@@ -326,6 +338,8 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
         strict=args.strict,
         strict_runtime=args.strict_runtime,
         strict_imports=args.strict_imports,
+        keep_screen_on=args.keep_screen_on,
+        media_autoplay=args.media_autoplay,
     )
     preflight = analyze_module.analyze_file(
         args.input,

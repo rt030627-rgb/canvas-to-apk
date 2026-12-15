@@ -19,12 +19,65 @@ class PatchMetaTest {
     }
 
     @Test
+    fun schemaOneConfigKeepsNewFlagsAtFalse() {
+        val config = PatchMeta.parse(
+            """{"schema":1,"theme":{"color":"#123456"},"safe":"immersive","dark":"off","zoom":"lock"}"""
+        )
+
+        assertEquals(PatchMeta.Config().copy(
+            themeColor = 0xFF123456.toInt(),
+            immersive = true,
+            darkAllowed = false,
+            zoomLocked = true
+        ), config)
+    }
+
+    @Test
+    fun parsesSchemaTwoAutoplayAndScreenOnValues() {
+        val config = PatchMeta.parse(
+            """{"schema":2,"keepScreenOn":true,"mediaAutoplay":true}"""
+        )
+        val disabled = PatchMeta.parse(
+            """{"schema":2,"keepScreenOn":false,"mediaAutoplay":false}"""
+        )
+
+        assertTrue(config.keepScreenOn)
+        assertTrue(config.mediaAutoplay)
+        assertFalse(disabled.keepScreenOn)
+        assertFalse(disabled.mediaAutoplay)
+    }
+
+    @Test
+    fun wrongTypedNewFlagsUseFalseAndUnknownKeysAreIgnored() {
+        val config = PatchMeta.parse(
+            """{"keepScreenOn":"true","mediaAutoplay":1,"unknown":true,"safe":"immersive"}"""
+        )
+
+        assertFalse(config.keepScreenOn)
+        assertFalse(config.mediaAutoplay)
+        assertTrue(config.immersive)
+    }
+
+    @Test
     fun missingCorruptOrOversizedConfigUsesAllDefaults() {
         val defaults = PatchMeta.Config()
 
         assertEquals(defaults, PatchMeta.parse(null))
         assertEquals(defaults, PatchMeta.parse("{broken"))
         assertEquals(defaults, PatchMeta.parse(" ".repeat(4097)))
+    }
+
+    @Test
+    fun existingConfigKeysRemainSupported() {
+        val config = PatchMeta.parse(
+            """{"displayName":"C2A App","packageName":"app.c2a.k3f9x2m8q1","versionCode":1,"versionName":"1.0","placeholder":true,"safe":"immersive","dark":"off","zoom":"lock"}"""
+        )
+
+        assertTrue(config.immersive)
+        assertFalse(config.darkAllowed)
+        assertTrue(config.zoomLocked)
+        assertFalse(config.keepScreenOn)
+        assertFalse(config.mediaAutoplay)
     }
 
     @Test

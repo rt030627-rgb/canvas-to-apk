@@ -1,8 +1,10 @@
 {
-  "schema": 1,
+  "schema": 2,
   "displayName": "C2A App",
   "packageName": "app.c2a.k3f9x2m8q1",
   "versionCode": 1,
   "versionName": "1.0",
-  "placeholder": true
+  "placeholder": true,
+  "keepScreenOn": false,
+  "mediaAutoplay": false
 }

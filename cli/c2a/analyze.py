@@ -513,6 +513,7 @@ class _Document(HTMLParser):
         self.external_resources: list[tuple[str, str, dict[str, str | None]]] = []
         self.visible_text: list[str] = []
         self.has_viewport = False
+        self.media_autoplay = False
         self.downloads = False
         self.file_input = False
         self.title_chunks: list[str] = []
@@ -527,6 +528,8 @@ class _Document(HTMLParser):
         self.attributes.append((lowered, values))
         if lowered == "meta" and (values.get("name") or "").casefold() == "viewport":
             self.has_viewport = True
+        if lowered in {"audio", "video"} and "autoplay" in values:
+            self.media_autoplay = True
         if lowered == "script":
             self._script = _Script(values, [])
             self.scripts.append(self._script)
@@ -846,6 +849,12 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
         ))
     if media:
         warnings.append(AnalysisWarning("MEDIA_NO_SEEK", "info", "Bundled asset seeking may be limited because <video>/<audio> is present", confidence="high", params={"counter_signals": []}))
+    if document.media_autoplay:
+        warnings.append(AnalysisWarning(
+            "MEDIA_AUTOPLAY", "info",
+            "Autoplay media was detected; enable media autoplay support if the app requires it.",
+            confidence="high", params={"suggestion": "media_autoplay", "counter_signals": []},
+        ))
     if service_worker:
         warnings.append(AnalysisWarning("SERVICE_WORKER", "warn", "Check for Service Worker/Worker usage", confidence="high", params={"counter_signals": []}))
     if big_data_uri:

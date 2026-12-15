@@ -165,6 +165,19 @@ def test_htmlparser_keeps_markup_like_script_text_out_of_tag_signals():
     assert result.analysis.fixed_width == []
 
 
+def test_autoplay_suggestion_only_detects_real_audio_video_elements():
+    detected = analyze_bytes(
+        b"<html><body><audio autoplay></audio><video autoplay='true'></video></body></html>"
+    )
+    assert [warning.code for warning in detected.warnings if warning.code == "MEDIA_AUTOPLAY"] == ["MEDIA_AUTOPLAY"]
+    assert detected.warnings[-1].params["suggestion"] == "media_autoplay"
+
+    false_positive = analyze_bytes(
+        b"<html><body><!-- <video autoplay> --><script>const x='<audio autoplay>';</script></body></html>"
+    )
+    assert not any(warning.code == "MEDIA_AUTOPLAY" for warning in false_positive.warnings)
+
+
 def test_module_static_relative_import_is_recorded_as_warning_not_e0106():
     result = analyze_bytes(
         b"<!doctype html><html><head></head><body><script type='module'>import './module.js';</script></body></html>"

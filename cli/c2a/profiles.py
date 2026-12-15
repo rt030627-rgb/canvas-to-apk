@@ -21,7 +21,7 @@ _ALLOWED_OPTIONS = frozenset(
         "orientation", "safe", "zoom", "dark", "selectable", "select_scope",
         "jsx", "transpiler", "react", "react_version", "icon_fit", "bg", "fg",
         "emoji", "glyph", "no_backup", "strict_runtime", "strict_imports",
-        "allow_multifile",
+        "allow_multifile", "keep_screen_on", "media_autoplay",
     }
 )
 _SIDECAR_KEYS = frozenset({"schemaVersion", "profile_id", "package_id", "display_name", "options"})
@@ -37,7 +37,10 @@ _OPTION_CHOICES = {
     "react": {"auto", "inject", "off", "esm"},
     "icon_fit": {"fullbleed", "safe", "contain"},
 }
-_BOOLEAN_OPTIONS = frozenset({"no_backup", "strict_runtime", "strict_imports", "allow_multifile"})
+_BOOLEAN_OPTIONS = frozenset({
+    "no_backup", "strict_runtime", "strict_imports", "allow_multifile",
+    "keep_screen_on", "media_autoplay",
+})
 _COLOR_OPTIONS = frozenset({"bg", "fg"})
 
 

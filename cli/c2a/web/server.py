@@ -75,6 +75,8 @@ _ALLOWED_OPTIONS = {
     "strict",
     "strict_runtime",
     "strict_imports",
+    "keep_screen_on",
+    "media_autoplay",
     "explicit_option_keys",
 }
 
@@ -233,6 +235,9 @@ def _options_from_payload(value: Any) -> dict[str, Any]:
         if not isinstance(options["select_scope"], list) or not all(isinstance(item, str) for item in options["select_scope"]):
             raise C2AError("E0104", "select_scope must be an array of strings.", "Check the option values.")
         options["select_scope"] = tuple(options["select_scope"])
+    for key in ("keep_screen_on", "media_autoplay"):
+        if key in options and type(options[key]) is not bool:
+            raise C2AError("E0104", f"{key} must be a boolean.", "Check the option values.")
     return options
 
 
@@ -829,6 +834,7 @@ def create_app(
             )
         return {
             "schema": 2,
+            "mediaAutoplay": any(warning.code == "MEDIA_AUTOPLAY" for warning in result.warnings),
             "analysis": result.analysis.to_dict(),
             "metadata": {
                 "title": metadata.title,

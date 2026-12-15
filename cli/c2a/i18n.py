@@ -2677,10 +2677,23 @@ _P3_TRANSLATIONS = {
     "The share session is no longer active.": "공유 세션이 더 이상 활성 상태가 아닙니다.",
     "The selected network address is not available in this share session.": "선택한 네트워크 주소를 이 공유 세션에서 사용할 수 없습니다.",
 }
+_P4_TRANSLATIONS = {
+    "Keep the screen on while this app runs (may increase battery use).": "앱 실행 중 화면을 계속 켜 둡니다(배터리 소모가 늘 수 있음).",
+    "Allow media autoplay without a user gesture (media may play sound).": "사용자 제스처 없이 미디어 자동 재생을 허용합니다(소리가 재생될 수 있음).",
+    "Autoplay media was detected; enable media autoplay support if the app requires it.": "미디어 자동 재생 요소가 감지되었습니다. 앱에 필요한 경우 미디어 자동 재생을 허용하세요.",
+    "Keep screen on": "화면 켜짐 유지",
+    "Keeping the screen on may use more battery.": "화면을 계속 켜 두면 배터리 소모가 늘 수 있습니다.",
+    "Allow media autoplay": "미디어 자동 재생 허용",
+    "Media may play automatically, including sound.": "소리를 포함한 미디어가 자동 재생될 수 있습니다.",
+    "Autoplay was detected. You can enable media autoplay for this app.": "자동 재생 시도가 감지되었습니다. 이 앱에서 미디어 자동 재생을 허용할 수 있습니다.",
+    "Enable media autoplay": "미디어 자동 재생 허용",
+}
 EN.update({key: key for key in _P2_TRANSLATIONS})
 KO.update(_P2_TRANSLATIONS)
 EN.update({key: key for key in _P3_TRANSLATIONS})
 KO.update(_P3_TRANSLATIONS)
+EN.update({key: key for key in _P4_TRANSLATIONS})
+KO.update(_P4_TRANSLATIONS)
 
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}")
 _TEMPLATE_CACHE: dict[str, re.Pattern[str]] = {}

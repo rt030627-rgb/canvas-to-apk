@@ -54,6 +54,7 @@ PROFILE_OPTION_NAMES = (
     "orientation", "safe", "zoom", "dark", "selectable", "select_scope", "jsx",
     "transpiler", "react", "react_version", "icon_fit", "bg", "fg", "emoji",
     "glyph", "no_backup", "strict_runtime", "strict_imports", "allow_multifile",
+    "keep_screen_on", "media_autoplay",
 )
 PROFILE_OPTION_KEYS = frozenset(PROFILE_OPTION_NAMES)
 _ICON_PATH_RE = re.compile(
@@ -91,6 +92,8 @@ class BuildOptions:
     dark: str = "auto"
     selectable: str = "auto"
     select_scope: tuple[str, ...] = ()
+    keep_screen_on: bool = False
+    media_autoplay: bool = False
     jsx: str = "auto"
     transpiler: str = "esbuild"
     strict_jsx: bool = False
@@ -899,6 +902,8 @@ def _build_apk_unlocked(
         zoom=options.zoom,
         selectable=options.selectable,
         select_scope=options.select_scope,
+        keep_screen_on=options.keep_screen_on,
+        media_autoplay=options.media_autoplay,
         orientation=options.orientation,
         dark=options.dark,
         name=app_name,

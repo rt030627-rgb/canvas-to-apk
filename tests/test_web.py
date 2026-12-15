@@ -494,7 +494,8 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert "inspect-warning[data-severity=\"warn\"]" in html
         assert "inspect-warning[data-severity=\"info\"]" in html
         assert "infoDetails.hidden=informational.length===0" in html
-        assert "panel.hidden=!(status||warnings.length)" in html
+        assert 'id="mediaAutoplaySuggestion"' in html
+        assert "panel.hidden=!(status||warnings.length||mediaAutoplayDetected)" in html
         assert 'id="htmlBrowseButton"' in html and 'id="iconBrowseButton"' in html
         assert "apk.versionCode" in html and "apk.versionName" in html
         assert "for(const warning of report.warnings||[])" in html

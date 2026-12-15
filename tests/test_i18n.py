@@ -223,11 +223,16 @@ def test_dynamic_messages_and_cli_help_use_complete_translations() -> None:
         assert i18n.translate("Input file not found: /missing/app.html") == "입력 파일을 찾을 수 없습니다: /missing/app.html"
         assert i18n.translate("None available") == "사용 가능한 항목 없음"
         assert i18n.translate("Fixed-width candidate: 320px") == "고정 폭 후보: 320px"
+        assert i18n.translate(
+            "Autoplay media was detected; enable media autoplay support if the app requires it."
+        ) == "미디어 자동 재생 요소가 감지되었습니다. 앱에 필요한 경우 미디어 자동 재생을 허용하세요."
         parser = _parser()
         build_parser = parser._subparsers._group_actions[0].choices["build"]
         help_text = build_parser.format_help()
         assert "패키지 이름을 만들 때 사용할 선택적 slug" in help_text
         assert "아이콘 및 테마 배경색 (#RRGGBB)" in help_text
+        assert "배터리 소모가 늘 수 있음" in help_text
+        assert "사용자 제스처 없이 미디어 자동 재생" in help_text
 
 
 def test_formatted_acl_and_hex_templates_translate_without_reformatting_captures() -> None:

@@ -172,7 +172,9 @@ def test_utf8_korean_and_config_are_bom_free_compact_and_under_4kb():
     assert len(result.config_bytes) <= 4096
     config = json.loads(result.config_bytes)
     assert config["name"] == "습관 트래커"
-    assert config["schema"] == 1 and config["builtAt"] == FIXED["built_at"]
+    assert config["schema"] == 2 and config["builtAt"] == FIXED["built_at"]
+    assert config["keepScreenOn"] is False
+    assert config["mediaAutoplay"] is False
 
 
 def test_theme_color_precedence_and_css_color_normalization():

@@ -173,6 +173,28 @@ def test_cli_collects_explicit_option_keys_from_supplied_flags() -> None:
         ["build", "app.html", "--safe", "pad", "--orientation=auto"],
     ) == frozenset({"safe", "orientation"})
 
+    assert cli_module._explicit_profile_option_keys(
+        parser,
+        ["build", "app.html", "--no-keep-screen-on", "--media-autoplay"],
+    ) == frozenset({"keep_screen_on", "media_autoplay"})
+
+
+def test_explicit_false_reselects_saved_true_profile_option(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    profile = profiles.create_profile("app.c2a.abcdefghij", "P4 App", {"keep_screen_on": True, "media_autoplay": True})
+    options = build_module._apply_profile_options(
+        build_module.BuildOptions(
+            input_path="app.html",
+            profile_id=profile["profile_id"],
+            keep_screen_on=False,
+            media_autoplay=False,
+            explicit_option_keys=frozenset({"keep_screen_on", "media_autoplay"}),
+        ),
+        profile,
+    )
+    assert options.keep_screen_on is False
+    assert options.media_autoplay is False
+
 
 def test_explicit_default_option_and_profile_metadata_sources_are_preserved(
     tmp_path: Path,

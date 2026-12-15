@@ -83,9 +83,15 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 <div class="field"><label for="bg">Background color (optional)</label><input id="bg" type="color" value="#5b63e6"></div>
 <div class="field"><label for="iconFit">Icon fit</label><select id="iconFit"><option value="safe">Safe area</option><option value="fullbleed">Full bleed</option><option value="contain">Contain</option></select></div>
 </div>
+<details class="technical-details" id="advancedOptions"><summary data-i18n-source="Advanced options">Advanced options</summary>
+<div class="options">
+<div class="field"><label for="keepScreenOn"><input id="keepScreenOn" type="checkbox"> <span>Keep screen on</span></label><div class="hint" data-i18n-source="Keeping the screen on may use more battery.">Keeping the screen on may use more battery.</div></div>
+<div class="field"><label for="mediaAutoplay"><input id="mediaAutoplay" type="checkbox"> <span>Allow media autoplay</span></label><div class="hint" data-i18n-source="Media may play automatically, including sound.">Media may play automatically, including sound.</div></div>
+</div></details>
 <div class="inspect-card" id="inspectCard" hidden aria-live="polite">
 <div class="inspect-title" id="inspectTitle">Pre-build inspection</div>
 <p class="inspect-status" id="inspectStatus"></p>
+<div class="hint" id="mediaAutoplaySuggestion" hidden><span data-i18n-source="Autoplay was detected. You can enable media autoplay for this app.">Autoplay was detected. You can enable media autoplay for this app.</span> <button type="button" class="secondary" id="enableMediaAutoplay" data-i18n-source="Enable media autoplay">Enable media autoplay</button></div>
 <ul class="inspect-warnings" id="inspectWarnings"></ul>
 <details class="inspect-info" id="inspectInfoDetails" hidden><summary id="inspectInfoSummary"></summary><ul class="inspect-warnings" id="inspectInfoWarnings"></ul></details>
 </div>
@@ -249,16 +255,17 @@ function previewUrl(id){const url=new URL(window.location.href);url.port=String(
 function previewSubmitUrl(){const url=new URL(window.location.href);url.port=String(previewPort);url.pathname='/preview-live';url.search='';url.searchParams.set('lang',currentLang);url.hash='';return url.toString()}
 function showPreviewNotice(message){previewFrame.onload=null;previewFrame.removeAttribute('src');previewEmpty.textContent=localize(message);previewEmpty.hidden=false}
 function showPreviewFrame(url,revision){previewEmpty.textContent=localize('Loading preview…');previewEmpty.hidden=false;previewFrame.onload=()=>{if(revision===previewRevision)previewEmpty.hidden=true};previewFrame.src=url}
-async function renderPreflight(warnings=[],status=''){
+async function renderPreflight(warnings=[],status='',mediaAutoplayDetected=false){
  const panel=$('inspectCard'),mainList=$('inspectWarnings'),infoList=$('inspectInfoWarnings'),infoDetails=$('inspectInfoDetails');
  const visible=[],informational=[];
  for(const warning of warnings){const severity=warning.severity||'warn';(severity==='info'?informational:visible).push(warning)}
+ $('mediaAutoplaySuggestion').hidden=!mediaAutoplayDetected;
  const add=(list,warning)=>{const li=document.createElement('li');const severity=warning.severity||'warn';const confidence=warning.confidence||'medium';li.className='inspect-warning';li.dataset.severity=severity;const label=document.createElement('strong');label.dataset.warningSeverity=severity;label.dataset.warningConfidence=confidence;label.dataset.warningCode=warning.code||'WARN';label.textContent=`${localize(severity==='error'?'Error ({confidence})':severity==='info'?'Info ({confidence})':'Warning ({confidence})').replace('{confidence}',localize(confidence))} · ${warning.code||'WARN'}`;li.append(label,document.createTextNode(localize(warning.detail||warning.message||'')));list.append(li)};
  mainList.replaceChildren();infoList.replaceChildren();for(const warning of visible)add(mainList,warning);for(const warning of informational)add(infoList,warning);
  $('inspectStatus').textContent=status?localize(status):(warnings.length?'':localize('No blocking warnings were detected.'));
  $('inspectTitle').textContent=localize('Pre-build inspection');
  infoDetails.open=false;infoDetails.hidden=informational.length===0;$('inspectInfoSummary').textContent=localize('Informational notes ({count})').replace('{count}',String(informational.length));
- panel.hidden=!(status||warnings.length);applyLanguage();
+ panel.hidden=!(status||warnings.length||mediaAutoplayDetected);applyLanguage();
 }
 let inspectRevision=0,inspectTimer=null;
 async function updateInspectionFromActive(revision){
@@ -269,7 +276,7 @@ async function updateInspectionFromActive(revision){
  if(!html.trim()){renderPreflight([]);return}
  if(new TextEncoder().encode(html).byteLength>MAX_HTML_BYTES){renderPreflight([],'E0703: HTML input exceeds 30 MB.');return}
  renderPreflight([],'Checking page before build…');
- try{const response=await langFetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html})});const payload=await response.json();if(revision!==inspectRevision)return;if(!response.ok)throw new Error(payload.detail||'Inspection failed');renderPreflight(payload.warnings||[])}catch{if(revision===inspectRevision)renderPreflight([],'Could not complete pre-build inspection; the build button remains available.')}
+ try{const response=await langFetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html})});const payload=await response.json();if(revision!==inspectRevision)return;if(!response.ok)throw new Error(payload.detail||'Inspection failed');renderPreflight(payload.warnings||[],'',payload.mediaAutoplay===true)}catch{if(revision===inspectRevision)renderPreflight([],'Could not complete pre-build inspection; the build button remains available.')}
 }
 function scheduleInspection(delay=120){clearTimeout(inspectTimer);const revision=++inspectRevision;if(delay>0)inspectTimer=window.setTimeout(()=>void updateInspectionFromActive(revision),delay);else void updateInspectionFromActive(revision)}
 async function updatePreviewFromActive(revision){
@@ -379,10 +386,12 @@ $('importSidecarButton').addEventListener('click',()=>$('sidecarFile').click());
 $('sidecarFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{const value=JSON.parse(await file.text());const response=await langFetch('/api/profiles/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});const payload=await response.json();if(!response.ok)throw new Error(payload.detail||'Sidecar import failed');await loadProfiles();profileSelect.value=payload.profile.profile_id;profileSelect.dispatchEvent(new Event('change'));}catch(error){showProfileStatus(String(error))}finally{event.target.value=''}});
 appNameInput.addEventListener('input',()=>{appNameInput.dataset.userEdited='true'});
 for(const id of ['orientation','bg'])$(id).addEventListener('input',event=>{event.currentTarget.dataset.touched='true'});
+let autoplayInspectRevision=0;
 async function refreshMetadataSuggestion(){
+ const revision=++autoplayInspectRevision;$('mediaAutoplaySuggestion').hidden=true;
  let html='';const file=filePanel.hidden?null:fileInput.files[0];
  try{if(file)html=await file.text();else if(filePanel.hidden)html=htmlText.value;else return;if(!html.trim())return;
-  const response=await langFetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html})});const payload=await response.json();if(!response.ok)return;
+  const response=await langFetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html})});const payload=await response.json();if(!response.ok||revision!==autoplayInspectRevision)return;
   const metadata=payload.metadata||{};if(!selectedProfileId&&(!appNameInput.dataset.userEdited||appNameInput.dataset.userEdited==='false')){appNameInput.value=metadata.name||'';lastAutoName=metadata.name||'';showProfileStatus(metadata.name?localizeTemplate('Name suggestion: {name} · source: {source}',{name:metadata.name,source:localize(metadata.nameSource||'c2a default')}):localize('No app name metadata found; c2a default will be used.'));}
   profileSuggestions.replaceChildren();for(const suggestion of payload.profileSuggestions||[]){const item=document.createElement('div');item.textContent=localizeTemplate('Suggested match: {name} · not selected',{name:suggestion.display_name});profileSuggestions.append(item)}
   for(const warning of metadata.warnings||[]){const item=document.createElement('div');item.textContent=warning;profileSuggestions.append(item)}
@@ -447,6 +456,14 @@ async function restorePhoneShare(){try{const response=await langFetch('/api/shar
 $('buildButton').addEventListener('click',()=>{if(phoneShareId){shareStartButton.disabled=true;void stopPhoneShare(true)}},true);
 const originalReportCardForPhoneShare=reportCard;
 reportCard=function(report){originalReportCardForPhoneShare(report);shareStartButton.disabled=false};
+const p4KeepScreenOn=$('keepScreenOn'),p4MediaAutoplay=$('mediaAutoplay');
+const p4OriginalMakeOptions=makeOptions;
+makeOptions=function(hasIconFile=false){const options=p4OriginalMakeOptions(hasIconFile);options.keep_screen_on=p4KeepScreenOn.checked;options.media_autoplay=p4MediaAutoplay.checked;return options};
+const p4OriginalResetProfileOptions=resetProfileOptions;
+resetProfileOptions=function(saved={}){p4OriginalResetProfileOptions(saved);p4KeepScreenOn.checked=Boolean(saved.keep_screen_on);p4MediaAutoplay.checked=Boolean(saved.media_autoplay)};
+for(const [field,key] of [[p4KeepScreenOn,'keep_screen_on'],[p4MediaAutoplay,'media_autoplay']])field.addEventListener('change',()=>explicitOptionKeys.add(key));
+$('enableMediaAutoplay').addEventListener('click',()=>{p4MediaAutoplay.checked=true;explicitOptionKeys.add('media_autoplay')});
+Object.assign(KO,{"Advanced options":"고급 옵션","Keep screen on":"화면 켜짐 유지","Keeping the screen on may use more battery.":"화면을 계속 켜 두면 배터리 소모가 늘 수 있습니다.","Allow media autoplay":"미디어 자동 재생 허용","Media may play automatically, including sound.":"소리를 포함한 미디어가 자동 재생될 수 있습니다.","Autoplay was detected. You can enable media autoplay for this app.":"자동 재생 시도가 감지되었습니다. 이 앱에서 미디어 자동 재생을 허용할 수 있습니다.","Enable media autoplay":"미디어 자동 재생 허용"});
 applyLanguage();
 void restorePhoneShare();
 </script>

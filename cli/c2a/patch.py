@@ -53,6 +53,8 @@ class PatchOptions:
     zoom: str = "free"
     selectable: str = "auto"
     select_scope: tuple[str, ...] = field(default_factory=tuple)
+    keep_screen_on: bool = False
+    media_autoplay: bool = False
     orientation: str = "portrait"
     dark: str = "auto"
     name: str = ""
@@ -485,6 +487,8 @@ def patch_html(
         zoom=options.zoom,
         dark=options.dark,
         selectable=options.selectable,
+        keep_screen_on=options.keep_screen_on,
+        media_autoplay=options.media_autoplay,
         theme=theme,
         build_id=build_id,
         built_at=built_at,

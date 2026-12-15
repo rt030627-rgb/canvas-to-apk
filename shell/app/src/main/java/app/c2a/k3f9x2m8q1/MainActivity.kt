@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.View
+import android.view.WindowManager
 import android.webkit.DownloadListener
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -95,6 +96,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        if (PatchMeta.keepScreenOn(this)) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+
         CaptureFileLease.sweepStale(File(cacheDir, "capture"))
         val themeColor = PatchMeta.themeColor(this)
         Theme.apply(this, null, themeColor)
@@ -122,6 +127,9 @@ class MainActivity : ComponentActivity() {
                         this,
                         PatchMeta.darkAllowed(this@MainActivity)
                     )
+                }
+                if (PatchMeta.mediaAutoplay(this@MainActivity)) {
+                    mediaPlaybackRequiresUserGesture = false
                 }
             }
         }

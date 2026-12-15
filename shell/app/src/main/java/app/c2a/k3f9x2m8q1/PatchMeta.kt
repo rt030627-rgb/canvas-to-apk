@@ -12,7 +12,9 @@ object PatchMeta {
         val themeColor: Int = DEFAULT_THEME_COLOR,
         val immersive: Boolean = false,
         val darkAllowed: Boolean = true,
-        val zoomLocked: Boolean = false
+        val zoomLocked: Boolean = false,
+        val keepScreenOn: Boolean = false,
+        val mediaAutoplay: Boolean = false
     )
 
     private val DEFAULT_CONFIG = Config()
@@ -28,11 +30,15 @@ object PatchMeta {
         val safe = root["safe"] as? String ?: "pad"
         val dark = root["dark"] as? String ?: "auto"
         val zoom = root["zoom"] as? String ?: "free"
+        val keepScreenOn = root["keepScreenOn"] as? Boolean ?: false
+        val mediaAutoplay = root["mediaAutoplay"] as? Boolean ?: false
         return Config(
             themeColor = color,
             immersive = safe == "immersive",
             darkAllowed = dark != "off",
-            zoomLocked = zoom == "lock"
+            zoomLocked = zoom == "lock",
+            keepScreenOn = keepScreenOn,
+            mediaAutoplay = mediaAutoplay
         )
     }
 
@@ -43,6 +49,10 @@ object PatchMeta {
     fun darkAllowed(ctx: Context): Boolean = config(ctx).darkAllowed
 
     fun zoomLocked(ctx: Context): Boolean = config(ctx).zoomLocked
+
+    fun keepScreenOn(ctx: Context): Boolean = config(ctx).keepScreenOn
+
+    fun mediaAutoplay(ctx: Context): Boolean = config(ctx).mediaAutoplay
 
     private fun config(ctx: Context): Config = runCatching {
         val bytes = ctx.assets.open(CONFIG_ASSET).use { input ->

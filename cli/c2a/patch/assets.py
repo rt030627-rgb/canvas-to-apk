@@ -19,13 +19,15 @@ def build_config(
     zoom: str = "free",
     dark: str = "auto",
     selectable: str = "auto",
+    keep_screen_on: bool = False,
+    media_autoplay: bool = False,
     theme: dict[str, Any] | None = None,
     build_id: str = "b_preview",
     built_at: str | None = None,
     channel: str = "local",
 ) -> dict[str, Any]:
     config: dict[str, Any] = {
-        "schema": 1,
+        "schema": 2,
         "buildId": build_id,
         "name": name,
         "package": package,
@@ -36,6 +38,8 @@ def build_config(
         "zoom": zoom,
         "dark": dark,
         "selectable": selectable,
+        "keepScreenOn": keep_screen_on,
+        "mediaAutoplay": media_autoplay,
         "channel": channel,
         "builtAt": built_at or datetime.now().astimezone().isoformat(timespec="seconds"),
     }
