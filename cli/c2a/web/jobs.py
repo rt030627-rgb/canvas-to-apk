@@ -444,7 +444,12 @@ class JobManager:
             slots -= 1
 
     def _publish_locked(self, job: Job, event: str, **data: Any) -> None:
-        payload = {"event": event, "id": job.id, **translate_value(data, job.lang)}
+        translated = translate_value(data, job.lang)
+        # Event status values are consumed by clients as protocol data.  Keep
+        # them stable while still translating human-facing message fields.
+        if isinstance(translated, dict) and "status" in data:
+            translated["status"] = data["status"]
+        payload = {"event": event, "id": job.id, **translated}
         job.events.append(payload)
         self._condition.notify_all()
 

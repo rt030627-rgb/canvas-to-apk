@@ -21,6 +21,7 @@ from fastapi.responses import (
     RedirectResponse,
     StreamingResponse,
 )
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from .. import __version__
@@ -744,7 +745,7 @@ def create_app(
     async def adb_status_route():
         with app.state.adb_setup_lock:
             setup = dict(app.state.adb_setup) if app.state.adb_setup else None
-        return {"adb": adb_module.status(), "setup": setup}
+        return {"adb": await run_in_threadpool(adb_module.status), "setup": setup}
 
     @app.post("/api/adb/setup", status_code=202)
     async def adb_setup_route(request: Request):
@@ -900,7 +901,12 @@ def create_app(
                     out=str(app.state.storage_root / "plan-output"),
                     **options,
                 )
-                plan = adb_module.plan_build(build_options, serial, allow_downgrade=allow_downgrade)
+                plan = await run_in_threadpool(
+                    adb_module.plan_build,
+                    build_options,
+                    serial,
+                    allow_downgrade=allow_downgrade,
+                )
             finally:
                 input_file.unlink(missing_ok=True)
             plan["runAfterInstall"] = run_after_install

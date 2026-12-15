@@ -23,6 +23,25 @@ def _free_port() -> int:
         return int(probe.getsockname()[1])
 
 
+def _wait_for_qr(page, *, expected_host: str | None = None) -> dict[str, object]:
+    deadline = time.monotonic() + 10
+    qr = page.locator("#shareQr")
+    while time.monotonic() < deadline:
+        if qr.is_visible():
+            state = qr.evaluate(
+                "image => ({complete: image.complete, width: image.naturalWidth, height: image.naturalHeight, src: image.src})"
+            )
+            share_url = page.evaluate("() => phoneShareUrl")
+            if (
+                state["complete"]
+                and state["width"] > 0
+                and (expected_host is None or expected_host in share_url)
+            ):
+                return state
+        page.wait_for_timeout(50)
+    raise AssertionError("QR image was not rendered before the timeout")
+
+
 def test_send_to_phone_address_selection_svg_qr_and_stop(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -113,21 +132,11 @@ def test_send_to_phone_address_selection_svg_qr_and_stop(
                 start_button.click()
 
                 address_select = page.locator("#shareAddress")
-                page.wait_for_function("document.querySelector('#shareAddress').options.length === 2")
+                address_select.locator("option").nth(1).wait_for(state="attached")
                 assert address_select.locator("option").all_text_contents() == ["192.168.1.12", "fd12:3456::12"]
                 assert address_select.input_value() == "fd12:3456::12"
                 page.select_option("#shareAddress", "192.168.1.12")
-                page.wait_for_function(
-                    """() => {
-                        const image = document.querySelector('#shareQr');
-                        return image && !image.hidden && image.complete && image.naturalWidth > 0
-                            && image.src.startsWith('blob:')
-                            && phoneShareUrl.includes('192.168.1.12');
-                    }"""
-                )
-                rendered_qr = page.locator("#shareQr").evaluate(
-                    "image => ({complete: image.complete, width: image.naturalWidth, height: image.naturalHeight})"
-                )
+                rendered_qr = _wait_for_qr(page, expected_host="192.168.1.12")
                 assert rendered_qr["complete"] is True
                 assert rendered_qr["width"] > 0 and rendered_qr["height"] > 0
                 assert page.locator("#shareAddress").input_value() == "192.168.1.12"
@@ -160,13 +169,9 @@ def test_send_to_phone_address_selection_svg_qr_and_stop(
                 listener_port = session.port
                 first_share_id = session.share_id
                 page.reload(wait_until="networkidle")
-                page.wait_for_function(
-                    """() => !document.querySelector('#sharePanel').hidden
-                        && !document.querySelector('#shareStop').hidden
-                        && !document.querySelector('#shareQr').hidden
-                        && document.querySelector('#shareQr').complete
-                        && document.querySelector('#shareQr').naturalWidth > 0"""
-                )
+                page.locator("#sharePanel").wait_for(state="visible")
+                page.locator("#shareStop").wait_for(state="visible")
+                _wait_for_qr(page)
                 assert page.evaluate("() => phoneShareId") == first_share_id
                 assert page.locator("#shareQr").is_visible()
                 page.locator("#shareStop").click()
@@ -209,13 +214,9 @@ def test_send_to_phone_address_selection_svg_qr_and_stop(
                 assert orphan_session is not None
                 orphan_port = orphan_session.port
                 page.reload(wait_until="networkidle")
-                page.wait_for_function(
-                    """() => !document.querySelector('#sharePanel').hidden
-                        && !document.querySelector('#shareStop').hidden
-                        && !document.querySelector('#shareQr').hidden
-                        && document.querySelector('#shareQr').complete
-                        && document.querySelector('#shareQr').naturalWidth > 0"""
-                )
+                page.locator("#sharePanel").wait_for(state="visible")
+                page.locator("#shareStop").wait_for(state="visible")
+                _wait_for_qr(page)
                 assert page.evaluate("() => phoneShareId") == orphan["payload"]["shareId"]
                 page.locator("#shareStop").click()
                 page.locator("#shareStop").wait_for(state="hidden")

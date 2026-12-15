@@ -42,7 +42,8 @@ _PLATFORM_TOOLS_ARCHIVES = {
         "7fea85bc18d0480bc81d3603952d666f49496e5a",
     ),
 }
-_SERIAL_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_SERIAL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_WIRELESS_SERIAL_RE = re.compile(r"^adb-.+_adb-tls-(?:connect|pairing)\._tcp$")
 _VERSION_RE = re.compile(r"\bversionCode=(\d+)\b")
 
 
@@ -142,7 +143,10 @@ def find_adb(*, include_managed: bool = True) -> Path:
     raise C2AError("E0602", "Android Debug Bridge (ADB) is not available.", "Use the system ADB or explicitly install the official managed Platform-Tools 37.0.3.")
 
 
-def _run(argv: list[str], *, timeout: int = ADB_TIMEOUT_SECONDS) -> tuple[int, str, str]:
+def _run(
+    argv: list[str], *, timeout: int = ADB_TIMEOUT_SECONDS,
+    max_output_chars: int | None = MAX_ADB_OUTPUT_CHARS,
+) -> tuple[int, str, str]:
     try:
         result = subprocess.run(
             argv,
@@ -156,7 +160,9 @@ def _run(argv: list[str], *, timeout: int = ADB_TIMEOUT_SECONDS) -> tuple[int, s
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise C2AError("E0603", f"ADB command could not be completed: {type(exc).__name__}.", "Check ADB installation and USB debugging, then run `adb devices -l` manually.") from exc
-    return result.returncode, result.stdout[-MAX_ADB_OUTPUT_CHARS:], result.stderr[-MAX_ADB_OUTPUT_CHARS:]
+    if max_output_chars is None:
+        return result.returncode, result.stdout, result.stderr
+    return result.returncode, result.stdout[-max_output_chars:], result.stderr[-max_output_chars:]
 
 
 def _server_error(text: str) -> bool:
@@ -184,11 +190,14 @@ def parse_devices(output: str) -> list[dict[str, str]]:
             key, sep, value = field.partition(":")
             if sep:
                 attributes[key] = value
+        if "usb" not in attributes:
+            continue
         devices.append({
             "serial": serial,
             "status": status,
             "model": attributes.get("model", ""),
             "product": attributes.get("product", ""),
+            "usb": attributes["usb"],
             "transport": attributes.get("transport_id", ""),
         })
     return devices
@@ -205,7 +214,11 @@ def list_devices() -> dict[str, Any]:
 
 
 def validate_serial(serial: str) -> str:
-    if not isinstance(serial, str) or not _SERIAL_RE.fullmatch(serial):
+    if (
+        not isinstance(serial, str)
+        or not _SERIAL_RE.fullmatch(serial)
+        or _WIRELESS_SERIAL_RE.fullmatch(serial)
+    ):
         raise C2AError("E0605", "The ADB serial is invalid or wireless ADB is not supported.", "Select one USB device serial shown by `adb devices -l`.")
     return serial
 
@@ -214,8 +227,8 @@ def select_device(serial: str) -> dict[str, str]:
     safe_serial = validate_serial(serial)
     devices = list_devices()["devices"]
     matching = next((item for item in devices if item["serial"] == safe_serial), None)
-    if matching is None:
-        raise C2AError("E0605", "The selected ADB serial is not attached.", "Refresh the device list and select a connected USB device.")
+    if matching is None or not matching.get("usb"):
+        raise C2AError("E0605", "The selected ADB serial is not attached as a USB device.", "Refresh the device list and select a connected USB device.")
     if matching["status"] == "unauthorized":
         raise C2AError("E0606", "The Android device is unauthorized.", "Unlock the phone and approve the USB debugging RSA prompt, then refresh devices.")
     if matching["status"] == "offline":
@@ -229,7 +242,10 @@ def installed_version_code(serial: str, package: str) -> int | None:
     safe_serial = validate_serial(serial)
     safe_package = validate_package(package)
     adb = find_adb()
-    code, stdout, stderr = _run([str(adb), "-s", safe_serial, "shell", "dumpsys", "package", safe_package])
+    code, stdout, stderr = _run(
+        [str(adb), "-s", safe_serial, "shell", "dumpsys", "package", safe_package],
+        max_output_chars=None,
+    )
     text = f"{stdout}\n{stderr}".strip()
     folded = text.casefold()
     if any(token in folded for token in ("unable to find package", "package was not found", "can't find package", "unknown package")):

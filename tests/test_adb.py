@@ -58,7 +58,7 @@ def test_adb_discovery_ignores_relative_path_and_current_directory_hijack(
 def test_parse_devices_distinguishes_ready_unauthorized_offline_and_model() -> None:
     devices = adb.parse_devices(
         "List of devices attached\n"
-        "SERIAL-A device product:oriole model:Pixel_6 transport_id:1\n"
+        "SERIAL-A device usb:1-1 product:oriole model:Pixel_6 transport_id:1\n"
         "SERIAL-B unauthorized usb:1-2\n"
         "SERIAL-C offline usb:1-3\n"
         "* daemon started successfully *\n"
@@ -71,15 +71,45 @@ def test_parse_devices_distinguishes_ready_unauthorized_offline_and_model() -> N
     assert devices[0]["model"] == "Pixel_6"
 
 
+def test_parse_devices_rejects_wireless_and_non_usb_transports() -> None:
+    devices = adb.parse_devices(
+        "List of devices attached\n"
+        "adb-ABC123_adb-tls-connect._tcp device product:p model:Wireless transport_id:1\n"
+        "emulator-5554 device product:sdk_gphone model:Emulator transport_id:2\n"
+        "USB-123 device usb:2-1 product:oriole model:Pixel_8 transport_id:3\n"
+    )
+    assert [row["serial"] for row in devices] == ["USB-123"]
+    assert devices[0]["usb"] == "2-1"
+
+
 def test_select_device_refuses_unauthorized_and_offline(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "SERIAL-A", "status": "unauthorized"}]})
+    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "SERIAL-A", "status": "unauthorized", "usb": "1-1"}]})
     with pytest.raises(C2AError, match="unauthorized"):
         adb.select_device("SERIAL-A")
-    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "SERIAL-A", "status": "offline"}]})
+    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "SERIAL-A", "status": "offline", "usb": "1-1"}]})
     with pytest.raises(C2AError, match="offline"):
         adb.select_device("SERIAL-A")
     with pytest.raises(C2AError):
         adb.validate_serial("SERIAL-A;rm -rf /")
+    with pytest.raises(C2AError):
+        adb.validate_serial("-SERIAL-A")
+
+
+def test_select_device_and_install_reject_non_usb_and_wireless_serials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(adb, "list_devices", lambda: {"devices": [{"serial": "EMULATOR-5554", "status": "device"}]})
+    with pytest.raises(C2AError, match="USB device"):
+        adb.select_device("EMULATOR-5554")
+    with pytest.raises(C2AError, match="wireless ADB"):
+        adb.select_device("adb-ABC123_adb-tls-pairing._tcp")
+
+    apk = tmp_path / "app.apk"
+    apk.write_bytes(b"apk")
+    with pytest.raises(C2AError, match="USB device"):
+        adb.install_apk("EMULATOR-5554", PACKAGE, apk)
+    with pytest.raises(C2AError, match="wireless ADB"):
+        adb.install_apk("adb-ABC123_adb-tls-connect._tcp", PACKAGE, apk)
 
 
 def test_install_uses_absolute_adb_and_argv_without_shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -129,6 +159,30 @@ def test_dumpsys_version_code_parsing_and_uncertain_state(monkeypatch: pytest.Mo
     monkeypatch.setattr(adb, "_run", lambda _args, **_kwargs: (0, "versionName=1.0\n", ""))
     with pytest.raises(C2AError, match="could not be read with confidence"):
         adb.installed_version_code("USB-1", PACKAGE)
+
+
+def test_dumpsys_version_code_is_read_from_full_oversized_stdout(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    adb_path = tmp_path / "adb"
+    adb_path.write_text("adb", encoding="utf-8")
+    monkeypatch.setattr(adb, "find_adb", lambda: adb_path)
+    payload = (
+        "Packages:\n"
+        "  versionCode=987654321 minSdk=24 targetSdk=35\n"
+        "  versionName=9.8.7\n"
+        "  codePath=/data/app/~~realistic-package-path/base.apk\n"
+        + ("    declared-permission: android.permission.\n" * 1200)
+    )
+    assert len(payload) > 17 * 1024
+
+    def fake_run(args, **kwargs):
+        assert args[-3:] == ["dumpsys", "package", PACKAGE]
+        assert kwargs["shell"] is False
+        return SimpleNamespace(returncode=0, stdout=payload, stderr="")
+
+    monkeypatch.setattr(adb.subprocess, "run", fake_run)
+    assert adb.installed_version_code("USB-1", PACKAGE) == 987654321
 
 
 def _plan_options(tmp_path: Path, version_code: int | None = None) -> build.BuildOptions:

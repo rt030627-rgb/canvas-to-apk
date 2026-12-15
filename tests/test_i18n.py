@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 import re
@@ -10,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from c2a import adb as adb_module
 from c2a import build as build_module
 from c2a import cli as cli_module
 from c2a import desktop_sidecar as sidecar_module
@@ -25,6 +27,47 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "i18n-test-token"
 BASE = "http://127.0.0.1:9000"
+
+
+def _adb_e06_error_pairs() -> list[tuple[str, str]]:
+    source = (ROOT / "cli" / "c2a" / "adb.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    def text(node: ast.expr) -> str:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name):
+            return str(getattr(adb_module, node.id))
+        if isinstance(node, ast.JoinedStr):
+            parts: list[str] = []
+            for value in node.values:
+                if isinstance(value, ast.Constant):
+                    parts.append(str(value.value))
+                else:
+                    expression = ast.unparse(value.value)
+                    names = {
+                        "type(exc).__name__": "exc",
+                        "matching['status']": "status",
+                        "matching[\"status\"]": "status",
+                    }
+                    parts.append("{" + names.get(expression, expression) + "}")
+            return "".join(parts)
+        raise AssertionError(f"Unexpected adb.py error text expression: {ast.dump(node)}")
+
+    pairs: list[tuple[str, str]] = []
+    for node in ast.walk(tree):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "C2AError"
+            and len(node.args) >= 3
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+            and node.args[0].value.startswith("E06")
+        ):
+            continue
+        pairs.append((text(node.args[1]), text(node.args[2])))
+    return pairs
 
 
 def _web_korean_catalogs() -> list[dict[str, str]]:
@@ -251,6 +294,33 @@ def test_p5_adb_failures_and_version_downgrade_are_localized() -> None:
     assert "VERSION_DOWNGRADE" in web_ko[
         "VERSION_DOWNGRADE: versionCode {requested} is not greater than device versionCode {installed}. Enable the advanced downgrade option and confirm to use -d, or choose a higher value."
     ]
+
+
+def test_all_adb_e06_error_messages_and_hints_are_localized() -> None:
+    pairs = _adb_e06_error_pairs()
+    assert len(pairs) == 33
+    assert len(set(pairs)) == 33
+
+    for message, hint in pairs:
+        for source in (message, hint):
+            assert i18n.translate(source, "en") == source
+            translated = i18n.translate(source, "ko")
+            assert translated.strip()
+            if " " in source:
+                assert translated != source, source
+            elif source.startswith("https://"):
+                # The repository URL is an opaque locator, not user-facing prose.
+                assert translated == source
+
+
+def test_future_profile_schema_errors_are_localized() -> None:
+    with i18n.language_context("ko"):
+        assert i18n.translate(
+            "The profile registry uses unsupported future schema version 3; supported version is 2."
+        ) == "프로필 레지스트리의 schemaVersion 3은 지원되지 않는 상위 버전입니다. 지원 버전은 2입니다."
+        assert i18n.translate(
+            "The profile sidecar uses unsupported future schema version 3; supported version is 2."
+        ) == "프로필 sidecar의 schemaVersion 3은 지원되지 않는 상위 버전입니다. 지원 버전은 2입니다."
 
 
 def test_formatted_acl_and_hex_templates_translate_without_reformatting_captures() -> None:

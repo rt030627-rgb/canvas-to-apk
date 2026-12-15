@@ -2608,9 +2608,11 @@ _P2_TRANSLATIONS = {
     "Specify --profile PROFILE_ID or use --fresh-package.": "--profile PROFILE_ID를 지정하거나 --fresh-package를 사용하세요.",
     "The selected profile is unavailable: {profile_id}": "선택한 프로필을 사용할 수 없습니다: {profile_id}",
     "The profile registry is damaged or unsupported: {path}: {exc}": "프로필 레지스트리가 손상되었거나 지원되지 않습니다: {path}: {exc}",
+    "The profile registry uses unsupported future schema version {version}; supported version is 2.": "프로필 레지스트리의 schemaVersion {version}은 지원되지 않는 상위 버전입니다. 지원 버전은 2입니다.",
     "The profile record is invalid: {exc}": "프로필 레코드가 올바르지 않습니다: {exc}",
     "Package ID {package_id} is already locked to another profile.": "package ID {package_id}가 다른 프로필에 이미 잠겨 있습니다.",
     "The profile sidecar is invalid: {target}: {exc}": "프로필 sidecar가 올바르지 않습니다: {target}: {exc}",
+    "The profile sidecar uses unsupported future schema version {version}; supported version is 2.": "프로필 sidecar의 schemaVersion {version}은 지원되지 않는 상위 버전입니다. 지원 버전은 2입니다.",
     "The existing profile sidecar conflicts and was not overwritten: {target}": "기존 프로필 sidecar가 충돌하여 덮어쓰지 않았습니다: {target}",
     "The profile sidecar must be a JSON object.": "프로필 sidecar는 JSON 객체여야 합니다.",
     "The sidecar conflicts with the local registry; explicit profile selection is required.": "sidecar가 로컬 레지스트리와 충돌합니다. 프로필을 명시적으로 선택해야 합니다.",
@@ -2625,12 +2627,12 @@ _P2_TRANSLATIONS = {
     "invalid value for build option {key}": "빌드 옵션 값이 올바르지 않습니다: {key}",
     "invalid value for build option select_scope": "빌드 옵션 select_scope 값이 올바르지 않습니다",
     "profile must be a JSON object": "profile은 JSON 객체여야 합니다",
-    "profile fields do not match schemaVersion 1": "profile 필드가 schemaVersion 1 규격과 일치하지 않습니다",
+    "profile fields do not match schemaVersion 1 or 2": "profile 필드가 schemaVersion 1 또는 2 규격과 일치하지 않습니다",
     "display_name must contain 1 to 40 characters": "display_name은 1~40자여야 합니다",
-    "schemaVersion must equal 1": "schemaVersion은 1이어야 합니다",
+    "schemaVersion must equal 1 or 2": "schemaVersion은 1 또는 2여야 합니다",
     "profiles must be an array": "profiles는 배열이어야 합니다",
     "duplicate profile_id or package_id": "profile_id 또는 package_id가 중복되었습니다",
-    "sidecar fields do not match schemaVersion 1": "sidecar 필드가 schemaVersion 1 규격과 일치하지 않습니다",
+    "sidecar fields do not match schemaVersion 1 or 2": "sidecar 필드가 schemaVersion 1 또는 2 규격과 일치하지 않습니다",
     "Auto-filled app name was {length} characters; it was truncated to 40 characters.": "자동 입력된 앱 이름은 {length}자여서 40자로 잘랐습니다.",
     "METADATA_NAME_TRUNCATED": "자동 입력된 앱 이름을 40자로 잘랐습니다.",
     "Locked profile selected · {package}. Name source: {source}. Edit the name only to rename this app.": "잠금 프로필 선택됨 · {package}. 이름 출처: {source}. 이름을 수정하면 이 앱의 표시 이름만 바뀝니다.",
@@ -2785,7 +2787,43 @@ _P5_TRANSLATIONS = {
 }
 EN.update({key: key for key in _P5_TRANSLATIONS})
 KO.update(_P5_TRANSLATIONS)
-
+_P5_ADB_ERROR_TRANSLATIONS = {
+    "The selected ADB serial is not attached as a USB device.": "선택한 ADB serial이 USB 기기로 연결되어 있지 않습니다.",
+    "Use a system-installed Android SDK Platform-Tools on this operating system.": "이 운영체제에서 시스템에 설치된 Android SDK Platform-Tools를 사용하세요.",
+    "The Platform-Tools URL is not on the official host.": "Platform-Tools URL이 공식 호스트를 가리키지 않습니다.",
+    "Use the system ADB or explicitly install the official managed Platform-Tools 37.0.3.": "시스템 ADB를 사용하거나 공식 관리형 Platform-Tools 37.0.3을 명시적으로 설치하세요.",
+    "Check ADB installation and USB debugging, then run `adb devices -l` manually.": "ADB 설치와 USB 디버깅을 확인한 후 `adb devices -l`을 직접 실행하세요.",
+    "Check USB debugging and run `adb devices -l` manually.": "USB 디버깅을 확인하고 `adb devices -l`을 직접 실행하세요.",
+    "Check USB debugging and run `adb devices -l` manually; no device logs were collected.": "USB 디버깅을 확인하고 `adb devices -l`을 직접 실행하세요. 기기 로그는 수집되지 않았습니다.",
+    "Select one USB device serial shown by `adb devices -l`.": "`adb devices -l`에 표시된 USB 기기 serial 하나를 선택하세요.",
+    "Refresh the device list and select a connected USB device.": "기기 목록을 새로 고친 후 연결된 USB 기기를 선택하세요.",
+    "Unlock the phone and approve the USB debugging RSA prompt, then refresh devices.": "휴대폰 잠금을 해제하고 USB 디버깅 RSA 승인 창을 승인한 후 기기 목록을 새로 고치세요.",
+    "Reconnect USB, then run `adb devices -l` manually.": "USB를 다시 연결한 후 `adb devices -l`을 직접 실행하세요.",
+    "Check the package on the selected device and run `adb -s SERIAL shell dumpsys package PACKAGE` manually.": "선택한 기기의 패키지를 확인하고 `adb -s SERIAL shell dumpsys package PACKAGE`를 직접 실행하세요.",
+    "Verify the package with `adb shell dumpsys package PACKAGE` before building or installing.": "빌드하거나 설치하기 전에 `adb shell dumpsys package PACKAGE`로 패키지를 확인하세요.",
+    "Use a normal build command to install on a device.": "기기에 설치하려면 일반 빌드 명령을 사용하세요.",
+    "Specify --version-code and confirm the downgrade interactively.": "--version-code를 지정하고 대화형 확인에서 다운그레이드를 승인하세요.",
+    "Choose a new package or review the local and installed versionCode values.": "새 패키지를 선택하거나 로컬 및 설치된 versionCode 값을 검토하세요.",
+    "Specify a positive integer for --version-code.": "--version-code에 양의 정수를 지정하세요.",
+    "Choose a value from 1 to 2100000000.": "1부터 2100000000 사이의 값을 선택하세요.",
+    "Use a higher versionCode, or explicitly confirm --allow-downgrade for this install.": "더 높은 versionCode를 사용하거나 이 설치에 --allow-downgrade를 명시적으로 승인하세요.",
+    "Free device storage and retry the install.": "기기 저장 공간을 확보한 후 설치를 다시 시도하세요.",
+    "Unlock the phone and review its installation/security prompts.": "휴대폰 잠금을 해제하고 설치 및 보안 안내를 확인하세요.",
+    "Verify the APK file and its package metadata.": "APK 파일과 패키지 메타데이터를 확인하세요.",
+    "Check USB debugging and run `adb -s SERIAL install -r APK` manually; no app data was removed.": "USB 디버깅을 확인하고 `adb -s SERIAL install -r APK`를 직접 실행하세요. 앱 데이터는 삭제되지 않았습니다.",
+    "Select the absolute path of a verified APK.": "검증된 APK의 절대 경로를 선택하세요.",
+    "Confirm that the APK installed successfully and that the package has a launcher activity.": "APK가 성공적으로 설치되었고 패키지에 런처 activity가 있는지 확인하세요.",
+    "Refresh the device and confirm the build/install plan again.": "기기를 새로 고치고 빌드 및 설치 계획을 다시 확인하세요.",
+    "Refresh the device list and confirm the plan again.": "기기 목록을 새로 고치고 계획을 다시 확인하세요.",
+    "Refresh the device and confirm the updated versionCode plan.": "기기를 새로 고치고 업데이트된 versionCode 계획을 확인하세요.",
+    "Confirm the explicit downgrade option before starting this build/install.": "이 빌드 및 설치를 시작하기 전에 명시적 다운그레이드 옵션을 승인하세요.",
+    "Confirm the exact device, package, and versionCode before starting the install.": "설치를 시작하기 전에 정확한 기기, 패키지 및 versionCode를 확인하세요.",
+    "Use downgrade mode only with an explicitly entered lower or equal versionCode.": "명시적으로 입력한 더 낮거나 같은 versionCode를 사용할 때만 다운그레이드 모드를 사용하세요.",
+    "Review the report and create a fresh plan before installing.": "보고서를 검토하고 설치하기 전에 새 계획을 만드세요.",
+    "Refresh the device and confirm the updated versionCode plan before installing.": "기기를 새로 고치고 설치하기 전에 업데이트된 versionCode 계획을 확인하세요.",
+}
+EN.update({key: key for key in _P5_ADB_ERROR_TRANSLATIONS})
+KO.update(_P5_ADB_ERROR_TRANSLATIONS)
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}")
 _TEMPLATE_CACHE: dict[str, re.Pattern[str]] = {}
 

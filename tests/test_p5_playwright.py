@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import shutil
 import socket
 import threading
@@ -8,7 +9,9 @@ from pathlib import Path
 
 import pytest
 import uvicorn
+from c2a.web.jobs import JobManager
 from c2a.web.server import create_app
+from fastapi.testclient import TestClient
 
 
 def _free_port() -> int:
@@ -28,6 +31,44 @@ def _serve(app, port: int):
     server.should_exit = True
     thread.join(timeout=5)
     pytest.fail("c2a UI server did not start")
+
+
+def test_p5_korean_sse_keeps_machine_status_and_localizes_message(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": True, "missing": [], "tools": {}, "metadata": None},
+    )
+    manager = JobManager(tmp_path / "jobs", max_workers=1)
+    monkeypatch.setattr(manager, "_dispatch_locked", lambda: None)
+    app = create_app(host="127.0.0.1", port=9000, token="p5-sse-token", job_manager=manager)
+    try:
+        with TestClient(app, base_url="http://127.0.0.1:9000") as client:
+            client.get("/?t=p5-sse-token", headers={"Host": "127.0.0.1:9000"}, follow_redirects=False)
+            response = client.post(
+                "/api/jobs?lang=ko",
+                headers={"Host": "127.0.0.1:9000", "Origin": "http://127.0.0.1:9000", "Sec-Fetch-Site": "same-origin"},
+                json={"html": "<html></html>", "name": "Korean SSE", "lang": "ko"},
+            )
+            assert response.status_code == 202
+            job = manager._jobs[response.json()["id"]]
+            with manager._condition:
+                job.status = "error"
+                manager._publish_locked(
+                    job,
+                    "error",
+                    status="error",
+                    code="E0001",
+                    message="Warning E0104: resolve this warning.",
+                )
+                manager._publish_locked(job, "done", step="done", status="error", progress=0)
+
+            with client.stream("GET", f"/api/jobs/{job.id}/events") as stream:
+                body = "".join(stream.iter_text())
+            events = [json.loads(line.removeprefix("data: ")) for line in body.splitlines() if line.startswith("data: ")]
+            assert any(event.get("status") == "error" and event.get("message") == "경고 E0104를 해결하세요." for event in events)
+            assert any(event.get("status") == "error" for event in events)
+    finally:
+        manager.close()
 
 
 def test_p5_chromium_device_selection_version_warning_and_license_consent(
@@ -125,6 +166,59 @@ def test_p5_chromium_device_selection_version_warning_and_license_consent(
                 with consent_page.expect_response(lambda response: "/api/toolchain/setup" in response.url):
                     setup_button.click()
                 assert submitted_consent == [{"accept_licenses": True}]
+            finally:
+                browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
+def test_p5_terminal_failure_and_install_status_survive_availability_refresh(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    playwright_api = pytest.importorskip("playwright.sync_api")
+    browser_path = shutil.which("chromium") or shutil.which("google-chrome")
+    if browser_path is None:
+        pytest.skip("Chromium is not installed")
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.setenv("C2A_LANG", "en")
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": True, "missing": [], "tools": {}, "metadata": None},
+    )
+    port = _free_port()
+    token = "p5-terminal-status-token"
+    app = create_app(host="127.0.0.1", port=port, token=token, storage_root=tmp_path / "web")
+    server, thread = _serve(app, port)
+    try:
+        with playwright_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, executable_path=browser_path, args=["--no-sandbox"])
+            try:
+                page = browser.new_page()
+                page.route(
+                    "**/api/toolchain/status**",
+                    lambda route: route.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body=json.dumps(
+                            {
+                                "toolchain": {"ready": True, "missing": [], "tools": {}, "metadata": None},
+                                "setup": {"status": "done", "progress": 100, "message": "The build tools are installed."},
+                            }
+                        ),
+                    ),
+                )
+                page.route(
+                    "**/api/adb/status**",
+                    lambda route: route.fulfill(status=200, content_type="application/json", body='{"adb":{"available":false,"devices":[]},"setup":null}'),
+                )
+                page.goto(f"http://127.0.0.1:{port}/?t={token}", wait_until="networkidle")
+                assert page.locator("#statusText").inner_text() == "Installation complete"
+                page.evaluate("$('statusText').dataset.terminal='true'; $('statusText').textContent='Failed'; updateBuildAvailability()")
+                assert page.locator("#statusText").inner_text() == "Failed"
+                page.evaluate("$('statusText').dataset.terminal='true'; $('statusText').textContent='Installed on USB-ONE.'; updateBuildAvailability()")
+                assert page.locator("#statusText").inner_text() == "Installed on USB-ONE."
             finally:
                 browser.close()
     finally:

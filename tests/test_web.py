@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import socket
+import threading
 import time
 from html.parser import HTMLParser
 from pathlib import Path
@@ -551,6 +552,71 @@ def test_device_build_plan_requires_confirmation_and_is_consumed_once(
         assert replay.status_code == 422
         assert replay.json()["error"] == "E0618"
     manager.close()
+
+
+def test_device_plan_adb_work_does_not_block_adb_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    started = threading.Event()
+    release = threading.Event()
+    plan_result = {
+        "serial": "USB-1",
+        "model": "Pixel_8",
+        "package": "app.c2a.webtest123",
+        "deviceVersionCode": 10,
+        "localNextVersionCode": 8,
+        "versionCode": 11,
+        "versionCodeSource": "max(local next versionCode, device versionCode + 1)",
+        "requiresDowngrade": False,
+        "allowDowngrade": False,
+        "packageSalt": None,
+        "createdAt": time.time(),
+    }
+
+    def blocked_plan(*_args, **_kwargs):
+        started.set()
+        assert release.wait(3)
+        return dict(plan_result)
+
+    monkeypatch.setattr("c2a.web.server.adb_module.plan_build", blocked_plan)
+    monkeypatch.setattr(
+        "c2a.web.server.adb_module.status",
+        lambda: {"available": True, "devices": []},
+    )
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        headers = _headers()
+        plan_response: list = []
+        status_response: list = []
+
+        def request_plan() -> None:
+            plan_response.append(
+                client.post(
+                    "/api/device/plan",
+                    headers=headers,
+                    json={"html": "<html></html>", "serial": "USB-1", "options": {}},
+                )
+            )
+
+        def request_status() -> None:
+            status_response.append(client.get("/api/adb/status", headers=headers))
+
+        plan_thread = threading.Thread(target=request_plan)
+        status_thread = threading.Thread(target=request_status)
+        plan_thread.start()
+        try:
+            assert started.wait(3)
+            status_thread.start()
+            status_thread.join(1)
+            assert not status_thread.is_alive(), "ADB status was blocked by the device plan ADB call"
+            assert status_response[0].status_code == 200
+            assert status_response[0].json()["adb"] == {"available": True, "devices": []}
+        finally:
+            release.set()
+            plan_thread.join(3)
+            status_thread.join(3)
+
+        assert not plan_thread.is_alive()
+        assert plan_response[0].status_code == 200
 
 
 def test_root_sets_httponly_cookie_and_token_query_does_not_auth_api(tmp_path: Path) -> None:

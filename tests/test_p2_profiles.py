@@ -26,7 +26,7 @@ def test_registry_is_versioned_atomic_and_strict(tmp_path: Path, monkeypatch: py
 
     registry = profiles.registry_path()
     parsed = json.loads(registry.read_text(encoding="utf-8"))
-    assert parsed == {"schemaVersion": 1, "profiles": [saved]}
+    assert parsed == {"schemaVersion": 2, "profiles": [saved]}
     assert not list(registry.parent.glob(".registry.*.tmp"))
     if os.name != "nt":
         assert registry.stat().st_mode & 0o077 == 0
@@ -53,6 +53,65 @@ def test_registry_rejects_unknown_or_invalid_options(tmp_path: Path, monkeypatch
     assert saved["options"] == {"keep_screen_on": True, "media_autoplay": False}
     with pytest.raises(C2AError, match="invalid value for build option keep_screen_on"):
         profiles.save_profile({**_profile(), "options": {"keep_screen_on": "true"}})
+
+
+def test_v1_registry_and_sidecar_are_readable_and_migrate_losslessly(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    profile = {
+        **_profile(),
+        "options": {
+            "orientation": "landscape",
+            "keep_screen_on": True,
+            "media_autoplay": False,
+        },
+    }
+    registry = profiles.registry_path()
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"schemaVersion": 1, "profiles": [profile]}), encoding="utf-8")
+
+    assert profiles.list_profiles() == [profile]
+    profiles.save_profile({**profile, "display_name": "Migrated App"})
+    assert json.loads(registry.read_text(encoding="utf-8")) == {
+        "schemaVersion": 2,
+        "profiles": [{**profile, "display_name": "Migrated App"}],
+    }
+
+    html = tmp_path / "page.html"
+    sidecar = profiles.sidecar_path(html)
+    sidecar.write_text(json.dumps({"schemaVersion": 1, **profile}), encoding="utf-8")
+    assert profiles.read_sidecar(sidecar) == {"schemaVersion": 2, **profile}
+    profiles.write_sidecar(html, profile)
+    assert json.loads(sidecar.read_text(encoding="utf-8")) == {"schemaVersion": 2, **profile}
+
+
+def test_future_registry_schema_version_is_a_distinct_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    registry = profiles.registry_path()
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"schemaVersion": 3, "profiles": []}), encoding="utf-8")
+
+    with pytest.raises(C2AError, match="unsupported future schema version 3"):
+        profiles.list_profiles()
+
+
+def test_future_sidecar_schema_version_is_a_distinct_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    sidecar = profiles.sidecar_path(tmp_path / "page.html")
+    sidecar.write_text(json.dumps({**profiles.sidecar_for(_profile()), "schemaVersion": 3}), encoding="utf-8")
+
+    with pytest.raises(C2AError, match="unsupported future schema version 3"):
+        profiles.read_sidecar(sidecar)
+    with pytest.raises(C2AError, match="unsupported future schema version 3"):
+        profiles.read_sidecar_from_value(json.loads(sidecar.read_text(encoding="utf-8")))
 
 
 def test_sidecar_contains_only_allowlisted_fields_and_never_overwrites_conflicts(

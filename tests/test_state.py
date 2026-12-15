@@ -1,6 +1,8 @@
 import ctypes
 import json
 import stat
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 from c2a import state
@@ -16,6 +18,42 @@ def test_master_key_is_0600_and_stable(tmp_path, monkeypatch):
     assert second == first
     assert stat.S_IMODE(key_path.stat().st_mode) == 0o600
     assert key_path.stat().st_size == 32
+
+
+def test_master_key_first_creation_is_atomic_for_concurrent_callers(tmp_path, monkeypatch):
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    key_path = home / "master.key"
+    generation_started = threading.Event()
+    release_generation = threading.Event()
+    original_urandom = state.os.urandom
+
+    def blocked_urandom(size):
+        generation_started.set()
+        assert release_generation.wait(5)
+        return original_urandom(size)
+
+    monkeypatch.setattr(state.os, "urandom", blocked_urandom)
+    caller_count = 8
+    ready = threading.Barrier(caller_count)
+
+    def get_key():
+        ready.wait(5)
+        return state.master_key()
+
+    with ThreadPoolExecutor(max_workers=caller_count) as executor:
+        futures = [executor.submit(get_key) for _ in range(caller_count)]
+        assert generation_started.wait(5)
+        assert not key_path.exists()
+        assert list(home.glob(".master.key.*.tmp")) == []
+        release_generation.set()
+        keys = [future.result(timeout=5) for future in futures]
+
+    assert all(key == keys[0] for key in keys)
+    assert len(keys[0]) == 32
+    assert key_path.read_bytes() == keys[0]
+    assert key_path.stat().st_size == 32
+    assert list(home.glob(".master.key.*.tmp")) == []
 
 
 def test_language_setting_is_atomic_and_defaults_to_english(tmp_path, monkeypatch):

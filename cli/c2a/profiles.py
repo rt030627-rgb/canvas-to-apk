@@ -14,7 +14,7 @@ from . import state
 from .errors import C2AError
 from .keys.hkdf import validate_package
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _PROFILE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _ALLOWED_OPTIONS = frozenset(
     {
@@ -60,6 +60,15 @@ def _error(detail: str) -> C2AError:
     return C2AError("E0504", detail, "Preserve the profile file and resolve it explicitly; c2a will not reset it.")
 
 
+def _raise_if_future_schema(kind: str, value: Any) -> None:
+    version = value.get("schemaVersion") if isinstance(value, dict) else None
+    if type(version) is int and version > SCHEMA_VERSION:
+        raise _error(
+            f"The profile {kind} uses unsupported future schema version {version}; "
+            f"supported version is {SCHEMA_VERSION}."
+        )
+
+
 def _profile_id(value: Any) -> str:
     if not isinstance(value, str) or not _PROFILE_ID_RE.fullmatch(value):
         raise ValueError("profile_id must be a non-empty safe identifier")
@@ -101,7 +110,7 @@ def _validate_profile(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise TypeError("profile must be a JSON object")
     if set(value) != _PROFILE_KEYS:
-        raise ValueError("profile fields do not match schemaVersion 1")
+        raise ValueError("profile fields do not match schemaVersion 1 or 2")
     profile_id = _profile_id(value.get("profile_id"))
     package_id = validate_package(value.get("package_id"))
     display_name = value.get("display_name")
@@ -121,8 +130,9 @@ def _read_registry(path: Path) -> list[dict[str, Any]]:
         return []
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(value, dict) or set(value) != {"schemaVersion", "profiles"} or type(value.get("schemaVersion")) is not int or value.get("schemaVersion") != SCHEMA_VERSION:
-            raise ValueError("schemaVersion must equal 1")
+        _raise_if_future_schema("registry", value)
+        if not isinstance(value, dict) or set(value) != {"schemaVersion", "profiles"} or type(value.get("schemaVersion")) is not int or value.get("schemaVersion") not in {1, SCHEMA_VERSION}:
+            raise ValueError("schemaVersion must equal 1 or 2")
         rows = value.get("profiles")
         if not isinstance(rows, list):
             raise TypeError("profiles must be an array")
@@ -246,10 +256,11 @@ def read_sidecar(path: str | Path) -> dict[str, Any] | None:
         return None
     try:
         value = json.loads(target.read_text(encoding="utf-8"))
+        _raise_if_future_schema("sidecar", value)
         if not isinstance(value, dict) or set(value) != _SIDECAR_KEYS:
-            raise ValueError("sidecar fields do not match schemaVersion 1")
-        if type(value.get("schemaVersion")) is not int or value.get("schemaVersion") != SCHEMA_VERSION:
-            raise ValueError("schemaVersion must equal 1")
+            raise ValueError("sidecar fields do not match schemaVersion 1 or 2")
+        if type(value.get("schemaVersion")) is not int or value.get("schemaVersion") not in {1, SCHEMA_VERSION}:
+            raise ValueError("schemaVersion must equal 1 or 2")
         profile = _validate_profile(
             {
                 "profile_id": value.get("profile_id"),
@@ -312,7 +323,8 @@ def import_sidecar(value: dict[str, Any], *, replace_existing: bool = False) -> 
 
 
 def read_sidecar_from_value(value: dict[str, Any]) -> dict[str, Any]:
-    if set(value) != _SIDECAR_KEYS or type(value.get("schemaVersion")) is not int or value.get("schemaVersion") != SCHEMA_VERSION:
+    _raise_if_future_schema("sidecar", value)
+    if set(value) != _SIDECAR_KEYS or type(value.get("schemaVersion")) is not int or value.get("schemaVersion") not in {1, SCHEMA_VERSION}:
         raise _error("The profile sidecar fields or schemaVersion are invalid.")
     try:
         return {"schemaVersion": SCHEMA_VERSION, **_validate_profile({key: value.get(key) for key in ("profile_id", "package_id", "display_name", "options")})}

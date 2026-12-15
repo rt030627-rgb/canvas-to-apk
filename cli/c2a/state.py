@@ -596,39 +596,22 @@ def master_key() -> bytes:
     path = master_key_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     created = False
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        created = True
-        try:
-            key = os.urandom(32)
-            with os.fdopen(fd, "wb") as stream:
-                stream.write(key)
-                stream.flush()
-                os.fsync(stream.fileno())
-        except BaseException:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-            try:
-                path.unlink()
-            except OSError:
-                pass
-            raise
-    except FileExistsError:
-        pass
-    if not created:
+    with package_lock("master-key"):
         try:
             key = path.read_bytes()
+        except FileNotFoundError:
+            key = os.urandom(32)
+            _atomic_bytes(path, key)
+            created = True
         except OSError as exc:
             raise C2AError("E0501", f"Failed to read master.key: {exc}", str(path.parent)) from exc
-    if len(key) != 32:
-        raise C2AError("E0501", "The master.key size is not 32 bytes.", "Restore the key file from a secure backup")
-    if not protect_private_file(path):
-        if created:
-            path.unlink(missing_ok=True)
-        raise C2AError("E0501", "Failed to restrict master.key permissions", "Check the file permissions of C2A_HOME.")
-    return key
+        if len(key) != 32:
+            raise C2AError("E0501", "The master.key size is not 32 bytes.", "Restore the key file from a secure backup")
+        if not protect_private_file(path):
+            if created:
+                path.unlink(missing_ok=True)
+            raise C2AError("E0501", "Failed to restrict master.key permissions", "Check the file permissions of C2A_HOME.")
+        return key
 
 
 def _recover_from_backup(path: Path) -> dict[str, Any] | None:
