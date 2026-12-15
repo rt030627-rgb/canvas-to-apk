@@ -40,6 +40,7 @@ from ..paths import template_apk
 from .guide import guide_payload, template_apk_metadata
 from .guide import image_path as guide_image_path
 from .jobs import MAX_HTML_BYTES, JobManager, report_summary
+from .share import LANShareSession, eligible_lan_addresses
 
 SESSION_COOKIE = "c2a_sess"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -194,6 +195,17 @@ def build_allowed_hosts(host: str, port: int) -> set[str]:
     elif normalized not in {"127.0.0.1", "::1", "localhost"}:
         hosts.add(f"[{normalized}]" if ":" in normalized and not normalized.startswith("[") else normalized)
     return {f"{item}:{port}" for item in hosts}
+
+
+def is_loopback_host(host: str) -> bool:
+    """Return whether a literal or localhost name resolves only to loopback."""
+    normalized = host.strip().lower().strip("[]")
+    if normalized == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(normalized).is_loopback
+    except ValueError:
+        return False
 
 
 def _error(code: str, detail: str, status_code: int) -> JSONResponse:
@@ -462,6 +474,12 @@ def create_app(
     job_manager: JobManager | None = None,
     language_override: str | None = None,
 ) -> FastAPI:
+    if not is_loopback_host(host):
+        raise C2AError(
+            "E0001",
+            "The c2a UI, API, and preview server must use a loopback host.",
+            "Use --host 127.0.0.1. LAN sharing uses a separate temporary download listener.",
+        )
     app = FastAPI(title="c2a local web", docs_url=None, redoc_url=None, openapi_url=None)
     tempdir: tempfile.TemporaryDirectory[str] | None = None
     if job_manager is not None:
@@ -483,12 +501,31 @@ def create_app(
     app.state.language_override = language_override
     app.state.toolchain_lock = threading.Lock()
     app.state.toolchain_setup: dict[str, Any] | None = None
+    app.state.share_lock = threading.RLock()
+    app.state.share_session: LANShareSession | None = None
+    app.state.resources_closed = False
+
+    def stop_share(share_id: str | None = None) -> bool:
+        with app.state.share_lock:
+            session = app.state.share_session
+            if session is None:
+                return True
+            if share_id is not None and not secrets.compare_digest(session.share_id, share_id):
+                return False
+            app.state.share_session = None
+        session.close()
+        return True
 
     def close_resources() -> None:
+        if app.state.resources_closed:
+            return
+        app.state.resources_closed = True
+        stop_share()
         app.state.jobs.close()
         if app.state.tempdir is not None:
             app.state.tempdir.cleanup()
 
+    app.state.close_resources = close_resources
     app.router.add_event_handler("shutdown", close_resources)
 
     @app.middleware("http")
@@ -594,8 +631,6 @@ def create_app(
             bind_host=app.state.bind_host,
             port=app.state.port,
             preview_port=app.state.preview_port,
-            token=app.state.token,
-            lan_addresses=lan_ips(),
             apk_metadata=apk_metadata,
         )
 
@@ -973,6 +1008,90 @@ def create_app(
         if job.report is None:
             return _error("E0001", "report not ready", 409)
         return report_summary(job.report, language=job.lang)
+
+    @app.post("/api/jobs/{job_id}/share", status_code=201)
+    async def start_phone_share(job_id: str):
+        job, failure = get_job_or_error(job_id)
+        if failure:
+            return failure
+        if job.status != "done" or job.apk_path is None or not job.apk_path.is_file():
+            return _error("E0001", "The APK is not ready to share.", 409)
+        addresses = eligible_lan_addresses(lan_ips())
+        if not addresses:
+            return _error("E0001", "No supported LAN address is available.", 409)
+        with app.state.share_lock:
+            existing = app.state.share_session
+            if existing is not None and existing.is_active:
+                return _error("E0001", "A phone-download share session is already active.", 409)
+            if existing is not None:
+                app.state.share_session = None
+                existing.close()
+            preferred = preferred_lan_ip(addresses)
+            build_info = (job.report or {}).get("build", {})
+            if not isinstance(build_info, dict):
+                build_info = {}
+            app_name = str(build_info.get("name") or getattr(job, "name", "c2a-app"))
+            try:
+                session = LANShareSession(job.apk_path, app_name, addresses, preferred)
+            except (OSError, ValueError):
+                return _error("E0001", "Could not start the temporary download share.", 503)
+            app.state.share_session = session
+        return JSONResponse(
+            {
+                "shareId": session.share_id,
+                "addresses": session.addresses,
+                "preferredAddress": session.preferred_ip,
+            },
+            status_code=201,
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.post("/api/share/qr")
+    async def phone_share_qr(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError:
+            return _error("E0104", "The share request is invalid.", 422)
+        if not isinstance(payload, dict):
+            return _error("E0104", "The share request is invalid.", 422)
+        share_id = payload.get("shareId")
+        address = payload.get("address")
+        if not isinstance(share_id, str) or not isinstance(address, str):
+            return _error("E0104", "The share request is invalid.", 422)
+        with app.state.share_lock:
+            session = app.state.share_session
+            if (
+                session is None
+                or not session.is_active
+                or not secrets.compare_digest(session.share_id, share_id)
+            ):
+                return _error("E0001", "The share session is no longer active.", 404)
+            try:
+                url, svg = session.qr_for(address)
+            except ValueError:
+                return _error(
+                    "E0001",
+                    "The selected network address is not available in this share session.",
+                    404,
+                )
+        return JSONResponse(
+            {"url": url, "svg": svg},
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.post("/api/share/stop")
+    async def stop_phone_share(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError:
+            return _error("E0104", "The share request is invalid.", 422)
+        share_id = payload.get("shareId") if isinstance(payload, dict) else None
+        if not isinstance(share_id, str) or not stop_share(share_id):
+            return _error("E0001", "The share session is no longer active.", 404)
+        return JSONResponse(
+            {"stopped": True},
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
 
     @app.get("/api/jobs/{job_id}/apk")
     async def job_apk(job_id: str):

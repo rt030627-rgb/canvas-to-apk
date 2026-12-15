@@ -320,54 +320,13 @@ def test_cli_builds_fixture_to_aligned_signed_apk(
     assert saved_state["certSha256"] == apk_report["certSha256"]
 
 
-def test_serve_lan_warns_and_prints_generated_token_url_once(
+def test_serve_rejects_wildcard_host_for_ui_and_preview(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("C2A_HOME", str(tmp_path))
-    import c2a.web.preview as preview_module
-    import c2a.web.server as server_module
-    import uvicorn
-
-    class FakePreview:
-        def __init__(self, *_args, **_kwargs) -> None:
-            pass
-
-        def start(self) -> None:
-            pass
-
-        def close(self) -> None:
-            pass
-
-    jobs = SimpleNamespace(storage_root=tmp_path, close=lambda: None)
-    app = SimpleNamespace(
-        state=SimpleNamespace(
-            token="generated-once",
-            storage_root=tmp_path,
-            jobs=jobs,
-            allowed_hosts={"localhost", "127.0.0.1", "192.168.1.12"},
-            session_id="test-session",
-        )
-    )
-
-    def create_app_stub(*, host: str, port: int, token: str | None, storage_root: Path):
-        assert host == "0.0.0.0"
-        assert port == 9000
-        assert token is None
-        assert storage_root == tmp_path / "web" / "jobs"
-        return app
-
-    monkeypatch.setattr(server_module, "create_app", create_app_stub)
-    monkeypatch.setattr(server_module, "lan_ips", lambda: {"192.168.1.12"})
-    monkeypatch.setattr(preview_module, "PreviewServer", FakePreview)
-    monkeypatch.setattr(uvicorn, "run", lambda *_args, **_kwargs: None)
-
+    _ = tmp_path
     code = main(["serve", "--host", "0.0.0.0", "--port", "9000"])
-
-    output = capsys.readouterr().out
-    assert code == 0
-    assert output.count("Warning (1/3):") == 1
-    assert output.count("Warning (2/3):") == 1
-    assert output.count("Warning (3/3):") == 1
-    assert output.count("http://192.168.1.12:9000/?t=generated-once") == 1
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert code != 0
+    assert "loopback" in output.lower()

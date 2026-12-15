@@ -41,6 +41,9 @@ Project dependency declarations are in [`pyproject.toml`](pyproject.toml). The f
 | FastAPI (`fastapi>=0.110`) | Optional web server | MIT; [FastAPI license](https://github.com/fastapi/fastapi/blob/master/LICENSE) |
 | Uvicorn (`uvicorn>=0.29`) | Optional ASGI server | BSD 3-Clause; [Uvicorn license](https://github.com/encode/uvicorn/blob/master/LICENSE.md) |
 | python-multipart | Optional multipart form parsing | Apache License 2.0; [python-multipart license](https://github.com/Kludex/python-multipart/blob/master/LICENSE.txt) |
+| qrcode (`qrcode>=8.2`) | Optional local SVG QR generation for LAN downloads | BSD 3-Clause with upstream non-endorsement condition; [qrcode 8.2 license](https://github.com/lincolnloop/python-qrcode/blob/v8.2/LICENSE) |
+
+The verified `qrcode` 8.2 PyPI release has no unconditional runtime dependencies; it declares `colorama` conditionally for Windows. `pillow` and `pypng` are optional extras not enabled by c2a. See the [8.2 release metadata](https://pypi.org/pypi/qrcode/8.2/json).
 
 Development-only packages (`pytest`, `ruff`, and `httpx`) are not bundled into c2a runtime artifacts. Their licenses remain with their distributions: pytest is MIT, Ruff is MIT, and HTTPX is BSD 3-Clause.
 

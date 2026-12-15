@@ -2662,8 +2662,21 @@ _P2_TRANSLATIONS = {
     "No exact state/certificate recovery candidate matches this package.": "이 package와 상태/인증서 지문이 정확히 일치하는 복구 후보가 없습니다.",
     "The profile registry already contains records.": "프로필 레지스트리에 이미 기록이 있습니다.",
 }
+_P3_TRANSLATIONS = {
+    "The c2a UI, API, and preview server must use a loopback host.": "c2a UI, API, 미리보기 서버는 loopback 주소에서 실행해야 합니다.",
+    "Use --host 127.0.0.1. LAN sharing uses a separate temporary download listener.": "--host 127.0.0.1을 사용하세요. LAN 공유는 별도의 임시 다운로드 리스너를 사용합니다.",
+    "The APK is not ready to share.": "공유할 APK가 아직 준비되지 않았습니다.",
+    "A phone-download share session is already active.": "휴대폰 다운로드 공유 세션이 이미 실행 중입니다.",
+    "No supported LAN address is available.": "사용할 수 있는 LAN 주소가 없습니다.",
+    "Could not start the temporary download share.": "임시 다운로드 공유를 시작하지 못했습니다.",
+    "The share request is invalid.": "공유 요청이 올바르지 않습니다.",
+    "The share session is no longer active.": "공유 세션이 더 이상 활성 상태가 아닙니다.",
+    "The selected network address is not available in this share session.": "선택한 네트워크 주소를 이 공유 세션에서 사용할 수 없습니다.",
+}
 EN.update({key: key for key in _P2_TRANSLATIONS})
 KO.update(_P2_TRANSLATIONS)
+EN.update({key: key for key in _P3_TRANSLATIONS})
+KO.update(_P3_TRANSLATIONS)
 
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}")
 _TEMPLATE_CACHE: dict[str, re.Pattern[str]] = {}

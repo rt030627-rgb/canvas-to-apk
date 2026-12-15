@@ -108,6 +108,10 @@ def test_cli_serve_uses_c2a_home_jobs_root_and_closes_resources(
         def close(self) -> None:
             captured["preview_closed"] = True
 
+    def close_resources() -> None:
+        jobs.close()
+        captured["resources_closed"] = True
+
     def fake_create_app(**kwargs):
         captured["app_args"] = kwargs
         return SimpleNamespace(
@@ -117,6 +121,7 @@ def test_cli_serve_uses_c2a_home_jobs_root_and_closes_resources(
                 jobs=jobs,
                 allowed_hosts={"localhost:9000", "127.0.0.1:9000"},
                 session_id="test-session",
+                close_resources=close_resources,
             )
         )
 
@@ -134,6 +139,7 @@ def test_cli_serve_uses_c2a_home_jobs_root_and_closes_resources(
     assert captured["preview"][2] == home / "web" / "jobs"
     assert captured["preview_started"] is True
     assert captured["preview_closed"] is True
+    assert captured["resources_closed"] is True
     assert jobs.closed is True
 
 

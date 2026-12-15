@@ -1,6 +1,7 @@
 """Text-only static preview server on a separate origin from the API/UI."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import secrets
@@ -19,6 +20,16 @@ _MAX_LIVE_BYTES = 30 * 1024 * 1024
 _MAX_LIVE_REQUESTS = 120
 _LIVE_WINDOW_SECONDS = 60.0
 _MAX_STORED_BYTES = 256 * 1024 * 1024
+
+
+def _is_loopback_host(host: str) -> bool:
+    normalized = host.strip().lower().strip("[]")
+    if normalized == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(normalized).is_loopback
+    except ValueError:
+        return False
 
 
 class _IPv6ThreadingHTTPServer(ThreadingHTTPServer):
@@ -309,6 +320,11 @@ class PreviewServer:
         self, host: str, port: int, storage_root: Path, ui_origin: str,
         allowed_hosts: set[str] | None = None, session_id: str | None = None,
     ) -> None:
+        if not _is_loopback_host(host):
+            raise ValueError("PreviewServer must bind to a loopback host")
+        ui_host = urlsplit(ui_origin).hostname or ""
+        if not _is_loopback_host(ui_host):
+            raise ValueError("PreviewServer requires a loopback UI origin")
         if not isinstance(session_id, str) or not session_id:
             raise ValueError("PreviewServer requires a non-empty session_id")
         server_type = _IPv6ThreadingHTTPServer if ":" in host else ThreadingHTTPServer

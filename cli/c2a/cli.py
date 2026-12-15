@@ -376,9 +376,16 @@ def _serve_command(args: argparse.Namespace) -> int:
         import uvicorn
 
         from .web.preview import PreviewServer, ui_origin_from_host
-        from .web.server import create_app, lan_ips, preferred_lan_ip
+        from .web.server import create_app, is_loopback_host
     except ImportError as exc:
         raise C2AError("E0001", "No web dependencies", "Run pip install 'c2a[web]'") from exc
+
+    if not is_loopback_host(args.host):
+        raise C2AError(
+            "E0001",
+            "The c2a UI, API, and preview server must use a loopback host.",
+            "Use --host 127.0.0.1. LAN sharing uses a separate temporary download listener.",
+        )
 
     token = args.token
     job_root = state_module.home_dir() / "web" / "jobs"
@@ -394,17 +401,7 @@ def _serve_command(args: argparse.Namespace) -> int:
         app_kwargs["preview_port"] = args.preview_port
     app = create_app(**app_kwargs)
     bind_host = args.host.strip().lower()
-    if bind_host == "0.0.0.0":
-        addresses = sorted(lan_ips())
-        advertised_host = preferred_lan_ip(set(addresses), version=4) or "127.0.0.1"
-    elif bind_host == "::":
-        addresses = sorted(lan_ips())
-        ipv6 = preferred_lan_ip(set(addresses), version=6)
-        advertised_host = f"[{ipv6}]" if ipv6 else "[::1]"
-    elif ":" in bind_host and not bind_host.startswith("["):
-        advertised_host = f"[{bind_host}]"
-    else:
-        advertised_host = args.host
+    advertised_host = f"[{bind_host}]" if ":" in bind_host and not bind_host.startswith("[") else bind_host
     ui_origin = ui_origin_from_host(advertised_host, args.port)
     preview = PreviewServer(
         args.host,
@@ -420,10 +417,6 @@ def _serve_command(args: argparse.Namespace) -> int:
         app.state.preview_port = int(preview_address[1]) if preview_address else args.preview_port
         preview.start()
         access_url = f"http://{advertised_host}:{args.port}/?t={app.state.token}"
-        if bind_host == "0.0.0.0":
-            print("Warning (1/3): The 0.0.0.0 binding receives requests from all network interfaces.", flush=True)
-            print("Warning (2/3): Other devices on the same Wi-Fi/LAN may also connect.", flush=True)
-            print("Warning (3/3): Do not share the token URL, and shut down the server when you are done using it.", flush=True)
         print(f"c2a UI: {access_url}", flush=True)
         print(f"c2a preview: http://{advertised_host}:{app.state.preview_port}/preview/<job-id>/", flush=True)
         if args.open:
@@ -433,7 +426,7 @@ def _serve_command(args: argparse.Namespace) -> int:
         uvicorn.run(app, host=args.host, port=args.port, access_log=False)
     finally:
         preview.close()
-        app.state.jobs.close()
+        app.state.close_resources()
     return 0
 
 

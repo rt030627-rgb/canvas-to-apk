@@ -51,11 +51,11 @@ def test_guide_payload_keeps_serve_preview_default_port() -> None:
     payload = guide_payload(
         bind_host="127.0.0.1",
         port=8787,
-        token="test-token",
-        lan_addresses=set(),
         apk_metadata=None,
     )
     assert payload["connection"]["previewPort"] == 8788
+    assert payload["connection"]["lanEnabled"] is False
+    assert payload["connection"]["urls"] == []
 
 
 def test_guide_payload_accepts_ephemeral_preview_port() -> None:
@@ -63,8 +63,6 @@ def test_guide_payload_accepts_ephemeral_preview_port() -> None:
         bind_host="127.0.0.1",
         port=49152,
         preview_port=49153,
-        token="test-token",
-        lan_addresses=set(),
         apk_metadata=None,
     )
     assert payload["connection"]["port"] == 49152
@@ -79,6 +77,7 @@ def test_sidecar_passes_api_session_and_host_allowlist_to_preview_server(
         storage_root=tmp_path / "jobs",
         allowed_hosts={"127.0.0.1:38123"},
         session_id="sidecar-session",
+        close_resources=lambda: captured.update(close_resources_called=True),
     )
 
     class FakeSocket:
@@ -130,6 +129,7 @@ def test_sidecar_passes_api_session_and_host_allowlist_to_preview_server(
 
     assert captured["session_id"] == "sidecar-session"
     assert captured["allowed_hosts"] == {"127.0.0.1:38123"}
+    assert captured["close_resources_called"] is True
 
 
 def test_windows_release_and_installer_hooks_keep_process_cleanup_contract() -> None:

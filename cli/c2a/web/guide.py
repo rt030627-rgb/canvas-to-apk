@@ -33,33 +33,18 @@ def guide_payload(
     bind_host: str,
     port: int,
     preview_port: int = 8788,
-    token: str,
-    lan_addresses: set[str],
     apk_metadata: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Build data for the authenticated guide API; this contains the access token."""
-    normalized = bind_host.strip().lower()
-    if normalized in {"0.0.0.0", "::"}:
-        addresses = sorted(lan_addresses)
-    elif normalized not in {"127.0.0.1", "localhost", "::1"}:
-        addresses = [normalized.strip("[]")]
-    else:
-        addresses = []
-
-    urls = []
-    for address in addresses:
-        formatted = f"[{address}]" if ":" in address else address
-        urls.append(f"http://{formatted}:{port}/?t={token}")
+    """Build safe guide data without exposing a LAN UI URL or its session token."""
     return {
         "apk": apk_metadata,
         "permissionsSource": "aapt2 dump badging",
         "connection": {
-            "bindHost": normalized,
+            "bindHost": bind_host.strip().lower(),
             "port": port,
             "previewPort": preview_port,
-            "token": token,
-            "lanEnabled": bool(addresses),
-            "addresses": addresses,
-            "urls": urls,
+            "lanEnabled": False,
+            "addresses": [],
+            "urls": [],
         },
     }

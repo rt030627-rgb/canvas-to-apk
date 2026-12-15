@@ -13,7 +13,7 @@ dependencies = ["Pillow>=10", "cryptography>=42"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff", "httpx>=0.27"]
-web = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart"]
+web = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart", "qrcode>=8.2"]
 
 [project.scripts]
 c2a = "c2a.cli:main"

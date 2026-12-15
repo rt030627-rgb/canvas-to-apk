@@ -286,6 +286,7 @@ def run_sidecar(
         server.should_exit = True
         if server_thread.is_alive():
             server_thread.join(timeout=10)
+        app.state.close_resources()
         preview.close()
         api_socket.close()
         for signum, previous in previous_handlers.items():

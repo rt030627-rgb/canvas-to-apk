@@ -558,7 +558,7 @@ def test_public_root_has_no_token_and_install_guide_data_is_authenticated(
     }
     monkeypatch.setattr("c2a.web.server.template_apk_metadata", lambda: metadata)
     monkeypatch.setattr("c2a.web.server.lan_ips", lambda: {"192.168.1.12"})
-    app = create_app(host="0.0.0.0", port=9000, token=TOKEN, storage_root=tmp_path)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
     with TestClient(app, base_url=BASE) as client:
         root = client.get("/")
         assert root.status_code == 200
@@ -610,9 +610,16 @@ def test_public_root_has_no_token_and_install_guide_data_is_authenticated(
         data = guide.json()
         assert data["apk"] == metadata
         assert data["permissionsSource"] == "aapt2 dump badging"
-        assert data["connection"]["token"] == TOKEN
-        assert data["connection"]["addresses"] == ["192.168.1.12"]
-        assert data["connection"]["urls"] == [f"http://192.168.1.12:9000/?t={TOKEN}"]
+        assert data["connection"] == {
+            "bindHost": "127.0.0.1",
+            "port": 9000,
+            "previewPort": 8788,
+            "lanEnabled": False,
+            "addresses": [],
+            "urls": [],
+        }
+        assert "token" not in data["connection"]
+        assert TOKEN not in guide.text
 
         source_guide = client.get("/guide/images/install-source-setting.svg")
         assert source_guide.status_code == 200
