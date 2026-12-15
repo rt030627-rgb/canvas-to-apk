@@ -103,6 +103,7 @@ class BuildOptions:
     refactor: str = "none"
     out: str = "./out"
     version_code: int | None = None
+    allow_version_downgrade: bool = False
     dry_run: bool = False
     keep_work: bool = False
     yes: bool = False
@@ -197,13 +198,20 @@ def _package_and_salt(options: BuildOptions) -> tuple[str, str | None]:
     return package_for_name(options.name, slug=options.slug), None
 
 
-def _version_code(previous_state: dict[str, Any], requested: int | None) -> int:
+def _version_code(
+    previous_state: dict[str, Any], requested: int | None, *, allow_downgrade: bool = False
+) -> int:
     old = previous_state.get("versionCode", 0)
     if isinstance(old, bool) or not isinstance(old, int) or old < 0:
         raise C2AError("E0505", f"The existing versionCode is invalid: {old!r}", "Check the state file")
     if requested is None:
         chosen = old + 1
-    elif isinstance(requested, bool) or not isinstance(requested, int) or requested <= old:
+    elif (
+        isinstance(requested, bool)
+        or not isinstance(requested, int)
+        or requested <= 0
+        or (requested <= old and not allow_downgrade)
+    ):
         raise C2AError(
             "E0505",
             f"versionCode must be greater than the previous value ({old}): {requested!r}",
@@ -214,6 +222,14 @@ def _version_code(previous_state: dict[str, Any], requested: int | None) -> int:
     if chosen > 0x7FFFFFFF:
         raise C2AError("E0505", f"versionCode is outside the 32-bit range: {chosen}", "Specify a value from 1 to 2147483647")
     return chosen
+
+
+def _saved_version_code(previous_state: dict[str, Any], built_version_code: int) -> int:
+    """Never let an explicitly confirmed device downgrade roll local state backward."""
+    old = previous_state.get("versionCode", 0)
+    if isinstance(old, bool) or not isinstance(old, int) or old < 0:
+        raise C2AError("E0505", f"The existing versionCode is invalid: {old!r}", "Check the state file")
+    return max(old, built_version_code)
 
 
 def _confirm_name_change(package: str, old_name: str, *, yes: bool) -> bool:
@@ -874,7 +890,11 @@ def _build_apk_unlocked(
         if options.strict and not _confirm_name_change(package, old_name, yes=options.yes):
             raise C2AError("E0108", "The check for updates to existing apps has been canceled.", "If you want a new package, use --fresh-package.")
         notices.append(notice)
-    version_code = _version_code(previous_state, options.version_code)
+    version_code = _version_code(
+        previous_state,
+        options.version_code,
+        allow_downgrade=options.allow_version_downgrade,
+    )
     slug_warnings: list[dict[str, str]] = []
     if options.slug is not None and _slug(options.slug) != _slug(options.name):
         slug_warnings.append({
@@ -1162,7 +1182,7 @@ def _build_apk_unlocked(
         saved_state = state.load(package)
         saved_state.update(
             {
-                "versionCode": version_code,
+                "versionCode": _saved_version_code(saved_state, version_code),
                 "name": app_name,
                 "certSha256": keystore.certificate_sha256,
                 "lastBuild": build_id,

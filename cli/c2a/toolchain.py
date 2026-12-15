@@ -468,12 +468,24 @@ def toolchain_status() -> dict[str, Any]:
     return _status_from_paths()
 
 
-def setup_toolchain(*, force: bool = False, progress: _PROGRESS | None = None) -> dict[str, Any]:
+def setup_toolchain(
+    *,
+    force: bool = False,
+    accept_licenses: bool = False,
+    progress: _PROGRESS | None = None,
+) -> dict[str, Any]:
     """Download and atomically install official Build Tools and Temurin JRE."""
     current = toolchain_status()
     if current["ready"] and not force:
         _notify(progress, "skipped", "You already have the necessary Android build tools and Java 17.", 100)
         return {"status": "skipped", "reason": "already_available", "toolchain": current}
+
+    if accept_licenses is not True:
+        raise C2AError(
+            "E0600",
+            "Explicit license and source consent is required before downloading the managed build tools.",
+            f"Review Android SDK terms at https://developer.android.com/studio/terms and Temurin licensing at https://adoptium.net/docs/faq ({'GNU GPL v2 with Classpath Exception'}); then pass --accept-licenses.",
+        )
 
     spec = platform_spec()
     tools_root = managed_tools_root()
@@ -571,5 +583,91 @@ def setup_toolchain(*, force: bool = False, progress: _PROGRESS | None = None) -
         raise
     except (OSError, ValueError, tarfile.TarError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
         raise C2AError("E0001", f"Failed to install managed build tool: {exc}", "The existing tool will be retained. Please run the c2a setup again.") from exc
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def setup_managed_adb(*, accept_licenses: bool = False, progress: _PROGRESS | None = None) -> dict[str, Any]:
+    """Opt-in download of official Android Platform-Tools 37.0.3, never bundled."""
+    from . import adb as adb_module
+
+    try:
+        existing = adb_module.find_adb()
+    except C2AError:
+        existing = None
+    if existing is not None:
+        return {"status": "skipped", "reason": "adb_already_available", "path": str(existing)}
+    if accept_licenses is not True:
+        raise C2AError(
+            "E0600",
+            "Explicit license and source consent is required before downloading managed Platform-Tools.",
+            f"Review Android SDK terms at {adb_module.ANDROID_SDK_TERMS_URL} and Platform-Tools 37.0.3 release notes at {adb_module.PLATFORM_TOOLS_RELEASES_URL}; then select the managed download option.",
+        )
+
+    asset = adb_module.platform_tools_asset()
+    if asset["host"] != "dl.google.com":
+        raise C2AError("E0601", "The Platform-Tools URL is not on the official host.", adb_module.PLATFORM_TOOLS_REPOSITORY_URL)
+    tools_root = managed_tools_root()
+    tools_root.mkdir(parents=True, exist_ok=True)
+    stage = tools_root / f".adb-setup-{uuid.uuid4().hex}"
+    stage.mkdir(mode=0o700)
+    _notify(progress, "prepare", f"Preparing official Android Platform-Tools {asset['version']}.", 1)
+    try:
+        archive = stage / "platform-tools.zip"
+        record = _download(
+            asset["url"],
+            archive,
+            allowed_hosts={"dl.google.com"},
+            algorithm="sha1",
+            expected=asset["checksum"],
+            progress=progress,
+            stage="download",
+            start=5,
+            end=65,
+            description=f"Android Platform-Tools {asset['version']}",
+        )
+        if record.get("bytes") != asset["bytes"]:
+            raise C2AError("E0601", "The official Platform-Tools archive size differs from repository metadata.", adb_module.PLATFORM_TOOLS_REPOSITORY_URL)
+        extracted = stage / "extracted"
+        _safe_extract_zip(archive, extracted)
+        source_dir = extracted / "platform-tools"
+        adb_path = source_dir / adb_module._native_name()
+        if not adb_path.is_file():
+            raise C2AError("E0601", "The official Platform-Tools archive does not contain the expected ADB executable.", adb_module.PLATFORM_TOOLS_RELEASES_URL)
+        if os.name != "nt":
+            adb_path.chmod(adb_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        code, stdout, stderr = _run_direct([str(adb_path.resolve()), "version"])
+        version_text = f"{stdout}\n{stderr}"
+        if code != 0 or not re.search(r"\bVersion\s+37\.0\.3(?:[-\s]|$)", version_text):
+            raise C2AError("E0601", "The downloaded ADB executable did not report the pinned version 37.0.3.", adb_module.PLATFORM_TOOLS_RELEASES_URL)
+        new_tools = stage / "new-platform-tools"
+        shutil.copytree(source_dir, new_tools, symlinks=True)
+        new_adb = new_tools / adb_module._native_name()
+        if os.name != "nt":
+            new_adb.chmod(new_adb.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        manifest = {
+            "schemaVersion": 1,
+            "version": asset["version"],
+            "source": "Google Android SDK Platform-Tools",
+            "releaseNotes": asset["releaseNotes"],
+            "repositoryMetadata": asset["repositoryMetadata"],
+            "license": asset["license"],
+            "licenseUrl": asset["licenseUrl"],
+            "url": asset["url"],
+            "checksumAlgorithm": "SHA-1",
+            "checksum": asset["checksum"],
+            "downloadedBytes": record["bytes"],
+        }
+        manifest_stage = stage / "platform-tools.json"
+        _atomic_write_json(manifest_stage, manifest)
+        target = tools_root / "platform-tools" / asset["version"]
+        manifest_target = tools_root / "platform-tools.json"
+        _replace_transaction(stage, [(new_tools, target), (manifest_stage, manifest_target)])
+        _notify(progress, "done", f"Android Platform-Tools {asset['version']} are installed.", 100)
+        return {"status": "installed", "path": str(target / adb_module._native_name()), "manifest": manifest}
+    except C2AError:
+        raise
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        raise C2AError("E0601", f"Failed to install managed Platform-Tools: {type(exc).__name__}.", "The existing ADB installation is retained. Review the official source and retry.") from exc
     finally:
         shutil.rmtree(stage, ignore_errors=True)

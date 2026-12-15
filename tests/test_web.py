@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
+from c2a.errors import C2AError
 from c2a.web import server as server_module
 from c2a.web.jobs import MAX_HTML_BYTES, JobManager
 from c2a.web.preview import (
@@ -352,7 +353,8 @@ def test_toolchain_setup_api_polls_background_progress_and_refreshes_readiness(
             "metadata": None,
         }
 
-    def setup(*, progress=None):
+    def setup(*, accept_licenses=False, progress=None):
+        assert accept_licenses is True
         if progress:
             progress({"stage": "download", "progress": 25, "message": "공식 파일 다운로드 중"})
         time.sleep(0.03)
@@ -372,7 +374,10 @@ def test_toolchain_setup_api_polls_background_progress_and_refreshes_readiness(
         assert initial.json()["toolchain"]["ready"] is False
         assert initial.json()["toolchain"]["missing"] == ["zipalign", "aapt2", "apksigner", "java17"]
 
-        started = client.post("/api/toolchain/setup", headers=_headers())
+        blocked = client.post("/api/toolchain/setup", headers=_headers(), json={"accept_licenses": False})
+        assert blocked.status_code == 403
+        assert blocked.json()["error"] == "E0600"
+        started = client.post("/api/toolchain/setup", headers=_headers(), json={"accept_licenses": True})
         assert started.status_code == 202
         assert started.json()["status"] == "queued"
         deadline = time.monotonic() + 3
@@ -390,6 +395,58 @@ def test_toolchain_setup_api_polls_background_progress_and_refreshes_readiness(
         assert 'id="toolchainSetupButton"' in ui
         assert "Install build tools automatically" in ui
         assert "refreshToolchainStatus()" in ui
+        assert "toolchainLicenseConsent" in ui and "accept_licenses" in ui
+        assert "buildInstallButton" in ui and "devicePlanId" in ui
+
+
+@pytest.mark.parametrize("worker", ["adb", "toolchain"])
+def test_setup_worker_errors_are_translated_to_selected_language(
+    worker: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.delenv("C2A_LANG", raising=False)
+    monkeypatch.delenv("C2A_LANG_FROM_HOME", raising=False)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "jobs")
+
+    def fail_setup(**_kwargs):
+        raise C2AError(
+            "E0602",
+            "The download address is not an official source: https://example.invalid",
+            "Use an official distribution source.",
+        )
+
+    if worker == "adb":
+        monkeypatch.setattr(
+            "c2a.web.server.adb_module.find_adb",
+            lambda: (_ for _ in ()).throw(C2AError("E0602", "No system ADB")),
+        )
+        monkeypatch.setattr("c2a.web.server.toolchain_module.setup_managed_adb", fail_setup)
+        start_path = "/api/adb/setup"
+        status_path = "/api/adb/status"
+        consent = {"accept_license": True}
+    else:
+        monkeypatch.setattr("c2a.web.server.toolchain_module.setup_toolchain", fail_setup)
+        start_path = "/api/toolchain/setup"
+        status_path = "/api/toolchain/status"
+        consent = {"accept_licenses": True}
+
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        headers = _headers()
+        saved = client.post("/api/language", headers=headers, json={"language": "ko"})
+        assert saved.status_code == 200
+        started = client.post(start_path, headers=headers, json=consent)
+        assert started.status_code == 202
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            current = client.get(status_path, headers=headers).json()
+            setup = current["setup"]
+            if setup and setup["status"] in {"done", "error"}:
+                break
+            time.sleep(0.01)
+
+    assert setup["status"] == "error"
+    assert setup["message"].startswith("다운로드 주소가 공식 출처가 아닙니다: ")
 
 
 def test_build_api_rejects_when_required_toolchain_is_missing(
@@ -411,6 +468,89 @@ def test_build_api_rejects_when_required_toolchain_is_missing(
         assert response.status_code == 503
         assert response.json()["error"] == "E0001"
         assert "automatic installation button" in response.json()["detail"]
+
+
+def test_device_build_plan_requires_confirmation_and_is_consumed_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plans: list[tuple[str, bool]] = []
+
+    def fake_plan(_options, serial, *, allow_downgrade=False):
+        plans.append((serial, allow_downgrade))
+        return {
+            "serial": serial,
+            "model": "Pixel_8",
+            "package": "app.c2a.webtest123",
+            "deviceVersionCode": 10,
+            "localNextVersionCode": 8,
+            "versionCode": 11,
+            "versionCodeSource": "max(local next versionCode, device versionCode + 1)",
+            "requiresDowngrade": False,
+            "allowDowngrade": False,
+            "packageSalt": None,
+            "createdAt": time.time(),
+        }
+
+    monkeypatch.setattr("c2a.web.server.adb_module.plan_build", fake_plan)
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "web", job_manager=manager)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        headers = _headers()
+        planned = client.post(
+            "/api/device/plan",
+            headers=headers,
+            json={
+                "html": "<html><title>Plan</title></html>",
+                "serial": "USB-1",
+                "options": {},
+                "versionCode": 11,
+            },
+        )
+        assert planned.status_code == 200
+        assert planned.json()["requiresConfirmation"] is True
+        plan_id = planned.json()["planId"]
+        denied = client.post(
+            "/api/jobs",
+            headers=headers,
+            json={
+                "html": "<html><title>Plan</title></html>",
+                "options": {},
+                "devicePlanId": plan_id,
+                "deviceConfirm": False,
+            },
+        )
+        assert denied.status_code == 422
+        assert denied.json()["error"] == "E0619"
+        accepted = client.post(
+            "/api/jobs",
+            headers=headers,
+            json={
+                "html": "<html><title>Plan</title></html>",
+                "options": {},
+                "devicePlanId": plan_id,
+                "deviceConfirm": True,
+            },
+        )
+        assert accepted.status_code == 202
+        job = manager.get(accepted.json()["id"])
+        assert job is not None and job.device_plan is not None
+        assert job.device_plan["confirmed"] is True
+        assert job.options["version_code"] == 11
+        assert plan_id not in app.state.device_plans
+        replay = client.post(
+            "/api/jobs",
+            headers=headers,
+            json={
+                "html": "<html></html>",
+                "options": {},
+                "devicePlanId": plan_id,
+                "deviceConfirm": True,
+            },
+        )
+        assert replay.status_code == 422
+        assert replay.json()["error"] == "E0618"
+    manager.close()
 
 
 def test_root_sets_httponly_cookie_and_token_query_does_not_auth_api(tmp_path: Path) -> None:

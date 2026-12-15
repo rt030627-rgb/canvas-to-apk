@@ -232,7 +232,7 @@ def test_setup_failure_cleans_stage_and_preserves_existing_install(
         )
 
     with pytest.raises(C2AError, match="forced"):
-        toolchain.setup_toolchain(force=True)
+        toolchain.setup_toolchain(force=True, accept_licenses=True)
 
     assert (build_target / "zipalign").read_text(encoding="utf-8") == "old-build-tools"
     assert (jre_target / "bin" / "java").read_text(encoding="utf-8") == "old-java"

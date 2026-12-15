@@ -15,7 +15,7 @@ from c2a.apk import verify_alignment, verify_apk
 from c2a.apk.metadata import parse_badging
 from c2a.apk.tools import find_tool
 from c2a.apk.verify import _PACKAGE_RE as VERIFY_PACKAGE_RE
-from c2a.build import _version_code, package_for_name
+from c2a.build import _saved_version_code, _version_code, package_for_name
 from c2a.cli import _parser, main
 from c2a.errors import C2AError
 
@@ -63,6 +63,10 @@ def test_version_code_is_monotonic() -> None:
     assert _version_code({"versionCode": 7}, 11) == 11
     with pytest.raises(C2AError, match="versionCode"):
         _version_code({"versionCode": 7}, 7)
+
+    assert _version_code({"versionCode": 7}, 5, allow_downgrade=True) == 5
+    assert _saved_version_code({"versionCode": 7}, 5) == 7
+    assert _saved_version_code({"versionCode": 7}, 9) == 9
 
 
 def test_parse_badging_keeps_all_permissions_and_optional_max_sdk() -> None:

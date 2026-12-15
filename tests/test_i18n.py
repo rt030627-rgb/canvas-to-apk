@@ -235,6 +235,24 @@ def test_dynamic_messages_and_cli_help_use_complete_translations() -> None:
         assert "사용자 제스처 없이 미디어 자동 재생" in help_text
 
 
+def test_p5_adb_failures_and_version_downgrade_are_localized() -> None:
+    assert i18n.EN.keys() == i18n.KO.keys()
+    with i18n.language_context("ko"):
+        assert i18n.translate("The Android device is unauthorized.") == "Android 기기가 USB 디버깅 승인을 받지 않았습니다."
+        assert i18n.translate("The Android device is offline.") == "Android 기기가 오프라인입니다."
+        assert i18n.translate(
+            "The same package is already installed with a different signing key; it cannot be updated."
+        ) == "같은 패키지의 기존 설치본과 서명 키가 달라 업데이트할 수 없습니다."
+        assert i18n.translate(
+            "Keep existing data by building with the original signing key. Removing the existing app may delete its data."
+        ) == "기존 데이터를 유지하려면 원래 서명 키로 빌드한 APK가 필요합니다. 기존 앱을 제거하면 앱 데이터가 삭제될 수 있습니다."
+    web_ko = _web_korean_dictionary()
+    assert web_ko["Allow Android version downgrade (-d)"] == "Android 버전 다운그레이드 허용(-d)"
+    assert "VERSION_DOWNGRADE" in web_ko[
+        "VERSION_DOWNGRADE: versionCode {requested} is not greater than device versionCode {installed}. Enable the advanced downgrade option and confirm to use -d, or choose a higher value."
+    ]
+
+
 def test_formatted_acl_and_hex_templates_translate_without_reformatting_captures() -> None:
     with i18n.language_context("ko"):
         acl_warning = (

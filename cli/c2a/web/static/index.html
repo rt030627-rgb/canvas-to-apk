@@ -48,8 +48,29 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 <section class="card setup-card" id="toolchainSetupCard" hidden aria-live="polite">
 <h2>Prepare APK build tools</h2>
 <p class="setup-message" id="toolchainSetupMessage">APK build tools are not installed on this computer. The button installs them from the official distribution.</p>
+<p class="small-muted" data-i18n-source="Google Android SDK Build Tools are governed by the Android SDK Terms. Temurin JRE uses GNU GPL v2 with Classpath Exception.">Google Android SDK Build Tools are governed by the Android SDK Terms. Temurin JRE uses GNU GPL v2 with Classpath Exception.</p>
+<p class="small-muted"><a href="https://developer.android.com/studio/terms" target="_blank" rel="noopener noreferrer">Android SDK Terms</a> · <a href="https://adoptium.net/docs/faq" target="_blank" rel="noopener noreferrer">Adoptium license FAQ</a></p>
+<label><input type="checkbox" id="toolchainLicenseConsent"> <span data-i18n-source="I reviewed the licenses and official sources and agree to download the listed build tools.">I reviewed the licenses and official sources and agree to download the listed build tools.</span></label>
 <div class="setup-row"><button class="primary" id="toolchainSetupButton" type="button">Install build tools automatically</button><span class="setup-progress-label" id="toolchainSetupLabel"></span></div>
 <div class="setup-progress" id="toolchainSetupProgress" hidden><div class="progress"><span id="toolchainSetupBar"></span></div></div>
+</section>
+<section class="card setup-card" id="adbDeviceCard" hidden aria-live="polite">
+<h2>Android device install (ADB)</h2>
+<p class="small-muted" id="adbStatusMessage">System-installed ADB is preferred. Device discovery uses USB only; wireless ADB and log collection are not supported.</p>
+<div id="adbManagedChoice" hidden>
+<p class="small-muted" data-i18n-source="Optional: install official Android Platform-Tools 37.0.3 from Google. The archive is version-pinned and SHA-1 verified.">Optional: install official Android Platform-Tools 37.0.3 from Google. The archive is version-pinned and SHA-1 verified.</p>
+<p class="small-muted"><a href="https://developer.android.com/studio/terms" target="_blank" rel="noopener noreferrer">Android SDK Terms</a> · <a href="https://developer.android.com/tools/releases/platform-tools" target="_blank" rel="noopener noreferrer">Official release notes</a></p>
+<label><input type="checkbox" id="adbLicenseConsent"> <span data-i18n-source="I reviewed the Android SDK terms and official source and agree to download Platform-Tools.">I reviewed the Android SDK terms and official source and agree to download Platform-Tools.</span></label>
+<div class="setup-row"><button class="primary" id="adbSetupButton" type="button" disabled>Download official ADB tools</button><span class="setup-progress-label" id="adbSetupLabel"></span></div>
+</div>
+<div id="adbDeviceControls" hidden>
+<div class="field"><label for="adbDeviceSelect">Choose one connected USB device</label><select id="adbDeviceSelect"><option value="">No device selected</option></select><div class="hint" data-i18n-source="If more than one device is attached, select the exact serial and model. Unauthorized or offline devices cannot be used.">If more than one device is attached, select the exact serial and model. Unauthorized or offline devices cannot be used.</div></div>
+<details class="technical-details" id="advancedInstallOptions"><summary data-i18n-source="Advanced install options">Advanced install options</summary>
+<div class="field"><label for="versionCodeInput">Explicit versionCode (optional)</label><input id="versionCodeInput" type="number" min="1" max="2100000000" step="1" placeholder="Automatic from local and device state"><div class="hint" data-i18n-source="An explicit value at or below the installed version is not changed; it raises VERSION_DOWNGRADE before the build.">An explicit value at or below the installed version is not changed; it raises VERSION_DOWNGRADE before the build.</div></div>
+<div class="field"><label><input id="allowDowngradeInput" type="checkbox"> <span>Allow Android version downgrade (-d)</span></label><div class="hint" data-i18n-source="Only used after a separate confirmation naming this device, package, and versionCode.">Only used after a separate confirmation naming this device, package, and versionCode.</div></div>
+<div class="field"><label><input id="runAfterInstallInput" type="checkbox"> <span>Launch the app after install</span></label></div>
+</details>
+</div>
 </section>
 <div class="layout">
 <section>
@@ -95,7 +116,7 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 <ul class="inspect-warnings" id="inspectWarnings"></ul>
 <details class="inspect-info" id="inspectInfoDetails" hidden><summary id="inspectInfoSummary"></summary><ul class="inspect-warnings" id="inspectInfoWarnings"></ul></details>
 </div>
-<div class="row"><span class="status" id="statusText">Ready</span><button class="primary" id="buildButton">Build APK</button></div>
+<div class="row"><span class="status" id="statusText">Ready</span><button class="primary" id="buildButton">Build APK</button><button class="secondary" id="buildInstallButton" type="button" disabled>Build &amp; install</button></div>
 </div>
 <div class="card">
 <h2>3. Progress log</h2><div class="progress" aria-label="Progress"><span id="progressBar"></span></div><div class="log" id="log" aria-live="polite"><div data-i18n-source="Connected to c2a serve.">Connected to c2a serve.</div></div>
@@ -330,10 +351,10 @@ let downloadToastTimer;
 function showDownloadToast(message){const toast=$('downloadToast');toast.textContent=localize(message);toast.hidden=false;clearTimeout(downloadToastTimer);downloadToastTimer=setTimeout(()=>{toast.hidden=true},6000)}
 document.addEventListener('click',event=>{const link=event.target.closest('#downloadLink');if(!link||!window.currentJobId)return;const url=new URL(`/api/jobs/${window.currentJobId}/apk`,window.location.origin);url.searchParams.set('attempt',`${Date.now()}-${++downloadAttempt}`);url.searchParams.set('lang',window.currentJobLang||currentLang);link.href=url.pathname+url.search;showDownloadToast('APK download started. Check your downloads folder.')});
 const MAX_HTML_BYTES=30*1024*1024;
-async function build(){const button=$('buildButton');if(!toolchainReady){toolchainCard.hidden=false;return}buildBusy=true;updateBuildAvailability();$('reportCard').hidden=true;$('downloadLink').classList.remove('show');$('log').replaceChildren();$('progressBar').style.width='0%';$('statusText').textContent=localize('Requesting');
+async function build(){const devicePlanId=window.c2aPendingDevicePlanId||null;const deviceConfirmed=Boolean(devicePlanId);window.c2aPendingDevicePlanId=null;const button=$('buildButton');if(!toolchainReady){toolchainCard.hidden=false;return}buildBusy=true;updateBuildAvailability();$('reportCard').hidden=true;$('downloadLink').classList.remove('show');$('log').replaceChildren();$('progressBar').style.width='0%';$('statusText').textContent=localize('Requesting');
 try{let response;const name=$('appName').dataset.userEdited==='true' ? $('appName').value.trim() : '';const selectedIcon=$('iconFile').files[0]||null;const file=filePanel.hidden?null:fileInput.files[0];if(!filePanel.hidden&&!file)throw new Error('Choose an HTML file.');const htmlSize=file?file.size:new TextEncoder().encode($('htmlText').value).byteLength;if(htmlSize>MAX_HTML_BYTES)throw new Error('E0703: HTML input exceeds 30 MB.');
-if(filePanel.hidden){const form=new FormData();form.append('lang',currentLang);form.append('html',$('htmlText').value);form.append('name',name);form.append('options',JSON.stringify(makeOptions(Boolean(selectedIcon))));if(selectedIcon)form.append('icon',selectedIcon,selectedIcon.name);response=await langFetch('/api/jobs',{method:'POST',body:form})}
-else{const form=new FormData();form.append('lang',currentLang);form.append('file',file,file.name);form.append('name',name);form.append('options',JSON.stringify(makeOptions(Boolean(selectedIcon))));if(selectedIcon)form.append('icon',selectedIcon,selectedIcon.name);response=await langFetch('/api/jobs',{method:'POST',body:form})}
+if(filePanel.hidden){const form=new FormData();form.append('lang',currentLang);form.append('html',$('htmlText').value);form.append('name',name);form.append('options',JSON.stringify(makeOptions(Boolean(selectedIcon))));if(devicePlanId){form.append('devicePlanId',devicePlanId);form.append('deviceConfirm',String(deviceConfirmed))}if(selectedIcon)form.append('icon',selectedIcon,selectedIcon.name);response=await langFetch('/api/jobs',{method:'POST',body:form})}
+else{const form=new FormData();form.append('lang',currentLang);form.append('file',file,file.name);form.append('name',name);form.append('options',JSON.stringify(makeOptions(Boolean(selectedIcon))));if(devicePlanId){form.append('devicePlanId',devicePlanId);form.append('deviceConfirm',String(deviceConfirmed))}if(selectedIcon)form.append('icon',selectedIcon,selectedIcon.name);response=await langFetch('/api/jobs',{method:'POST',body:form})}
 const payload=await response.json();if(!response.ok)throw new Error(`${payload.error||'E0001'}: ${payload.detail||'Request failed'}`);window.currentJobId=payload.id;window.currentJobLang=currentLang;$('statusText').textContent=localize('Converting');logLine(localize('Job {jobId} started'.replace('{jobId}',payload.id.slice(0,8))));
 const jobLang=window.currentJobLang||currentLang;const source=new EventSource(langUrl(`/api/jobs/${payload.id}/events`,jobLang));
 source.addEventListener('step',event=>{const data=JSON.parse(event.data);$('progressBar').style.width=`${data.progress||0}%`;logLine(`${data.step||'step'}: ${data.message||data.status||''}`,'',true);});
@@ -466,6 +487,70 @@ $('enableMediaAutoplay').addEventListener('click',()=>{p4MediaAutoplay.checked=t
 Object.assign(KO,{"Advanced options":"고급 옵션","Keep screen on":"화면 켜짐 유지","Keeping the screen on may use more battery.":"화면을 계속 켜 두면 배터리 소모가 늘 수 있습니다.","Allow media autoplay":"미디어 자동 재생 허용","Media may play automatically, including sound.":"소리를 포함한 미디어가 자동 재생될 수 있습니다.","Autoplay was detected. You can enable media autoplay for this app.":"자동 재생 시도가 감지되었습니다. 이 앱에서 미디어 자동 재생을 허용할 수 있습니다.","Enable media autoplay":"미디어 자동 재생 허용"});
 applyLanguage();
 void restorePhoneShare();
+</script>
+<script>
+Object.assign(KO,{
+"Google Android SDK Build Tools are governed by the Android SDK Terms. Temurin JRE uses GNU GPL v2 with Classpath Exception.":"Google Android SDK Build Tools는 Android SDK 약관을 따릅니다. Temurin JRE는 GNU GPL v2 with Classpath Exception 라이선스를 사용합니다.",
+"I reviewed the licenses and official sources and agree to download the listed build tools.":"라이선스와 공식 출처를 확인했으며, 안내된 빌드 도구 다운로드에 동의합니다.",
+"Android SDK Terms":"Android SDK 약관",
+"Adoptium license FAQ":"Adoptium 라이선스 FAQ",
+"Android device install (ADB)":"Android 기기 설치(ADB)",
+"System-installed ADB is preferred. Device discovery uses USB only; wireless ADB and log collection are not supported.":"시스템 설치 ADB를 우선 사용합니다. 기기 탐지는 USB만 지원하며 무선 ADB와 로그 수집은 지원하지 않습니다.",
+"Optional: install official Android Platform-Tools 37.0.3 from Google. The archive is version-pinned and SHA-1 verified.":"선택 사항: Google 공식 Android Platform-Tools 37.0.3을 설치합니다. 버전을 고정하고 SHA-1을 검증합니다.",
+"Official release notes":"공식 릴리스 노트",
+"I reviewed the Android SDK terms and official source and agree to download Platform-Tools.":"Android SDK 약관과 공식 출처를 확인했으며 Platform-Tools 다운로드에 동의합니다.",
+"Download official ADB tools":"공식 ADB 도구 다운로드",
+"Choose one connected USB device":"연결된 USB 기기 하나를 선택하세요",
+"No device selected":"기기 선택 안 됨",
+"If more than one device is attached, select the exact serial and model. Unauthorized or offline devices cannot be used.":"기기가 여러 대면 정확한 serial과 모델을 선택하세요. 승인되지 않았거나 오프라인인 기기는 사용할 수 없습니다.",
+"Advanced install options":"고급 설치 옵션",
+"Explicit versionCode (optional)":"명시적 versionCode(선택)",
+"Automatic from local and device state":"로컬 및 기기 상태로 자동 계산",
+"An explicit value at or below the installed version is not changed; it raises VERSION_DOWNGRADE before the build.":"설치된 버전 이하의 명시 값은 변경하지 않으며, 빌드 전에 VERSION_DOWNGRADE 경고를 표시합니다.",
+"Allow Android version downgrade (-d)":"Android 버전 다운그레이드 허용(-d)",
+"Only used after a separate confirmation naming this device, package, and versionCode.":"이 기기·패키지·versionCode를 명시한 별도 확인을 거친 경우에만 사용합니다.",
+"Launch the app after install":"설치 후 앱 실행",
+"Build & install":"빌드 및 설치",
+"ADB is not available. Use the system SDK or explicitly opt in to the official managed download.":"ADB를 찾을 수 없습니다. 시스템 SDK를 사용하거나 공식 관리형 다운로드를 별도로 선택하세요.",
+"Official Android Platform-Tools are installed.":"공식 Android Platform-Tools 설치가 완료되었습니다.",
+"Could not load ADB status.":"ADB 상태를 불러오지 못했습니다.",
+"No authorized USB device is available.":"사용 가능한 승인된 USB 기기가 없습니다.",
+"Choose a connected USB device first.":"먼저 연결된 USB 기기를 선택하세요.",
+"The explicit versionCode must be an integer from 1 to 2100000000.":"명시적 versionCode는 1~2100000000 사이의 정수여야 합니다.",
+"VERSION_DOWNGRADE: versionCode {requested} is not greater than device versionCode {installed}. Enable the advanced downgrade option and confirm to use -d, or choose a higher value.":"VERSION_DOWNGRADE: versionCode {requested}가 기기 versionCode {installed} 이하입니다. 고급 다운그레이드 옵션을 켜고 확인해 -d를 사용하거나 더 큰 값을 선택하세요.",
+"Build package {package} on {serial} ({model}) with versionCode {code}?":"{serial}({model})에서 패키지 {package}를 versionCode {code}로 빌드하고 설치할까요?",
+"The installed versionCode is {installed}; this action uses ADB -d and may roll back the app. Continue?":"설치된 versionCode는 {installed}입니다. 이 작업은 ADB -d를 사용해 앱 버전을 되돌릴 수 있습니다. 계속할까요?",
+"Device plan failed":"기기 계획을 만들지 못했습니다",
+"Installed device":"설치 기기",
+"Device versionCode calculation":"기기 versionCode 계산",
+"Installed and launched on {serial}.":"{serial}에 설치하고 실행했습니다.",
+"Installed on {serial}.":"{serial}에 설치했습니다."
+});
+
+const p5ToolchainConsent=$('toolchainLicenseConsent'),p5AdbCard=$('adbDeviceCard'),p5AdbConsent=$('adbLicenseConsent'),p5AdbSetupButton=$('adbSetupButton'),p5AdbManagedChoice=$('adbManagedChoice'),p5AdbControls=$('adbDeviceControls'),p5AdbSelect=$('adbDeviceSelect'),p5BuildInstallButton=$('buildInstallButton');
+const p5OriginalLangFetch=langFetch;
+langFetch=function(input,options={},lang=currentLang){const path=new URL(input,location.href).pathname;if(path==='/api/toolchain/setup'){const headers=new Headers(options.headers||{});headers.set('Content-Type','application/json');options={...options,headers,body:JSON.stringify({accept_licenses:p5ToolchainConsent.checked})}}return p5OriginalLangFetch(input,options,lang)};
+function p5UpdateToolchainConsent(){if(toolchainButton&&!toolchainReady)toolchainButton.disabled=toolchainButton.disabled||!p5ToolchainConsent.checked}
+p5ToolchainConsent.addEventListener('change',()=>{if(!toolchainReady&&toolchainButton)toolchainButton.disabled=false;p5UpdateToolchainConsent()});
+const p5OriginalRenderToolchainState=renderToolchainState;
+renderToolchainState=function(payload){p5OriginalRenderToolchainState(payload);const active=payload.setup&&['queued','running'].includes(payload.setup.status);if(!toolchainReady&&!active&&toolchainButton)toolchainButton.disabled=!p5ToolchainConsent.checked};
+
+let p5AdbPollTimer=null;
+function p5UpdateInstallAvailability(){p5BuildInstallButton.disabled=!toolchainReady||buildBusy||!p5AdbSelect.value}
+async function p5RefreshAdbStatus(){try{const response=await langFetch('/api/adb/status',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw new Error(localize('Could not load ADB status.'));const data=await response.json(),adb=data.adb||{},setup=data.setup;p5AdbCard.hidden=false;p5AdbManagedChoice.hidden=Boolean(adb.available);p5AdbControls.hidden=!adb.available;$('adbStatusMessage').textContent=adb.available?(adb.discoveryError?localize('ADB device discovery failed. Use `adb devices -l` to diagnose.'):`${localize('ADB path')}: ${adb.path} · ${localize(adb.source||'system')} ${localize('ADB')}`):localize('ADB is not available. Use the system SDK or explicitly opt in to the official managed download.');p5AdbSelect.replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=localize('No device selected');p5AdbSelect.append(placeholder);for(const device of adb.devices||[]){const option=document.createElement('option');option.value=device.serial;option.disabled=device.status!=='device';option.textContent=`${device.serial} · ${device.model||localize('model unknown')} · ${localize(device.status)}`;p5AdbSelect.append(option)}if(setup){$('adbSetupLabel').textContent=setup.status==='running'?`${setup.progress||0}%`:setup.status==='done'?localize('Installation complete'):setup.status==='error'?localize('Installation failed'):'';p5AdbSetupButton.disabled=setup.status==='running'||!p5AdbConsent.checked;if(setup.status==='done')p5AdbManagedChoice.hidden=true;if(['queued','running'].includes(setup.status)){clearTimeout(p5AdbPollTimer);p5AdbPollTimer=setTimeout(p5RefreshAdbStatus,1000)}}p5UpdateInstallAvailability()}catch(error){p5AdbCard.hidden=false;$('adbStatusMessage').textContent=String(error)}}
+p5AdbConsent.addEventListener('change',()=>{p5AdbSetupButton.disabled=!p5AdbConsent.checked});
+p5AdbSetupButton.addEventListener('click',async()=>{if(!p5AdbConsent.checked)return;p5AdbSetupButton.disabled=true;try{const response=await langFetch('/api/adb/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept_license:true})});const result=await response.json();if(!response.ok)throw new Error(result.detail||localize('Could not start installation.'));await p5RefreshAdbStatus()}catch(error){p5AdbSetupButton.disabled=false;$('adbStatusMessage').textContent=String(error)}});
+p5AdbSelect.addEventListener('change',p5UpdateInstallAvailability);
+const p5OriginalUpdateBuildAvailability=updateBuildAvailability;
+updateBuildAvailability=function(){p5OriginalUpdateBuildAvailability();p5UpdateInstallAvailability()};
+
+async function p5BuildAndInstall(){if(!selectedProfileId&&!freshAppMode){showProfileStatus('Choose a profile or create a new app.');return}if(!p5AdbSelect.value){$('adbStatusMessage').textContent=localize('Choose a connected USB device first.');return}let html='';const file=filePanel.hidden?null:fileInput.files[0];if(filePanel.hidden)html=htmlText.value;else if(file){try{html=await file.text()}catch(error){$('adbStatusMessage').textContent=String(error);return}}else{throw new Error(localize('Choose an HTML file.'))}if(!html.trim())throw new Error(localize('Choose an HTML file.'));if(new TextEncoder().encode(html).byteLength>MAX_HTML_BYTES)throw new Error(localize('Reduce the HTML input to 30 MB or less.'));const rawCode=$('versionCodeInput').value.trim();let versionCode=null;if(rawCode){versionCode=Number(rawCode);if(!Number.isSafeInteger(versionCode)||versionCode<1||versionCode>2100000000){$('adbStatusMessage').textContent=localize('The explicit versionCode must be an integer from 1 to 2100000000.');return}}const name=$('appName').dataset.userEdited==='true'?$('appName').value.trim():'';const options=makeOptions(Boolean($('iconFile').files[0]));const allowDowngrade=$('allowDowngradeInput').checked;const runAfterInstall=$('runAfterInstallInput').checked;let submitted=false;buildBusy=true;updateBuildAvailability();try{const response=await langFetch('/api/device/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html,name,options,serial:p5AdbSelect.value,versionCode,allowDowngrade,runAfterInstall})});const payload=await response.json();if(!response.ok)throw new Error(`${payload.error||'E0001'}: ${payload.detail||localize('Device plan failed')}`);const plan=payload.plan;if(payload.warning?.code==='VERSION_DOWNGRADE'&&plan){$('adbStatusMessage').textContent=localizeTemplate('VERSION_DOWNGRADE: versionCode {requested} is not greater than device versionCode {installed}. Enable the advanced downgrade option and confirm to use -d, or choose a higher value.',{requested:plan.versionCode,installed:plan.deviceVersionCode});logLine($('adbStatusMessage').textContent,'warn',true);return}let message=localizeTemplate('Build package {package} on {serial} ({model}) with versionCode {code}?',{package:plan.package,serial:plan.serial,model:plan.model||localize('model unknown'),code:plan.versionCode});if(plan.requiresDowngrade)message+='\n\n'+localizeTemplate('The installed versionCode is {installed}; this action uses ADB -d and may roll back the app. Continue?',{installed:plan.deviceVersionCode});if(!window.confirm(message))return;window.c2aPendingDevicePlanId=payload.planId;submitted=true;buildBusy=false;updateBuildAvailability();$('buildButton').click()}catch(error){$('adbStatusMessage').textContent=String(error);logLine(String(error),'error')}finally{if(!submitted){buildBusy=false;updateBuildAvailability()}}}
+p5BuildInstallButton.addEventListener('click',()=>{void p5BuildAndInstall()});
+const p5OriginalReportCard=reportCard;
+reportCard=function(report){p5OriginalReportCard(report);const device=report.device;if(!device)return;const grid=$('reportGrid');for(const [label,value] of [['Installed device',`${device.serial} · ${device.model||localize('model unknown')}`],['Device versionCode calculation',`${device.versionCodeCalculation?.localNext??'—'} / ${device.versionCodeCalculation?.deviceNext??'—'} → ${device.versionCodeCalculation?.chosen??'—'} (${device.versionCodeCalculation?.source||''})`]]){const item=document.createElement('div');item.className='report-item';const strong=document.createElement('strong');strong.textContent=localize(label);item.append(strong,document.createTextNode(value));grid.append(item)}$('statusText').textContent=localizeTemplate(device.launch?'Installed and launched on {serial}.':'Installed on {serial}.',{serial:device.serial})};
+applyLanguage();
+refreshToolchainStatus();
+void p5RefreshAdbStatus();
 </script>
 </body>
 </html>

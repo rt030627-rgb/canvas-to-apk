@@ -7,6 +7,7 @@ import sys
 from collections.abc import Sequence
 
 from . import __version__
+from . import adb as adb_module
 from . import analyze as analyze_module
 from . import build as build_module
 from . import doctor as doctor_module
@@ -107,6 +108,11 @@ def _parser() -> argparse.ArgumentParser:
 
     setup_parser = commands.add_parser("setup", parents=[language_parent], help="Prepare the official Android build tools and Java 17")
     setup_parser.add_argument("--force", action="store_true", help="Reinstall managed tools even if system tools are available")
+    setup_parser.add_argument("--accept-licenses", action="store_true", help="Confirm the displayed Google Android SDK and Temurin license/source notices")
+
+    adb_setup_parser = commands.add_parser("adb-setup", parents=[language_parent], help="Opt in to download official Android Platform-Tools 37.0.3")
+    adb_setup_parser.add_argument("--accept-licenses", action="store_true", help="Confirm the displayed Google Android SDK Platform-Tools license/source notice")
+    commands.add_parser("devices", parents=[language_parent], help="List attached USB Android devices using ADB")
 
     inspect_parser = commands.add_parser("inspect", parents=[language_parent], help="Parse HTML input")
     inspect_parser.add_argument("input", help="Single HTML file to analyze")
@@ -143,6 +149,9 @@ def _parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--refactor", choices=("none",), default="none")
     build_parser.add_argument("--out", default="./out", help="APK/Report Output Directory")
     build_parser.add_argument("--version-code", type=int)
+    build_parser.add_argument("--install-to", metavar="SERIAL", help="Build and install on one explicitly selected USB device")
+    build_parser.add_argument("--run-after-install", action="store_true", help="Launch the app after a successful install (requires --install-to)")
+    build_parser.add_argument("--allow-downgrade", action="store_true", help="Permit an explicitly confirmed ADB version downgrade (requires --version-code and --install-to)")
     build_parser.add_argument("--dry-run", action="store_true", help="Generate only patch and analysis reports")
     build_parser.add_argument("--keep-work", action="store_true", help="Retain intermediate files under $C2A_HOME/work/<buildId>")
     build_parser.add_argument("--yes", action="store_true", help="Skip confirmation prompts")
@@ -350,7 +359,34 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
     for warning in preflight.warnings:
         preflight_keys.add((warning.code, warning.severity, warning.detail))
         print_analysis_warning(warning.to_dict(), json_mode=args.json)
-    result = build_module.build_apk(options)
+    if args.run_after_install and not args.install_to:
+        raise C2AError("E0104", "--run-after-install requires --install-to.", "Select a USB device with --install-to SERIAL.")
+    if args.allow_downgrade and (not args.install_to or args.version_code is None):
+        raise C2AError("E0104", "--allow-downgrade requires --install-to and --version-code.", "Use an explicit device and versionCode; confirmation is required before the build.")
+    if args.install_to:
+        plan = adb_module.plan_build(options, args.install_to, allow_downgrade=args.allow_downgrade)
+        print(
+            f"Device {plan['serial']} ({plan.get('model') or 'model unknown'}): package={plan['package']}; "
+            f"local next={plan['localNextVersionCode']}; device={plan['deviceVersionCode']}; "
+            f"chosen={plan['versionCode']} ({plan['versionCodeSource']})."
+        )
+        if plan["requiresDowngrade"]:
+            print(f"[warn] VERSION_DOWNGRADE: explicit versionCode {plan['versionCode']} is not greater than device versionCode {plan['deviceVersionCode']}.", file=sys.stderr)
+            if not plan["allowDowngrade"]:
+                raise C2AError("E0619", "VERSION_DOWNGRADE", "Re-run with --allow-downgrade and confirm the exact device/package/version at the prompt, or choose a higher versionCode.")
+            confirmation = f"DOWNGRADE {plan['serial']} {plan['package']} {plan['versionCode']}"
+            if not sys.stdin.isatty():
+                raise C2AError("E0619", "Explicit downgrade confirmation requires an interactive terminal.", f"Type {confirmation!r} at the prompt after re-running interactively.")
+            try:
+                answer = input(f"This installs a lower/equal versionCode. Type {confirmation!r} to confirm: ").strip()
+            except EOFError:
+                answer = ""
+            if answer != confirmation:
+                raise C2AError("E0619", "The version downgrade was not confirmed.", "No build or install was started.")
+            plan["confirmed"] = True
+        result = adb_module.build_and_install(options, plan, run_after_install=args.run_after_install)
+    else:
+        result = build_module.build_apk(options)
     if args.json:
         rows = list(result.steps)
         rows.extend(
@@ -374,6 +410,11 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
     if result.apk_path:
         size = result.report["apk"]["bytes"]
         print(f"✔ {result.apk_path} ({size} bytes, v{result.version_code}, {result.duration_ms / 1000:.2f}s)")
+        if result.report.get("device"):
+            device_result = result.report["device"]
+            print(f"Installed on {device_result['serial']} ({device_result.get('model') or 'model unknown'}).")
+            if device_result.get("launch"):
+                print("App launched.")
     else:
         print(f"✔ dry-run report: {result.report_path} ({result.duration_ms / 1000:.2f}s)")
     return 0
@@ -448,7 +489,11 @@ def _setup_command(args: argparse.Namespace) -> int:
     def progress(item: dict[str, object]) -> None:
         print(f"[{int(item.get('progress', 0)):3d}%] {item.get('message', '')}", flush=True)
 
-    result = toolchain_module.setup_toolchain(force=args.force, progress=progress)
+    if args.force or not toolchain_module.toolchain_status()["ready"]:
+        print("Google Android SDK Terms: https://developer.android.com/studio/terms")
+        print("Temurin JRE license: GNU GPL v2 with Classpath Exception; source: https://adoptium.net/docs/faq")
+        print("Explicitly accept both by passing --accept-licenses before any managed download.")
+    result = toolchain_module.setup_toolchain(force=args.force, accept_licenses=args.accept_licenses, progress=progress)
     if result["status"] == "skipped":
         print("The required tools are already available, so the download was skipped.")
         return 0
@@ -458,6 +503,34 @@ def _setup_command(args: argparse.Namespace) -> int:
     print(f"Android Build Tools {build_tools['version']}: {build_tools['url']} (SHA-1 {build_tools['checksum']})")
     print(f"Temurin JRE {java['version']}: {java['url']} (SHA-256 {java['checksum']})")
     print(f"Install location: {state_module.home_dir() / 'tools'}")
+    return 0
+
+
+def _adb_setup_command(args: argparse.Namespace) -> int:
+    print(f"Android SDK Platform-Tools terms: {adb_module.ANDROID_SDK_TERMS_URL}")
+    print(f"Pinned release 37.0.3 and source: {adb_module.PLATFORM_TOOLS_RELEASES_URL}")
+    if not args.accept_licenses:
+        raise C2AError("E0600", "Explicit license and source consent is required before downloading managed Platform-Tools.", "Review the notices above, then re-run with --accept-licenses.")
+    result = toolchain_module.setup_managed_adb(accept_licenses=True)
+    if result["status"] == "skipped":
+        print(f"ADB is already available: {result['path']}")
+    else:
+        manifest = result["manifest"]
+        print(f"Installed Android Platform-Tools {manifest['version']}: {manifest['url']} (SHA-1 {manifest['checksum']})")
+        print(f"Install location: {result['path']}")
+    return 0
+
+
+def _devices_command() -> int:
+    result = adb_module.list_devices()
+    print(f"ADB: {result['adbPath']}")
+    if not result["devices"]:
+        print("No USB Android devices attached.")
+        return 0
+    for device in result["devices"]:
+        model = device.get("model") or "model unknown"
+        print(f"{device['status']:<12} {device['serial']}  {model}")
+    print("Select one `device` serial explicitly; wireless ADB is not supported.")
     return 0
 
 
@@ -491,6 +564,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return code
             if args.command == "setup":
                 return _setup_command(args)
+            if args.command == "adb-setup":
+                return _adb_setup_command(args)
+            if args.command == "devices":
+                return _devices_command()
             if args.command == "inspect":
                 return _inspect_command(args)
             if args.command == "build":

@@ -9,6 +9,7 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from fastapi.responses import (
 from starlette.datastructures import UploadFile
 
 from .. import __version__
+from .. import adb as adb_module
 from .. import analyze as analyze_module
 from .. import build as build_module
 from .. import metadata as metadata_module
@@ -78,6 +80,7 @@ _ALLOWED_OPTIONS = {
     "keep_screen_on",
     "media_autoplay",
     "explicit_option_keys",
+    "version_code",
 }
 
 
@@ -238,6 +241,12 @@ def _options_from_payload(value: Any) -> dict[str, Any]:
     for key in ("keep_screen_on", "media_autoplay"):
         if key in options and type(options[key]) is not bool:
             raise C2AError("E0104", f"{key} must be a boolean.", "Check the option values.")
+    if "version_code" in options and (
+        isinstance(options["version_code"], bool)
+        or not isinstance(options["version_code"], int)
+        or not 1 <= options["version_code"] <= adb_module.MAX_ANDROID_VERSION_CODE
+    ):
+        raise C2AError("E0104", "version_code must be an integer from 1 to 2100000000.", "Specify a positive Android versionCode.")
     return options
 
 
@@ -506,6 +515,10 @@ def create_app(
     app.state.language_override = language_override
     app.state.toolchain_lock = threading.Lock()
     app.state.toolchain_setup: dict[str, Any] | None = None
+    app.state.adb_setup_lock = threading.Lock()
+    app.state.adb_setup: dict[str, Any] | None = None
+    app.state.device_plan_lock = threading.Lock()
+    app.state.device_plans: dict[str, dict[str, Any]] = {}
     app.state.share_lock = threading.RLock()
     app.state.share_session: LANShareSession | None = None
     app.state.resources_closed = False
@@ -557,7 +570,7 @@ def create_app(
     @app.middleware("http")
     async def bound_job_body(request: Request, call_next):
         """Bound /api/jobs request bytes before the JSON or multipart parser reads them."""
-        if request.url.path not in {"/api/jobs", "/api/inspect"} or request.method != "POST":
+        if request.url.path not in {"/api/jobs", "/api/inspect", "/api/device/plan"} or request.method != "POST":
             return await call_next(request)
         content_type = request.headers.get("content-type", "")
         json_guard = _JSONHTMLSizeGuard(MAX_HTML_BYTES) if content_type.startswith("application/json") else None
@@ -727,8 +740,78 @@ def create_app(
     async def toolchain_status_route():
         return toolchain_snapshot()
 
+    @app.get("/api/adb/status")
+    async def adb_status_route():
+        with app.state.adb_setup_lock:
+            setup = dict(app.state.adb_setup) if app.state.adb_setup else None
+        return {"adb": adb_module.status(), "setup": setup}
+
+    @app.post("/api/adb/setup", status_code=202)
+    async def adb_setup_route(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError:
+            payload = {}
+        try:
+            adb_module.find_adb()
+            return {"status": "skipped", "reason": "adb_already_available"}
+        except C2AError:
+            pass
+        if not isinstance(payload, dict) or payload.get("accept_license") is not True:
+            return _error("E0600", "Explicit license and source consent is required before downloading managed Platform-Tools.", 403)
+        setup_language = get_language()
+        with app.state.adb_setup_lock:
+            existing = app.state.adb_setup
+            if existing and existing.get("status") in {"queued", "running"}:
+                return {"id": existing["id"], "status": existing["status"]}
+            setup_id = secrets.token_hex(16)
+            app.state.adb_setup = {"id": setup_id, "status": "queued", "progress": 0, "message": "Preparing for installation…"}
+
+        def update_adb_setup(**values: Any) -> None:
+            with app.state.adb_setup_lock:
+                if app.state.adb_setup and app.state.adb_setup.get("id") == setup_id:
+                    app.state.adb_setup.update(values)
+
+        def run_adb_setup() -> None:
+            language_token = set_language(setup_language)
+            update_adb_setup(status="running", message=translate("Checking the official installation files."))
+
+            def on_progress(item: dict[str, Any]) -> None:
+                update_adb_setup(
+                    status="running",
+                    progress=int(item.get("progress", 0)),
+                    stage=str(item.get("stage", "")),
+                    message=str(item.get("message", "Installing…")),
+                )
+
+            try:
+                result = toolchain_module.setup_managed_adb(accept_licenses=True, progress=on_progress)
+                update_adb_setup(
+                    status="done",
+                    progress=100,
+                    message=translate("Official Android Platform-Tools are installed."),
+                    result={"status": result.get("status"), "manifest": result.get("manifest")},
+                )
+            except C2AError as exc:
+                update_adb_setup(status="error", message=translate(exc.msg, setup_language), error=exc.code)
+            except Exception as exc:  # noqa: BLE001 - preserve visible setup state
+                update_adb_setup(status="error", message=translate(f"An error occurred during installation: {type(exc).__name__}"), error="E0601")
+            finally:
+                reset_language(language_token)
+
+        threading.Thread(target=run_adb_setup, name="c2a-adb-setup", daemon=True).start()
+        return {"id": setup_id, "status": "queued"}
+
     @app.post("/api/toolchain/setup", status_code=202)
-    async def toolchain_setup_route():
+    async def toolchain_setup_route(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError:
+            payload = {}
+        status = toolchain_module.toolchain_status()
+        accept_licenses = isinstance(payload, dict) and payload.get("accept_licenses") is True
+        if not status["ready"] and not accept_licenses:
+            return _error("E0600", "Explicit license and source consent is required before downloading the managed build tools.", 403)
         setup_language = get_language()
         with app.state.toolchain_lock:
             existing = app.state.toolchain_setup
@@ -760,7 +843,7 @@ def create_app(
                 )
 
             try:
-                result = toolchain_module.setup_toolchain(progress=on_progress)
+                result = toolchain_module.setup_toolchain(accept_licenses=accept_licenses, progress=on_progress)
                 update_setup(
                     status="done",
                     progress=100,
@@ -768,7 +851,7 @@ def create_app(
                     result={"status": result.get("status"), "metadata": result.get("manifest")},
                 )
             except C2AError as exc:
-                update_setup(status="error", message=exc.msg, error=exc.code)
+                update_setup(status="error", message=translate(exc.msg, setup_language), error=exc.code)
             except Exception as exc:  # noqa: BLE001 - preserve UI state for unexpected worker errors
                 update_setup(status="error", message=translate(f"An error occurred during installation: {exc}"), error="E0001")
             finally:
@@ -776,6 +859,77 @@ def create_app(
 
         threading.Thread(target=run_setup, name="c2a-toolchain-setup", daemon=True).start()
         return {"id": setup_id, "status": "queued"}
+
+    @app.post("/api/device/plan")
+    async def device_build_plan_route(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError:
+            return _error("E0104", "The device build request is invalid.", 422)
+        if not isinstance(payload, dict) or not isinstance(payload.get("html"), str):
+            return _error("E0104", "An HTML string and a selected device serial are required.", 422)
+        if not toolchain_module.toolchain_status()["ready"]:
+            return _error("E0001", "The APK build tools are not ready.", 503)
+        html_bytes = payload["html"].encode("utf-8")
+        if len(html_bytes) > MAX_HTML_BYTES:
+            return _error("E0703", "The HTML exceeds 30MB.", 413)
+        serial = payload.get("serial")
+        if not isinstance(serial, str):
+            return _error("E0104", "A selected device serial is required.", 422)
+        name_value = payload.get("name")
+        name = name_value.strip() if isinstance(name_value, str) else ""
+        allow_downgrade = payload.get("allowDowngrade", False)
+        run_after_install = payload.get("runAfterInstall", False)
+        if type(allow_downgrade) is not bool or type(run_after_install) is not bool:
+            return _error("E0104", "Device install options must be booleans.", 422)
+        try:
+            options = _options_from_payload(payload.get("options"))
+            explicit_code = payload.get("versionCode")
+            if explicit_code is not None:
+                if isinstance(explicit_code, bool) or not isinstance(explicit_code, int):
+                    raise C2AError("E0104", "versionCode must be an integer.", "Specify a positive Android versionCode.")
+                options["version_code"] = explicit_code
+            options["dry_run"] = False
+            options["write_sidecar"] = False
+            input_file = app.state.storage_root / f".device-plan-{secrets.token_hex(16)}.html"
+            input_file.write_bytes(html_bytes)
+            try:
+                build_options = build_module.BuildOptions(
+                    input_path=str(input_file),
+                    name=name or None,
+                    out=str(app.state.storage_root / "plan-output"),
+                    **options,
+                )
+                plan = adb_module.plan_build(build_options, serial, allow_downgrade=allow_downgrade)
+            finally:
+                input_file.unlink(missing_ok=True)
+            plan["runAfterInstall"] = run_after_install
+            if plan["requiresDowngrade"] and not plan["allowDowngrade"]:
+                return JSONResponse(
+                    {"warning": {"code": "VERSION_DOWNGRADE"}, "plan": plan},
+                    headers={"Cache-Control": "no-store"},
+                )
+            plan_id = secrets.token_hex(16)
+            with app.state.device_plan_lock:
+                now = time.time()
+                for stale_id, stale_plan in list(app.state.device_plans.items()):
+                    if now - float(stale_plan.get("createdAt", 0)) > 300:
+                        app.state.device_plans.pop(stale_id, None)
+                if len(app.state.device_plans) >= 64:
+                    oldest_id = min(
+                        app.state.device_plans,
+                        key=lambda item: float(app.state.device_plans[item].get("createdAt", 0)),
+                    )
+                    app.state.device_plans.pop(oldest_id, None)
+                app.state.device_plans[plan_id] = plan
+            return JSONResponse(
+                {"planId": plan_id, "plan": plan, "requiresConfirmation": True},
+                headers={"Cache-Control": "no-store"},
+            )
+        except C2AError as exc:
+            return _error(exc.code, exc.msg, 409 if exc.code.startswith("E06") or exc.code == "E0504" else 422)
+        except OSError as exc:
+            return _error("E0001", f"Could not prepare the device build plan: {type(exc).__name__}.", 500)
 
     @app.post("/api/inspect")
     async def inspect_html(request: Request):
@@ -880,6 +1034,8 @@ def create_app(
         options: dict[str, Any]
         icon_bytes: bytes | None = None
         icon_suffix = ".png"
+        device_plan_id: str | None = None
+        device_confirm = False
         try:
             if content_type.startswith("application/json"):
                 payload = await request.json()
@@ -902,6 +1058,8 @@ def create_app(
                 name_value = payload.get("name")
                 name = name_value.strip() if isinstance(name_value, str) else ""
                 options = _options_from_payload(payload.get("options"))
+                device_plan_id = payload.get("devicePlanId") if isinstance(payload.get("devicePlanId"), str) else None
+                device_confirm = payload.get("deviceConfirm") is True
             elif content_type.startswith("multipart/form-data"):
                 form = await request.form()
                 body_language = form.get("lang")
@@ -927,6 +1085,9 @@ def create_app(
                     return _error("E0703", "The HTML exceeds 30MB.", 413)
                 name_value = form.get("name", "")
                 name = name_value.strip() if isinstance(name_value, str) else ""
+                device_plan_value = form.get("devicePlanId")
+                device_plan_id = str(device_plan_value) if device_plan_value else None
+                device_confirm = form.get("deviceConfirm") == "true"
                 options_raw = form.get("options", "{}")
                 try:
                     options = _options_from_payload(json.loads(options_raw))
@@ -944,6 +1105,22 @@ def create_app(
             else:
                 return _error("E0104", "The request format is not supported.", 415)
             _validate_icon_sources(options, icon_uploaded=icon_bytes is not None)
+            device_plan = None
+            if device_plan_id is not None:
+                if len(device_plan_id) != 32 or any(char not in "0123456789abcdef" for char in device_plan_id):
+                    raise C2AError("E0618", "The device build plan is invalid.", "Refresh the device and confirm the build/install plan again.")
+                if not device_confirm:
+                    raise C2AError("E0619", "The device build/install action was not confirmed.", "Confirm the selected device and versionCode before submitting the job.")
+                with app.state.device_plan_lock:
+                    candidate = app.state.device_plans.get(device_plan_id)
+                    if candidate is None or time.time() - float(candidate.get("createdAt", 0)) > 300:
+                        raise C2AError("E0618", "The device build plan has expired.", "Refresh the device and confirm the build/install plan again.")
+                    if candidate.get("requiresDowngrade") and not candidate.get("allowDowngrade"):
+                        raise C2AError("E0619", "VERSION_DOWNGRADE", "Enable and explicitly confirm the downgrade option, or choose a higher versionCode.")
+                    device_plan = dict(candidate)
+                    app.state.device_plans.pop(device_plan_id, None)
+                device_plan["confirmed"] = True
+                options["version_code"] = int(device_plan["versionCode"])
             job = app.state.jobs.submit(
                 html_bytes=html_bytes,
                 name=name,
@@ -951,6 +1128,7 @@ def create_app(
                 icon_bytes=icon_bytes,
                 icon_suffix=icon_suffix,
                 lang=job_language,
+                device_plan=device_plan,
             )
             return {"id": job.id, "status": "queued"}
         except C2AError as exc:

@@ -119,6 +119,7 @@ def _job_build_process(
     icon_path_text: str | None,
     build_callable: Callable[..., Any] | None,
     lang: str = "en",
+    device_plan: dict[str, Any] | None = None,
 ) -> None:
     """Run one conversion in a disposable process; all entry points are picklable."""
     Image.MAX_IMAGE_PIXELS = _IMAGE_MAX_PIXELS
@@ -169,7 +170,17 @@ def _job_build_process(
         if build_callable is None:
             # build_apk locks the profile/package before metadata resolution,
             # then covers keystore creation, verification, and state save.
-            result = build_module.build_apk(build_options, on_step=on_step)
+            if device_plan is not None:
+                from .. import adb as adb_module
+
+                result = adb_module.build_and_install(
+                    build_options,
+                    device_plan,
+                    run_after_install=bool(device_plan.get("runAfterInstall")),
+                    on_step=on_step,
+                )
+            else:
+                result = build_module.build_apk(build_options, on_step=on_step)
         else:
             package, fresh_salt = build_module._package_and_salt(build_options)
             if build_options.fresh_package and build_options.package_salt is None:
@@ -238,6 +249,7 @@ def _run_in_pool(
     icon_path_text: str | None,
     build_callable: Callable[..., Any] | None,
     lang: str = "en",
+    device_plan: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Pool supervisor: one task per disposable child, so a killed build is isolated."""
     job_dir = Path(job_dir_text)
@@ -254,6 +266,7 @@ def _run_in_pool(
             icon_path_text,
             build_callable,
             lang,
+            device_plan,
         ),
         name=f"c2a-build-{job_dir.name[:8]}",
     )
@@ -280,6 +293,7 @@ class Job:
     created_at: float
     name: str
     options: dict[str, Any]
+    device_plan: dict[str, Any] | None = None
     lang: str = "en"
     status: str = "queued"
     progress: int = 0
@@ -341,6 +355,7 @@ class JobManager:
         icon_bytes: bytes | None = None,
         icon_suffix: str = ".png",
         lang: str | None = None,
+        device_plan: dict[str, Any] | None = None,
     ) -> Job:
         if len(html_bytes) > MAX_HTML_BYTES:
             raise C2AError("E0703", "The HTML input exceeds 30MB.", "Reduce the HTML to 30MB or less.")
@@ -380,6 +395,7 @@ class JobManager:
                 created_at=created_at,
                 name=name,
                 options=dict(options),
+                device_plan=dict(device_plan) if device_plan is not None else None,
                 lang=selected_language,
             )
             self._jobs[job_id] = job
@@ -421,6 +437,7 @@ class JobManager:
                     str(icon_path) if icon_path else None,
                     self.build_callable,
                     job.lang,
+                    job.device_plan,
                 )
             except (OSError, RuntimeError, ValueError) as exc:  # pool startup failure is confined to this job
                 self._fail_locked(job, "E0001", f"Failed to start the worker: {exc}")
@@ -681,5 +698,6 @@ def report_summary(report: dict[str, Any], *, language: str | None = None) -> di
         "patches": report.get("patches", {}),
         "theme": report.get("theme", {}),
         "metadata": report.get("metadata", {}),
+        "device": report.get("device"),
     }
     return translate_value(result, language)
