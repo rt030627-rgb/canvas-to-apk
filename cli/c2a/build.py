@@ -674,16 +674,22 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
             notices.append("The HTML sidecar points to a different profile; the explicitly selected registry profile was kept and the sidecar was not overwritten.")
     elif sidecar and not registry_was_present:
         if options.package and options.package != sidecar["package_id"]:
-            notices.append("The explicit --package differs from the HTML sidecar; the requested package was kept and the sidecar was not overwritten.")
+            raise C2AError(
+                "E0504",
+                "The requested package conflicts with the HTML sidecar or local profile registry.",
+                "Select a matching profile or use --fresh-package for a separate app; no profile was overwritten.",
+            )
         else:
             selected = _import_build_sidecar(sidecar, dry_run=options.dry_run)
             registry_profiles = profiles_module.list_profiles()
     elif sidecar and registry_was_present:
         match = next((item for item in registry_profiles if item["profile_id"] == sidecar["profile_id"]), None)
         if match is None or match["package_id"] != sidecar["package_id"]:
-            if not options.package:
-                raise C2AError("E0504", "The HTML sidecar conflicts with the local profile registry.", "Select the intended profile explicitly; no profile was overwritten.")
-            notices.append("The explicit --package differs from the HTML sidecar or local registry; the requested package was kept and the sidecar was not overwritten.")
+            raise C2AError(
+                "E0504",
+                "The requested package conflicts with the HTML sidecar or local profile registry.",
+                "Select a matching profile or use --fresh-package for a separate app; no profile was overwritten.",
+            )
         elif match != {key: sidecar[key] for key in ("profile_id", "package_id", "display_name", "options")}:
             notices.append("The HTML sidecar differs from the local registry; the registry is authoritative.")
         else:

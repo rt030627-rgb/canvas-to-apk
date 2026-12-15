@@ -56,11 +56,6 @@ def _numeric_facts(text: str) -> tuple[object, ...]:
         _first_capture(text, r"\*\*(\d+)\s+minutes\*\*", r"\*\*(\d+)분\*\*"),
         _first_capture(text, r"\*\*(\d+)\s+completed download\*\*", r"\*\*(\d+)회\*\*"),
         _first_capture(text, r"\*\*(\d+) standalone HTML file\*\*", r"\*\*독립 HTML 파일 (\d+)개\*\*"),
-        _first_capture(
-            text,
-            r"assertions are absent for (\d+) codes\*\*",
-            r"\*\*(\d+)개 코드는 직접 경고 코드 assertion이 없습니다\*\*",
-        ),
         tuple(re.findall(r"\d+(?:,\d{3})*", wide_row)),
         tuple(re.findall(r"\d+(?:,\d{3})*", data_row)),
         _first_capture(text, r"(\d+)-second screen timeout", r"화면 꺼짐 \*\*(\d+)초\*\* 설정"),
@@ -100,6 +95,18 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
         for code in EXPECTED_INSPECT_CODES:
             row = next(line for line in text.splitlines() if line.startswith(f"| `{code}` |"))
             assert "analyze.py" in row and "test_analyze.py" in row
+
+
+def test_five_previously_missing_inspect_codes_have_direct_positive_and_negative_assertions() -> None:
+    analyze_tests = (ROOT / "tests" / "test_analyze.py").read_text(encoding="utf-8")
+    for code in (
+        "CANVAS_ONLY_API",
+        "MEDIA_NO_SEEK",
+        "SERVICE_WORKER",
+        "BIG_DATA_URI",
+        "REACT_19_API_ON_18",
+    ):
+        assert f'warning.code == "{code}"' in analyze_tests
 
 
 def test_known_limitations_and_readme_internal_links_resolve() -> None:

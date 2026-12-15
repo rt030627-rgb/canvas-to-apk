@@ -236,7 +236,7 @@ def test_bad_charset_can_be_overridden_explicitly():
         ),
         (
             "API_KEY_EMBEDDED",
-            '<html><body><script>const apiKey="sk-proj-1234567890abcdefghijklmnopqrst";</script></body></html>',
+            '<html><body><script>const apiKey="sk-proj-1234567890abcdefghijklmnopqrst";fetch("https://api.openai.com/v1")</script></body></html>',
             '<html><body><script>const apiKey=process.env.OPENAI_API_KEY;</script></body></html>',
         ),
         (
@@ -278,6 +278,51 @@ def test_extended_warnings_have_positive_and_counter_signal_pairs(code, positive
     assert all(isinstance(warning.params.get("counter_signals"), list) for warning in positives)
 
 
+def test_canvas_only_api_warning_has_direct_positive_and_negative_assertions():
+    positive = analyze_bytes(b"<html><body><script>window.gemini.generateContent()</script></body></html>")
+    negative = analyze_bytes(b"<html><body><script>window.canvasApp.render()</script></body></html>")
+
+    assert any(warning.code == "CANVAS_ONLY_API" for warning in positive.warnings)
+    assert not any(warning.code == "CANVAS_ONLY_API" for warning in negative.warnings)
+
+
+def test_media_no_seek_warning_has_direct_positive_and_negative_assertions():
+    positive = analyze_bytes(b'<html><body><audio src="sound.mp3"></audio></body></html>', allow_multifile=True)
+    negative = analyze_bytes(b"<html><body><p>audio controls are documented here</p></body></html>")
+
+    assert any(warning.code == "MEDIA_NO_SEEK" for warning in positive.warnings)
+    assert not any(warning.code == "MEDIA_NO_SEEK" for warning in negative.warnings)
+
+
+def test_service_worker_warning_has_direct_positive_and_negative_assertions():
+    positive = analyze_bytes(
+        b'<html><body><script>navigator.serviceWorker.register("sw.js")</script></body></html>',
+        allow_multifile=True,
+    )
+    negative = analyze_bytes(b"<html><body><script>navigator.userAgent</script></body></html>")
+
+    assert any(warning.code == "SERVICE_WORKER" for warning in positive.warnings)
+    assert not any(warning.code == "SERVICE_WORKER" for warning in negative.warnings)
+
+
+def test_big_data_uri_warning_has_direct_positive_and_negative_assertions():
+    positive_uri = "data:image/png;base64," + "A" * 100_000
+    negative_uri = "data:image/png;base64," + "A" * (99_999 - len("image/png;base64,"))
+    positive = analyze_bytes(f'<html><body><img src="{positive_uri}"></body></html>'.encode())
+    negative = analyze_bytes(f'<html><body><img src="{negative_uri}"></body></html>'.encode())
+
+    assert any(warning.code == "BIG_DATA_URI" for warning in positive.warnings)
+    assert not any(warning.code == "BIG_DATA_URI" for warning in negative.warnings)
+
+
+def test_react_19_api_warning_has_direct_positive_and_negative_assertions():
+    positive = analyze_bytes(b"<html><body><script>React.useOptimistic()</script></body></html>")
+    negative = analyze_bytes(b"<html><body><script>React.createElement('div')</script></body></html>")
+
+    assert any(warning.code == "REACT_19_API_ON_18" for warning in positive.warnings)
+    assert not any(warning.code == "REACT_19_API_ON_18" for warning in negative.warnings)
+
+
 def test_dom_keyboard_only_detection_defaults_medium_and_explicit_guidance_is_high():
     source = (
         '<html><body><div id="game" tabindex="0"></div><script>'
@@ -307,7 +352,7 @@ def test_api_key_values_are_redacted_from_warning_params_cleartext_and_json_repo
     html = (
         '<html><head><script src="http://cdn.example/app.js?api_key=' + secret
         + '"></script></head><body><script>const apiKey="' + secret
-        + '";</script></body></html>'
+        + '";fetch("https://api.openai.com/v1");</script></body></html>'
     ).encode()
     result = analyze_bytes(html, allow_multifile=True)
     report = json.dumps(result.to_dict(), ensure_ascii=False)
@@ -341,6 +386,39 @@ def test_api_key_embedded_scans_mixed_providers_headers_and_url_queries():
     report = json.dumps(result.to_dict(), ensure_ascii=False)
     assert google_key not in report
     assert openai_key not in report
+
+
+def test_api_key_detection_requires_a_local_key_field_and_api_provider_context():
+    secret = "sk-proj-1234567890abcdefghijklmnopqrst"
+    unrelated = [
+        f"<html><body><p>Example value: {secret}</p></body></html>",
+        f'<html><body><script>const sample="{secret}";</script></body></html>',
+        f'<html><body><script>const apiKey="{secret}";</script></body></html>',
+        (
+            '<html><body><script>const provider="OpenAI";</script>'
+            f'<script>const apiKey="{secret}";</script></body></html>'
+        ),
+    ]
+    for html in unrelated:
+        result = analyze_bytes(html.encode(), allow_multifile=True)
+        assert not any(warning.code == "API_KEY_EMBEDDED" for warning in result.warnings)
+        assert secret not in json.dumps(result.to_dict())
+
+    relevant = analyze_bytes(
+        f'<html><body><script>const apiKey="{secret}";new OpenAI()</script></body></html>'.encode()
+    )
+    assert any(warning.code == "API_KEY_EMBEDDED" for warning in relevant.warnings)
+    assert secret not in json.dumps(relevant.to_dict())
+
+
+def test_api_key_prompt_ignores_provider_context_in_an_unrelated_script():
+    html = (
+        '<html><head><script>const provider="OpenAI";</script></head><body>'
+        '<script>prompt("Enter your API key");</script></body></html>'
+    )
+    result = analyze_bytes(html.encode())
+
+    assert not any(warning.code == "API_KEY_PROMPT" for warning in result.warnings)
 
 
 def test_relative_refs_and_url_redaction_cover_sensitive_fragments_and_userinfo():

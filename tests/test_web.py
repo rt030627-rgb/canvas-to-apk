@@ -201,7 +201,7 @@ def test_api_guard_rejects_bad_host_origin_and_missing_auth(tmp_path: Path) -> N
 def test_api_inspect_is_guarded_returns_warning_fields_and_redacts_api_keys(tmp_path: Path) -> None:
     app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
     secret = "sk-proj-1234567890abcdefghijklmnopqrst"
-    html = f'<html><body><script>const apiKey="{secret}";</script><img src="./icon.png"></body></html>'
+    html = f'<html><body><script>const apiKey="{secret}";new OpenAI()</script><img src="./icon.png"></body></html>'
     with TestClient(app, base_url=BASE) as client:
         payload = {"html": html}
         assert client.post("/api/inspect", headers=_headers(), json=payload).status_code == 401

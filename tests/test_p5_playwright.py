@@ -240,6 +240,90 @@ def test_p5_terminal_failure_and_install_status_survive_availability_refresh(
 
 
 
+def test_p5_korean_sse_failure_is_rendered_in_dom(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    playwright_api = pytest.importorskip("playwright.sync_api")
+    browser_path = shutil.which("chromium") or shutil.which("google-chrome")
+    if browser_path is None:
+        pytest.skip("Chromium is not installed")
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.setenv("C2A_LANG", "ko")
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": True, "missing": [], "tools": {}, "metadata": None},
+    )
+    port = _free_port()
+    token = "p5-korean-dom-error-token"
+    app = create_app(host="127.0.0.1", port=port, token=token, storage_root=tmp_path / "web")
+    server, thread = _serve(app, port)
+
+    try:
+        with playwright_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, executable_path=browser_path, args=["--no-sandbox"])
+            try:
+                page = browser.new_page()
+                page.route(
+                    "**/api/adb/status**",
+                    lambda route: route.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body='{"adb":{"available":false,"devices":[]},"setup":null}',
+                    ),
+                )
+                page.route(
+                    "**/api/inspect**",
+                    lambda route: route.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body='{"metadata":{"warnings":[]},"profileSuggestions":[]}',
+                    ),
+                )
+
+                def jobs_route(route) -> None:
+                    if route.request.method == "POST":
+                        route.fulfill(
+                            status=202,
+                            content_type="application/json",
+                            body='{"id":"korean-dom-error-job","status":"queued"}',
+                        )
+                        return
+                    events = (
+                        'event: error\n'
+                        'data: {"status":"error","code":"E0001","message":"작업 실패"}\n\n'
+                        'event: done\n'
+                        'data: {"status":"error","progress":0}\n\n'
+                    )
+                    route.fulfill(
+                        status=200,
+                        headers={"Cache-Control": "no-cache", "Content-Type": "text/event-stream"},
+                        body=events,
+                    )
+
+                page.route("**/api/jobs**", jobs_route)
+                page.goto(f"http://127.0.0.1:{port}/?t={token}", wait_until="networkidle")
+                page.locator("#newAppButton").click()
+                page.locator("#pasteTab").click()
+                page.locator("#htmlText").fill("<html><title>KO failure</title></html>")
+
+                with page.expect_response(
+                    lambda response: response.request.method == "POST"
+                    and response.url.split("?")[0].endswith("/api/jobs")
+                ):
+                    page.locator("#buildButton").click()
+
+                status = page.locator("#statusText")
+                status.filter(has_text="실패").wait_for(timeout=5000)
+                assert status.inner_text() == "실패"
+                assert status.get_attribute("data-terminal") == "true"
+                page.evaluate("updateBuildAvailability()")
+                assert status.inner_text() == "실패"
+            finally:
+                browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
 def test_p6_refresh_lists_preserves_only_valid_selection_and_shows_bilingual_guide(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

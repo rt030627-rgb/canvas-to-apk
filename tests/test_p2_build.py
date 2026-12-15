@@ -223,6 +223,62 @@ def test_explicit_default_option_and_profile_metadata_sources_are_preserved(
     assert metadata["orientation"] == {"value": "landscape", "source": "selected profile"}
 
 
+def test_explicit_package_cannot_override_sidecar_conflicts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    html = tmp_path / "sidecar-only.html"
+    html.write_text("<title>Sidecar App</title>", encoding="utf-8")
+    sidecar = profiles.sidecar_for(
+        {
+            "profile_id": "sidecar-profile",
+            "package_id": "app.c2a.klmnopqrst",
+            "display_name": "Sidecar App",
+            "options": {},
+        }
+    )
+    sidecar_path = profiles.sidecar_path(html)
+    sidecar_path.write_text(json.dumps(sidecar), encoding="utf-8")
+    original_sidecar = sidecar_path.read_bytes()
+
+    with pytest.raises(C2AError, match="requested package conflicts"):
+        build_module._prepare_build_options(
+            build_module.BuildOptions(
+                input_path=str(html), package="app.c2a.uvwxyzabcd", dry_run=True
+            )
+        )
+    assert sidecar_path.read_bytes() == original_sidecar
+    assert not profiles.registry_path().exists()
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "registry-home"))
+    registry_profile = profiles.create_profile("app.c2a.abcdefghij", "Registry App")
+    conflicting_html = tmp_path / "registry-conflict.html"
+    conflicting_html.write_text("<title>Sidecar App</title>", encoding="utf-8")
+    registry_sidecar = profiles.sidecar_for(
+        {
+            "profile_id": "another-profile",
+            "package_id": "app.c2a.klmnopqrst",
+            "display_name": "Sidecar App",
+            "options": {},
+        }
+    )
+    registry_sidecar_path = profiles.sidecar_path(conflicting_html)
+    registry_sidecar_path.write_text(json.dumps(registry_sidecar), encoding="utf-8")
+    original_registry = profiles.registry_path().read_bytes()
+    original_registry_sidecar = registry_sidecar_path.read_bytes()
+
+    with pytest.raises(C2AError, match="requested package conflicts"):
+        build_module._prepare_build_options(
+            build_module.BuildOptions(
+                input_path=str(conflicting_html), package=registry_profile["package_id"], dry_run=True
+            )
+        )
+    assert profiles.registry_path().read_bytes() == original_registry
+    assert registry_sidecar_path.read_bytes() == original_registry_sidecar
+
+
 def test_dry_run_sidecar_recovery_never_creates_or_imports_registry_on_disk(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

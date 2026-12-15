@@ -2602,6 +2602,8 @@ _P2_TRANSLATIONS = {
     "The selected profile conflicts with the requested package ID.": "선택한 프로필이 요청한 package ID와 충돌합니다.",
     "The HTML sidecar points to a different profile; the explicitly selected registry profile was kept and the sidecar was not overwritten.": "HTML sidecar가 다른 프로필을 가리켜 명시적으로 선택한 레지스트리 프로필을 유지했고 sidecar는 덮어쓰지 않았습니다.",
     "The HTML sidecar conflicts with the local profile registry.": "HTML sidecar가 로컬 프로필 레지스트리와 충돌합니다.",
+    "The requested package conflicts with the HTML sidecar or local profile registry.": "요청한 package가 HTML sidecar 또는 로컬 프로필 레지스트리와 충돌합니다.",
+    "Select a matching profile or use --fresh-package for a separate app; no profile was overwritten.": "일치하는 프로필을 선택하거나 별도 앱을 만들려면 --fresh-package를 사용하세요. 프로필은 덮어쓰지 않았습니다.",
     "The HTML sidecar differs from the local registry; the registry is authoritative.": "HTML sidecar가 로컬 레지스트리와 다르므로 레지스트리를 우선합니다.",
     "More than one app profile is available or none matches this build.": "사용 가능한 앱 프로필이 여러 개이거나 이 빌드와 일치하는 프로필이 없습니다.",
     "No profile was selected. Candidate profiles: {candidates}": "프로필이 선택되지 않았습니다. 후보 프로필: {candidates}",

@@ -240,50 +240,65 @@ def _javascript_string_literals(source: str) -> list[tuple[int, int, str]]:
     return literals
 
 
-def _api_key_warnings(document: _Document, full_script_text: str, source_text: str) -> list[AnalysisWarning]:
+def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
     script_contexts = [_strip_js_comments(script.text) for script in document.scripts]
-    attribute_context = " ".join(
-        f'{name}="{value or ""}"'
-        for _, attrs in document.attributes
-        for name, value in attrs.items()
-    )
-    markup_context = re.sub(r"<!--.*?-->", " ", source_text, flags=re.DOTALL)
-    markup_context = re.sub(r"<script\b[^>]*>[\s\S]*?</script\s*>", " ", markup_context, flags=re.IGNORECASE)
-    context = "\n".join([*script_contexts, attribute_context, markup_context])
-    assignments: list[tuple[str, str]] = []
+    assignments: list[tuple[str, str, str]] = []
+    embedded_providers: set[str] = set()
+    placeholder_providers: set[str] = set()
+
     for script_text in script_contexts:
         code_only = _strip_js_strings(script_text)
         for match in _KEY_ASSIGNMENT_RE.finditer(script_text):
-            if _KEY_FIELD_RE.match(code_only, match.start("field")):
-                assignments.append((match.group("field"), match.group("value")))
+            if not _KEY_FIELD_RE.match(code_only, match.start("field")):
+                continue
+            value = match.group("value")
+            local_context = (
+                script_text[:match.start("value")] + " " + script_text[match.end("value"):]
+            )
+            assignments.append((match.group("field"), value, local_context))
+
     for tag, attrs in document.attributes:
         for name, value in attrs.items():
-            if value and _KEY_FIELD_RE.search(name):
-                assignments.append((name, value))
+            if not value:
+                continue
+            matched_provider = next(
+                (provider for provider, pattern in _API_KEY_VALUE_PATTERNS.items() if pattern.search(value)),
+                None,
+            )
+            if matched_provider and _API_KEY_QUERY_RE.search(value):
+                embedded_providers.add(matched_provider)
+            if _KEY_FIELD_RE.search(name):
+                local_context = " ".join(
+                    f"{attr_name}={attr_value or ''}"
+                    for attr_name, attr_value in attrs.items()
+                    if attr_name != name
+                )
+                assignments.append((name, str(value), f"{tag} {name} {local_context}"))
+
         if tag == "input":
             field_name = " ".join(
                 str(attrs.get(name) or "") for name in ("id", "name", "aria-label", "placeholder")
             )
-            if _KEY_FIELD_RE.search(field_name) and attrs.get("value"):
-                assignments.append((field_name, str(attrs["value"])))
+            value = attrs.get("value")
+            if _KEY_FIELD_RE.search(field_name) and value:
+                local_context = " ".join(
+                    f"{name}={item or ''}" for name, item in attrs.items() if name != "value"
+                )
+                assignments.append((field_name, str(value), f"input {local_context}"))
 
-    warnings: list[AnalysisWarning] = []
-    embedded_providers: set[str] = set()
-    placeholder_providers: set[str] = set()
-    for field_name, value in assignments:
-        provider = _provider_name(field_name + " " + context)
+    for field_name, value, local_context in assignments:
         matched_provider = next(
             (name for name, pattern in _API_KEY_VALUE_PATTERNS.items() if pattern.search(value)),
             None,
         )
+        provider_context = _provider_name(field_name + " " + local_context)
         if matched_provider:
-            embedded_providers.add(matched_provider)
-        elif _KEY_PLACEHOLDER_RE.search(value) and provider != "unknown":
-            placeholder_providers.add(provider)
-
-    for provider, pattern in _API_KEY_VALUE_PATTERNS.items():
-        if pattern.search(attribute_context) or pattern.search(markup_context):
-            embedded_providers.add(provider)
+            if provider_context != "unknown" or _API_KEY_QUERY_RE.search(value):
+                embedded_providers.add(matched_provider)
+        elif _KEY_PLACEHOLDER_RE.search(value):
+            provider = provider_context if provider_context != "unknown" else _provider_name(value)
+            if provider != "unknown":
+                placeholder_providers.add(provider)
 
     for script_text in script_contexts:
         code_only = _strip_js_strings(script_text)
@@ -296,18 +311,19 @@ def _api_key_warnings(document: _Document, full_script_text: str, source_text: s
             if not matched_provider:
                 continue
             has_query_key = bool(_API_KEY_QUERY_RE.search(literal))
-            prefix = code_only[max(0, start - 160):start]
-            has_header = bool(_API_KEY_HEADER_RE.search(prefix))
-            if not has_header:
-                for _, previous_end, previous_literal in reversed(literals[:literal_index]):
-                    if start - previous_end > 160:
-                        break
-                    if _API_KEY_HEADER_RE.search(previous_literal) and re.search(r"[:,]\s*$", code_only[previous_end:start]):
-                        has_header = True
-                        break
+            has_header = False
+            for _, previous_end, previous_literal in reversed(literals[:literal_index]):
+                if start - previous_end > 160:
+                    break
+                if _API_KEY_HEADER_RE.search(previous_literal) and re.search(
+                    r"[:,]\s*$", code_only[previous_end:start]
+                ):
+                    has_header = True
+                    break
             if has_query_key or has_header:
                 embedded_providers.add(matched_provider)
 
+    warnings: list[AnalysisWarning] = []
     for provider in sorted(embedded_providers):
         warnings.append(AnalysisWarning(
             "API_KEY_EMBEDDED", "warn",
@@ -322,28 +338,35 @@ def _api_key_warnings(document: _Document, full_script_text: str, source_text: s
             confidence="high", params={"provider": provider, "counter_signals": []},
         ))
 
-    prompts: list[str] = []
+    prompt_providers: set[str] = set()
     for script_text in script_contexts:
         code_only = _strip_js_strings(script_text)
-        prompts.extend(
-            match.group(2)
-            for match in _KEY_PROMPT_RE.finditer(script_text)
-            if re.match(r"(?is)\b(?:window\.)?prompt\s*\(", code_only[match.start():])
+        for match in _KEY_PROMPT_RE.finditer(script_text):
+            if not re.match(r"(?is)\b(?:window\.)?prompt\s*\(", code_only[match.start():]):
+                continue
+            local_context = script_text[:match.start(2)] + " " + script_text[match.end(2):]
+            if _KEY_FIELD_RE.search(match.group(2)):
+                provider = _provider_name(match.group(2) + " " + local_context)
+                if provider != "unknown":
+                    prompt_providers.add(provider)
+
+    for tag, attrs in document.attributes:
+        if tag != "input" or (attrs.get("type") or "").casefold() not in {"password", "text"}:
+            continue
+        label_context = " ".join(
+            str(value or "") for name, value in attrs.items() if name != "value"
         )
-    has_key_input = any(
-        tag == "input"
-        and (attrs.get("type") or "").casefold() in {"password", "text"}
-        and _KEY_FIELD_RE.search(" ".join(str(value or "") for value in attrs.values()))
-        for tag, attrs in document.attributes
-    )
-    if (any(_KEY_FIELD_RE.search(prompt) for prompt in prompts) or has_key_input) and not embedded_providers:
-        provider = _provider_name(context)
-        if provider != "unknown":
-            warnings.append(AnalysisWarning(
-                "API_KEY_PROMPT", "info",
-                "The page requests an API key; user-entered secrets may be exposed to page scripts.",
-                confidence="medium", params={"provider": provider, "source": "page-prompt", "counter_signals": []},
-            ))
+        if _KEY_FIELD_RE.search(label_context):
+            provider = _provider_name(label_context)
+            if provider != "unknown":
+                prompt_providers.add(provider)
+
+    for provider in sorted(prompt_providers - embedded_providers):
+        warnings.append(AnalysisWarning(
+            "API_KEY_PROMPT", "info",
+            "The page requests an API key; user-entered secrets may be exposed to page scripts.",
+            confidence="medium", params={"provider": provider, "source": "page-prompt", "counter_signals": []},
+        ))
     return warnings
 
 
@@ -836,7 +859,7 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
             confidence="high" if explicit_keyboard_guidance else "medium",
             params={"input_modes": ["keyboard"], "counter_signals": []},
         ))
-    warnings.extend(_api_key_warnings(document, full_script_text, text))
+    warnings.extend(_api_key_warnings(document))
     if fixed_width:
         has_responsive_counter = document.has_viewport and bool(_RESPONSIVE_LAYOUT_RE.search("\n".join(style_texts)))
         warnings.append(AnalysisWarning(
