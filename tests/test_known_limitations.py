@@ -109,8 +109,46 @@ def test_five_previously_missing_inspect_codes_have_direct_positive_and_negative
         assert f'warning.code == "{code}"' in analyze_tests
 
 
+def test_v03_spec_and_known_limitations_share_scope_and_open_status() -> None:
+    spec = (ROOT / "docs" / "v0.3-spec.md").read_text(encoding="utf-8")
+    english, korean = (path.read_text(encoding="utf-8") for path in DOCS)
+
+    for field in ("**결정:**", "**근거:**", "**기각한 대안:**", "**검증 방법:**", "**실기 게이트:**"):
+        assert spec.count(field) == 3
+    for item in (
+        "가상 D패드",
+        "폴더 및 ZIP 프로젝트 입력",
+        "CDN 오프라인 번들링",
+        "다운로드 redirect scheme 검증",
+        "LAN IP 맵 상한",
+        "Python lockfile",
+        "의존성 라이선스 정보",
+        "APK manifest package 비교",
+        "`C2A_HOME` 권한 및 atomic replace 후 fsync",
+    ):
+        assert item in spec
+
+    for text, scope, pending in (
+        (
+            english,
+            ("virtual D-pad", "Keyboard-only HTML control", "folder/ZIP project input"),
+            "CDN offline bundling is included remains undecided",
+        ),
+        (
+            korean,
+            ("가상 D패드", "키보드 전용 HTML 조작", "폴더/ZIP 프로젝트 입력"),
+            "CDN 오프라인 번들링 포함 여부는 스파이크 결과를 찾지 못해 미결정",
+        ),
+    ):
+        assert "v0.3 P0" in text
+        assert "v0.3-spec.md" in text
+        for term in scope:
+            assert term in text
+        assert pending in text
+
+
 def test_known_limitations_and_readme_internal_links_resolve() -> None:
-    for path in (*DOCS, ROOT / "README.md", ROOT / "README.ko.md"):
+    for path in (*DOCS, ROOT / "docs" / "v0.3-spec.md", ROOT / "README.md", ROOT / "README.ko.md"):
         _check_local_links(path)
 
 
