@@ -2409,6 +2409,10 @@ for _obsolete_catalog_key in (
     "Install Location ",
     "Official Archive ",
     "not found.",
+    "To connect from another device, run c2a serve --host 0.0.0.0 --port {port} in a terminal.",
+    "Warning (1/3): The 0.0.0.0 binding receives requests from all network interfaces.",
+    "Warning (2/3): Other devices on the same Wi-Fi/LAN may also connect.",
+    "Warning (3/3): Do not share the token URL, and shut down the server when you are done using it.",
 ):
     EN.pop(_obsolete_catalog_key, None)
     KO.pop(_obsolete_catalog_key, None)

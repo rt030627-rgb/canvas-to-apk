@@ -16,6 +16,7 @@ import pytest
 from c2a.cli import _parser
 from c2a.errors import C2AError
 from c2a.web import server as server_module
+from c2a.web import share as share_module
 from c2a.web.preview import PreviewServer
 from c2a.web.server import create_app
 from c2a.web.share import (
@@ -97,6 +98,22 @@ def test_head_range_get_consumes_once_and_replay_is_uniform_404(tmp_path: Path) 
     assert session._closed is True
 
 
+@pytest.mark.parametrize("method", ["PATCH", "TRACE", "CONNECT", "BREW"])
+def test_unsupported_http_methods_return_empty_404(tmp_path: Path, method: str) -> None:
+    session = _session(tmp_path)
+    connection = http.client.HTTPConnection("127.0.0.1", session.port, timeout=3)
+    try:
+        connection.request(method, f"{DOWNLOAD_PATH}?token={session.token}")
+        response = connection.getresponse()
+        assert response.status == 404
+        assert response.read() == b""
+        assert response.getheader("Content-Length") == "0"
+        assert session._consumed is False
+    finally:
+        connection.close()
+        session.close()
+
+
 def test_content_disposition_strips_controls_paths_and_keeps_utf8_filename() -> None:
     hostile_name = "앱\r\n/../evil\\name\x7f"
     ascii_name, utf8_name = sanitized_download_names(hostile_name)
@@ -162,8 +179,36 @@ def _connection_refused(port: int) -> bool:
         return True
 
 
-def test_interrupted_get_can_retry_without_extending_original_ttl(
+def test_idle_connections_time_out_and_active_connection_limit_is_enforced(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(share_module, "SOCKET_TIMEOUT_SECONDS", 1.0)
+    monkeypatch.setattr(share_module, "MAX_ACTIVE_CONNECTIONS", 1)
+    session = _session(tmp_path)
+    idle = socket.create_connection(("127.0.0.1", session.port), timeout=2)
+    rejected = socket.create_connection(("127.0.0.1", session.port), timeout=2)
+    try:
+        assert _wait_until(lambda: session.httpd._connection_slots._value == 0)
+        rejected.settimeout(1)
+        assert rejected.recv(1) == b""
+        idle.settimeout(0.02)
+        with pytest.raises(socket.timeout):
+            idle.recv(1)
+        idle.settimeout(2)
+        assert idle.recv(1) == b""
+        assert _wait_until(lambda: session.httpd._connection_slots._value == 1)
+        assert _request_status(_url(session), method="HEAD") == 200
+    finally:
+        idle.close()
+        rejected.close()
+        session.close()
+
+
+@pytest.mark.parametrize("write_error", [BrokenPipeError, socket.timeout])
+def test_interrupted_or_timed_out_get_can_retry_without_extending_original_ttl(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    write_error: type[OSError],
 ) -> None:
     payload = b"x" * (2 * 1024 * 1024)
     session = _session(tmp_path, payload=payload)
@@ -172,8 +217,9 @@ def test_interrupted_get_can_retry_without_extending_original_ttl(
     interrupted_once = False
 
     class FailAfterOneChunk:
-        def __init__(self, wrapped):
+        def __init__(self, wrapped, error_type):
             self.wrapped = wrapped
+            self.error_type = error_type
             self.headers_complete = False
             self.body_writes = 0
 
@@ -181,7 +227,7 @@ def test_interrupted_get_can_retry_without_extending_original_ttl(
             if self.headers_complete:
                 self.body_writes += 1
                 if self.body_writes > 1:
-                    raise BrokenPipeError("simulated interrupted response stream")
+                    raise self.error_type("simulated interrupted response stream")
             written = self.wrapped.write(data)
             if data.endswith(b"\r\n\r\n"):
                 self.headers_complete = True
@@ -202,7 +248,7 @@ def test_interrupted_get_can_retry_without_extending_original_ttl(
         original_setup(handler)
         if handler.server is session.httpd and not interrupted_once:
             interrupted_once = True
-            handler.wfile = FailAfterOneChunk(handler.wfile)
+            handler.wfile = FailAfterOneChunk(handler.wfile, write_error)
 
     monkeypatch.setattr(socketserver.StreamRequestHandler, "setup", interrupt_first_response)
     try:
@@ -335,6 +381,15 @@ def test_api_share_start_address_choice_qr_stop_and_listener_close(
             start = client.post(f"/api/jobs/{JOB_ID}/share", headers=headers)
             assert start.status_code == 201
             payload = start.json()
+            status = client.get("/api/share/status", headers=headers)
+            assert status.status_code == 200
+            assert status.json() == {
+                "active": True,
+                "shareId": payload["shareId"],
+                "addresses": ["192.168.1.12", "fd12:3456::12"],
+                "preferredAddress": "fd12:3456::12",
+            }
+            assert "token" not in status.text.lower() and "url" not in status.text.lower()
             assert payload["addresses"] == ["192.168.1.12", "fd12:3456::12"]
             assert payload["preferredAddress"] == "fd12:3456::12"
             assert "token" not in start.text
@@ -373,6 +428,7 @@ def test_api_share_start_address_choice_qr_stop_and_listener_close(
             assert stopped.status_code == 200
             assert stopped.json() == {"stopped": True}
             assert app.state.share_session is None
+            assert client.get("/api/share/status", headers=headers).json() == {"active": False}
             with pytest.raises(OSError):
                 socket.create_connection(("127.0.0.1", listener_port), timeout=0.2)
 

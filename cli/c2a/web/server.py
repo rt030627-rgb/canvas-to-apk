@@ -1046,6 +1046,26 @@ def create_app(
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
         )
 
+    @app.get("/api/share/status")
+    async def phone_share_status():
+        with app.state.share_lock:
+            session = app.state.share_session
+            if session is None or not session.is_active:
+                return JSONResponse(
+                    {"active": False},
+                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+                )
+            status = {
+                "active": True,
+                "shareId": session.share_id,
+                "addresses": session.addresses,
+                "preferredAddress": session.preferred_ip,
+            }
+        return JSONResponse(
+            status,
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
     @app.post("/api/share/qr")
     async def phone_share_qr(request: Request):
         try:

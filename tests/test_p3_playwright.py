@@ -138,8 +138,6 @@ def test_send_to_phone_address_selection_svg_qr_and_stop(
                 assert "same Wi-Fi" in warning_text
                 assert "private networks" in warning_text
                 assert "AP/client isolation" in warning_text
-                assert page.locator("#lanValues").count() == 1
-                assert page.locator("#lanValues").is_hidden()
 
                 page.locator("#langKo").click()
                 page.wait_for_timeout(250)
@@ -160,12 +158,70 @@ def test_send_to_phone_address_selection_svg_qr_and_stop(
                 assert full_url not in progress_log
 
                 listener_port = session.port
+                first_share_id = session.share_id
+                page.reload(wait_until="networkidle")
+                page.wait_for_function(
+                    """() => !document.querySelector('#sharePanel').hidden
+                        && !document.querySelector('#shareStop').hidden
+                        && !document.querySelector('#shareQr').hidden
+                        && document.querySelector('#shareQr').complete
+                        && document.querySelector('#shareQr').naturalWidth > 0"""
+                )
+                assert page.evaluate("() => phoneShareId") == first_share_id
+                assert page.locator("#shareQr").is_visible()
                 page.locator("#shareStop").click()
                 page.locator("#shareStop").wait_for(state="hidden")
-                assert "Share stopped" in page.locator("#shareStatus").inner_text()
+                assert "Share stopped" in page.locator("#shareNotice").inner_text()
                 assert app.state.share_session is None
                 with pytest.raises(OSError):
                     socket.create_connection(("127.0.0.1", listener_port), timeout=0.2)
+
+                page.evaluate(
+                    """(jobId) => {
+                        window.currentJobId = jobId;
+                        reportCard({
+                            build: {package: "app.c2a.p3browser1", versionCode: 1, versionName: "1.0"},
+                            apk: {bytes: 17, permissions: [], permissionsSource: "aapt2 dump badging", allowBackup: true},
+                            metadata: {}, warnings: [], offline: {hosts: []}, icon: {source: "default"}
+                        });
+                    }""",
+                    JOB_ID,
+                )
+                orphan = page.evaluate(
+                    """async (jobId) => {
+                        const response = await langFetch(`/api/jobs/${jobId}/share`, {method: 'POST'});
+                        return {status: response.status, payload: await response.json()};
+                    }""",
+                    JOB_ID,
+                )
+                assert orphan["status"] == 201
+                with page.expect_response(
+                    lambda response: response.url.split("?", 1)[0].endswith(f"/api/jobs/{JOB_ID}/share")
+                    and response.request.method == "POST"
+                ) as failed_start:
+                    page.locator("#shareStart").click()
+                assert failed_start.value.status == 409
+                assert page.locator("#sharePanel").is_hidden()
+                assert page.locator("#shareNotice").is_visible()
+                assert "already active" in page.locator("#shareNotice").inner_text().lower()
+
+                orphan_session = app.state.share_session
+                assert orphan_session is not None
+                orphan_port = orphan_session.port
+                page.reload(wait_until="networkidle")
+                page.wait_for_function(
+                    """() => !document.querySelector('#sharePanel').hidden
+                        && !document.querySelector('#shareStop').hidden
+                        && !document.querySelector('#shareQr').hidden
+                        && document.querySelector('#shareQr').complete
+                        && document.querySelector('#shareQr').naturalWidth > 0"""
+                )
+                assert page.evaluate("() => phoneShareId") == orphan["payload"]["shareId"]
+                page.locator("#shareStop").click()
+                page.locator("#shareStop").wait_for(state="hidden")
+                assert app.state.share_session is None
+                with pytest.raises(OSError):
+                    socket.create_connection(("127.0.0.1", orphan_port), timeout=0.2)
             finally:
                 browser.close()
     finally:

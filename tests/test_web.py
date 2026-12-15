@@ -572,7 +572,10 @@ def test_public_root_has_no_token_and_install_guide_data_is_authenticated(
         assert "This app connects to the internet to display web pages." in root.text
         assert "Install from a computer (for developers)" in root.text
         assert root.text.count('<details class="technical-details"><summary>Technical details</summary>') == 2
-        assert "Connect the phone and computer to the same Wi‑Fi" in root.text
+        assert "Build an APK, then click Send to phone to create a temporary 10-minute download-only share." in root.text
+        assert 'id="shareNotice"' in root.text
+        assert root.text.index('id="shareNotice"') < root.text.index('id="sharePanel"')
+        assert "c2a serve --host 0.0.0.0" not in root.text
         assert "/guide/images/install-source-setting.svg" in root.text
         assert "/guide/images/install-confirmation-play-protect.svg" in root.text
         assert "illustrative diagram created for documentation" in root.text

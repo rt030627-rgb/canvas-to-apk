@@ -143,6 +143,21 @@ def test_obsolete_web_catalog_keys_are_removed_and_https_text_is_clean() -> None
         assert i18n.KO[key].endswith("HTTPS CDN만 허용됩니다.")
 
 
+def test_p3_legacy_serve_guidance_and_renderer_are_removed() -> None:
+    obsolete = (
+        "To connect from another device, run c2a serve --host 0.0.0.0 --port {port} in a terminal.",
+        "Warning (1/3): The 0.0.0.0 binding receives requests from all network interfaces.",
+        "Warning (2/3): Other devices on the same Wi-Fi/LAN may also connect.",
+        "Warning (3/3): Do not share the token URL, and shut down the server when you are done using it.",
+    )
+    assert all(key not in i18n.EN and key not in i18n.KO for key in obsolete)
+    html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "c2a serve --host 0.0.0.0" not in html
+    assert "function renderConnection(" not in html
+    assert "lanValues" not in html
+    assert _web_korean_dictionary()["Could not restore the active phone share."] == "활성 휴대폰 공유를 복구하지 못했습니다."
+
+
 def test_web_korean_catalog_has_no_mixed_language_residue() -> None:
     catalogs = _web_korean_catalogs()
     forbidden = ("All 채움", "확인할 수 None", "Allow됩니다", "Allow된", "APK Ready")

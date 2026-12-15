@@ -18,6 +18,8 @@ from qrcode.image.svg import SvgPathImage
 SESSION_TTL_SECONDS = 10 * 60
 FAILURE_WINDOW_SECONDS = 60.0
 MAX_FAILURES_PER_WINDOW = 10
+SOCKET_TIMEOUT_SECONDS = 30.0
+MAX_ACTIVE_CONNECTIONS = 16
 DOWNLOAD_PATH = "/download.apk"
 _CHUNK_SIZE = 64 * 1024
 _ULA_NETWORK = ipaddress.ip_network("fc00::/7")
@@ -77,13 +79,37 @@ def make_qr_svg(url: str) -> str:
     return qr.make_image(image_factory=SvgPathImage).to_string(encoding="unicode")
 
 
-class _DualStackHTTPServer(ThreadingHTTPServer):
+class _BoundedThreadingHTTPServer(ThreadingHTTPServer):
+    """Bound request threads so idle LAN clients cannot exhaust the process."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        self._connection_slots = threading.BoundedSemaphore(MAX_ACTIVE_CONNECTIONS)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request: socket.socket, client_address: tuple[str, int]) -> None:
+        if not self._connection_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._connection_slots.release()
+            raise
+
+    def process_request_thread(self, request: socket.socket, client_address: tuple[str, int]) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._connection_slots.release()
+
+
+class _DualStackHTTPServer(_BoundedThreadingHTTPServer):
     address_family = socket.AF_INET6
     daemon_threads = True
     allow_reuse_address = False
 
 
-class _IPv4HTTPServer(ThreadingHTTPServer):
+class _IPv4HTTPServer(_BoundedThreadingHTTPServer):
     address_family = socket.AF_INET
     daemon_threads = True
     allow_reuse_address = False
@@ -165,6 +191,10 @@ class LANShareSession:
             server_version = "c2a-download"
             sys_version = ""
 
+            def setup(self) -> None:
+                self.request.settimeout(SOCKET_TIMEOUT_SECONDS)
+                super().setup()
+
             def log_message(self, _format: str, *_args: object) -> None:
                 # Never emit the request target: it contains the bearer query token.
                 return
@@ -175,6 +205,15 @@ class LANShareSession:
             def log_error(self, _format: str, *_args: object) -> None:
                 # Keep request targets out of error logs as well.
                 return
+
+            def send_error(
+                self,
+                _code: int,
+                _message: str | None = None,
+                _explain: str | None = None,
+            ) -> None:
+                # BaseHTTPRequestHandler otherwise emits a 501 HTML page for unknown verbs.
+                self._send_empty(404)
 
             def _send_empty(self, status: int) -> None:
                 self.close_connection = True
