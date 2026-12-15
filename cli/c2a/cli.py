@@ -116,9 +116,10 @@ def _parser() -> argparse.ArgumentParser:
 
     build_parser = commands.add_parser("build", parents=[language_parent], help="Patch the HTML and generate a signed APK.")
     build_parser.add_argument("input", help="Single HTML file to build")
-    build_parser.add_argument("--name", required=True, help="App name to display in the launcher")
+    build_parser.add_argument("--name", help="App name to display in the launcher (otherwise use the locked profile or local HTML metadata)")
     build_parser.add_argument("--slug", help="Optional slug used to derive the package name")
     build_parser.add_argument("--package", help="Manually specify an 18-character package name")
+    build_parser.add_argument("--profile", dest="profile_id", help="Explicitly select a locked app profile")
     build_parser.add_argument("--fresh-package", action="store_true", help="Prompt for a new app package")
     build_parser.add_argument("--package-salt", help="4-digit hexadecimal salt for recreating the new package")
     icon_source = build_parser.add_mutually_exclusive_group()
@@ -127,7 +128,7 @@ def _parser() -> argparse.ArgumentParser:
     icon_source.add_argument("--glyph", help="1–2 character glyph icon")
     build_parser.add_argument("--bg", help="Icon and theme background color (#RRGGBB)")
     build_parser.add_argument("--fg", help="Glyph icon foreground color (#RRGGBB)")
-    build_parser.add_argument("--orientation", choices=("portrait", "auto", "landscape"), default="auto")
+    build_parser.add_argument("--orientation", choices=("portrait", "auto", "landscape"))
     build_parser.add_argument("--safe", choices=("pad", "immersive"), default="pad")
     build_parser.add_argument("--zoom", choices=("lock", "free"), default="free")
     build_parser.add_argument("--dark", choices=("auto", "off"), default="auto")
@@ -274,6 +275,8 @@ def _build_command(args: argparse.Namespace) -> int:
     options = build_module.BuildOptions(
         input_path=args.input,
         name=args.name,
+        profile_id=args.profile_id,
+        write_sidecar=True,
         slug=args.slug,
         package=args.package,
         fresh_package=args.fresh_package,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import os
 import re
@@ -22,6 +23,8 @@ from pathlib import Path
 from typing import Any
 
 from . import analyze as analyze_module
+from . import metadata as metadata_module
+from . import profiles as profiles_module
 from . import state
 from .apk import (
     read_manifest_values,
@@ -60,7 +63,11 @@ _PERMISSION_ELEMENTS = {
 @dataclass(frozen=True)
 class BuildOptions:
     input_path: str
-    name: str
+    name: str | None = None
+    profile_id: str | None = None
+    write_sidecar: bool = False
+    resolved_metadata: dict[str, Any] | None = None
+    icon_bytes: bytes | None = None
     slug: str | None = None
     package: str | None = None
     fresh_package: bool = False
@@ -70,7 +77,7 @@ class BuildOptions:
     glyph: str | None = None
     bg: str | None = None
     fg: str | None = None
-    orientation: str = "auto"
+    orientation: str | None = None
     safe: str = "pad"
     zoom: str = "free"
     dark: str = "auto"
@@ -152,6 +159,15 @@ def package_for_name(name: str, *, slug: str | None = None, salt: str | None = N
 
 
 def _package_and_salt(options: BuildOptions) -> tuple[str, str | None]:
+    if options.profile_id is not None:
+        profile = profiles_module.get_profile(options.profile_id)
+        if profile is None:
+            raise C2AError("E0504", f"The selected profile does not exist: {options.profile_id}", "Select an existing profile or create a new app.")
+        if options.package is not None and options.package != profile["package_id"]:
+            raise C2AError("E0504", "The selected profile and package ID conflict.", "Keep the profile's locked package ID or select another profile.")
+        if options.fresh_package:
+            raise C2AError("E0109", "A locked profile cannot be combined with --fresh-package.", "Create a new profile with --fresh-package.")
+        return profile["package_id"], None
     if options.package is not None:
         if options.fresh_package or options.package_salt is not None:
             raise C2AError(
@@ -423,6 +439,8 @@ def _build_report(
     warnings: list[dict[str, str]],
     icon_info: dict[str, Any],
     apk_info: dict[str, Any] | None,
+    profile_id: str | None = None,
+    metadata_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     transform_source = patched.report["transform"]
     transform = {
@@ -439,6 +457,7 @@ def _build_report(
             "id": build_id,
             "engine": engine,
             "package": package,
+            "profileId": profile_id,
             "packageSalt": package_salt,
             "startedAt": started_at,
             "durMs": timings,
@@ -449,6 +468,7 @@ def _build_report(
             "sha256": hashlib.sha256(raw).hexdigest(),
             "title": analysis.analysis.title,
         },
+        "metadata": metadata_info or {},
         "analysis": analysis.analysis.to_dict(),
         "transform": transform,
         "patches": _report_patches(patched),
@@ -463,11 +483,17 @@ def _build_report(
 def _render_icon(options: BuildOptions, background: str, foreground: str | None):
     icon_source = Path(options.icon).expanduser() if options.icon else None
     emoji = options.emoji
-    if icon_source is None and options.glyph is None and emoji is None:
+    image_source = None
+    if icon_source is None and options.icon_bytes is not None and options.glyph is None and emoji is None:
+        from PIL import Image
+
+        image_source = Image.open(io.BytesIO(options.icon_bytes))
+        image_source.load()
+    if icon_source is None and options.glyph is None and emoji is None and image_source is None:
         emoji = "🧪"
     try:
         return render_icon_set(
-            icon_source,
+            icon_source or image_source,
             emoji=emoji,
             glyph=options.glyph,
             bg=background,
@@ -512,6 +538,180 @@ def _ensure_valid_warnings(warnings: list[dict[str, Any]], *, strict: bool) -> N
             raise C2AError("E0201", warning.get("detail", "There is an error-level warning."), f"Warning {warning.get('code', '')}: resolve this warning.")
         if strict and warning.get("severity") == "warn":
             raise C2AError("E0201", warning.get("detail", "The warning was promoted to an error in strict mode."), f"Warning {warning.get('code', '')}: resolve this warning.")
+
+
+def _read_input_bytes(input_path_text: str) -> tuple[Path, bytes]:
+    input_path = Path(input_path_text).expanduser()
+    try:
+        return input_path, input_path.read_bytes()
+    except FileNotFoundError as exc:
+        raise C2AError("E0101", f"Input file not found: {input_path_text}", "Check the path and filename") from exc
+    except OSError as exc:
+        raise C2AError("E0101", f"Cannot read input file: {input_path_text}: {exc}", "Check file access permissions and the path") from exc
+
+
+def _profile_options(options: BuildOptions) -> dict[str, Any]:
+    names = (
+        "orientation", "safe", "zoom", "dark", "selectable", "select_scope", "jsx",
+        "transpiler", "react", "react_version", "icon_fit", "bg", "fg", "emoji",
+        "glyph", "no_backup", "strict_runtime", "strict_imports", "allow_multifile",
+    )
+    result: dict[str, Any] = {}
+    for name in names:
+        value = getattr(options, name)
+        if value is not None:
+            result[name] = list(value) if name == "select_scope" else value
+    return result
+
+
+def _apply_profile_options(options: BuildOptions, profile: dict[str, Any]) -> BuildOptions:
+    defaults: dict[str, Any] = {
+        "orientation": None, "safe": "pad", "zoom": "free", "dark": "auto",
+        "selectable": "auto", "select_scope": (), "jsx": "auto", "transpiler": "esbuild",
+        "react": "auto", "react_version": "18.3.1", "icon_fit": None, "bg": None,
+        "fg": None, "emoji": None, "glyph": None, "no_backup": False,
+        "strict_runtime": False, "strict_imports": False, "allow_multifile": False,
+    }
+    changes: dict[str, Any] = {}
+    for key, value in profile.get("options", {}).items():
+        if key in defaults and getattr(options, key) == defaults[key]:
+            changes[key] = tuple(value) if key == "select_scope" else value
+    return replace(options, **changes) if changes else options
+
+
+def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[str, Any], list[str], str | None]:
+    """Lock app identity first; resolve display metadata without network access."""
+    input_path, raw = _read_input_bytes(options.input_path)
+    metadata = metadata_module.extract_metadata(raw)
+    registry_was_present = profiles_module.registry_path().exists()
+    registry_profiles = profiles_module.list_profiles()
+    sidecar_path = profiles_module.sidecar_path(input_path)
+    sidecar = profiles_module.read_sidecar(sidecar_path)
+    notices: list[str] = []
+    selected: dict[str, Any] | None = None
+    fresh_salt: str | None = None
+    package_source = "selected profile"
+    locked_name_source: str | None = None
+
+    if options.fresh_package and options.package:
+        raise C2AError("E0109", "--package cannot be combined with --fresh-package.", "Specify one explicit package identity choice.")
+    if options.fresh_package and options.profile_id:
+        raise C2AError("E0109", "--profile cannot be combined with --fresh-package.", "Select a profile or create a new app, not both.")
+
+    if options.fresh_package:
+        name, name_source = metadata.name_value(explicit=options.name)
+        salt = options.package_salt.lower() if options.package_salt else os.urandom(2).hex()
+        package = package_for_name(name, slug=options.slug, salt=salt)
+        selected = profiles_module.create_profile(package, name, _profile_options(options))
+        fresh_salt = salt
+        package_source = "Package ID derived from name — profile locked"
+        locked_name_source = name_source
+        options = replace(options, package=package, profile_id=selected["profile_id"], fresh_package=False, package_salt=None)
+    elif options.profile_id:
+        selected = profiles_module.get_profile(options.profile_id)
+        if selected is None and sidecar and not registry_was_present:
+            selected = profiles_module.import_sidecar(sidecar)
+            if selected["profile_id"] != options.profile_id:
+                raise C2AError("E0504", "The selected profile ID differs from the valid HTML sidecar.", "Select the sidecar profile explicitly or resolve the conflict first.")
+        if selected is None:
+            raise C2AError("E0504", f"The selected profile is unavailable: {options.profile_id}", "Import a valid sidecar or select an existing profile.")
+        if options.package and options.package != selected["package_id"]:
+            raise C2AError("E0504", "The selected profile conflicts with the requested package ID.", "Select the matching profile or use --fresh-package for a new app.")
+        if sidecar and (sidecar["profile_id"], sidecar["package_id"]) != (selected["profile_id"], selected["package_id"]):
+            notices.append("The HTML sidecar points to a different profile; the explicitly selected registry profile was kept and the sidecar was not overwritten.")
+    elif sidecar and not registry_was_present:
+        if options.package and options.package != sidecar["package_id"]:
+            notices.append("The explicit --package differs from the HTML sidecar; the requested package was kept and the sidecar was not overwritten.")
+        else:
+            selected = profiles_module.import_sidecar(sidecar)
+            registry_profiles = profiles_module.list_profiles()
+    elif sidecar and registry_was_present:
+        match = next((item for item in registry_profiles if item["profile_id"] == sidecar["profile_id"]), None)
+        if match is None or match["package_id"] != sidecar["package_id"]:
+            if not options.package:
+                raise C2AError("E0504", "The HTML sidecar conflicts with the local profile registry.", "Select the intended profile explicitly; no profile was overwritten.")
+            notices.append("The explicit --package differs from the HTML sidecar or local registry; the requested package was kept and the sidecar was not overwritten.")
+        elif match != {key: sidecar[key] for key in ("profile_id", "package_id", "display_name", "options")}:
+            notices.append("The HTML sidecar differs from the local registry; the registry is authoritative.")
+        else:
+            selected = match
+
+    if selected is None and options.package:
+        selected = profiles_module.find_by_package(options.package)
+        if selected is None:
+            resolved_name, name_source = metadata.name_value(explicit=options.name)
+            selected = profiles_module.create_profile(options.package, resolved_name, _profile_options(options))
+            locked_name_source = name_source
+        package_source = "explicit --package"
+
+    if selected is None and registry_profiles:
+        exact = [item for item in registry_profiles if options.name and item["display_name"].casefold() == options.name.strip().casefold()]
+        if len(exact) == 1:
+            selected = exact[0]
+        elif len(registry_profiles) == 1 and options.profile_id is None:
+            selected = registry_profiles[0]
+        else:
+            raise C2AError("E0504", "More than one app profile is available or none matches this build.", "Select a profile with --profile or explicitly create a new app with --fresh-package.")
+
+    if selected is None:
+        if not registry_profiles and not sidecar:
+            # A missing registry next to old package state is ambiguous. Do not
+            # derive a new identity until the owner names the package to recover.
+            existing_state_files = [item for item in state.state_dir().glob("*.json") if item.name != "_meta.json"]
+            if existing_state_files:
+                raise C2AError("E0504", "The profile registry is missing while package state exists.", "Use --package for an exact package recovery, or restore a valid HTML sidecar.")
+        name, name_source = metadata.name_value(explicit=options.name)
+        package, fresh_salt = _package_and_salt(replace(options, name=name, profile_id=None))
+        selected = profiles_module.create_profile(package, name, _profile_options(options))
+        package_source = "Package ID derived from name — profile locked"
+        locked_name_source = name_source
+        options = replace(options, package=package, profile_id=selected["profile_id"], fresh_package=False, package_salt=None)
+
+    options = _apply_profile_options(options, selected)
+    explicit_name = options.name.strip() if isinstance(options.name, str) and options.name.strip() else None
+    if explicit_name:
+        name, name_source = metadata.name_value(explicit=explicit_name)
+    elif locked_name_source:
+        name, name_source = selected["display_name"], locked_name_source
+    else:
+        name, name_source = metadata.name_value(profile_name=selected["display_name"])
+    if explicit_name and explicit_name != selected["display_name"]:
+        selected = profiles_module.save_profile({**selected, "display_name": explicit_name, "options": _profile_options(options) or selected["options"]})
+    elif not selected["options"] and _profile_options(options):
+        selected = profiles_module.save_profile({**selected, "options": _profile_options(options)})
+
+    explicit_icon = bool(options.icon or options.emoji or options.glyph)
+    icon_bytes = None if explicit_icon else metadata.icon_bytes
+    icon_source = "explicit option" if explicit_icon else metadata.icon_source or "c2a default"
+    bg_value = options.bg if options.bg is not None else metadata.theme_color
+    bg_source = "explicit option" if options.bg is not None else (metadata.theme_color_source or "c2a default")
+    orientation = options.orientation or metadata.orientation or "auto"
+    orientation_source = "explicit option" if options.orientation else (metadata.orientation_source or "c2a default")
+    metadata_info = {
+        "name": {"value": name, "source": name_source},
+        "icon": {"source": icon_source, "dimensions": list(metadata.icon_dimensions) if icon_bytes is not None and metadata.icon_dimensions else None},
+        "themeColor": {"value": bg_value, "source": bg_source},
+        "orientation": {"value": orientation, "source": orientation_source},
+        "packageId": {"value": selected["package_id"], "source": package_source},
+    }
+    options = replace(
+        options,
+        name=name,
+        package=selected["package_id"],
+        profile_id=selected["profile_id"],
+        icon_bytes=icon_bytes,
+        bg=bg_value,
+        orientation=orientation,
+        resolved_metadata={**metadata_info, "packageSalt": fresh_salt},
+    )
+    sidecar_conflict = bool(
+        sidecar
+        and sidecar != {
+            key: selected[key]
+            for key in ("profile_id", "package_id", "display_name", "options")
+        }
+    )
+    return options, metadata_info, notices, str(sidecar_path) if options.write_sidecar and not options.dry_run and not sidecar_conflict else None
 
 
 def _write_report(path: Path, report: dict[str, Any]) -> None:
@@ -574,6 +774,8 @@ def _build_apk_unlocked(
     bg_override = _cli_color(options.bg, name="--bg")
     fg = _cli_color(options.fg, name="--fg")
     package, fresh_salt = _package_and_salt(options)
+    if options.resolved_metadata and options.resolved_metadata.get("packageSalt"):
+        fresh_salt = str(options.resolved_metadata["packageSalt"])
     input_path = Path(options.input_path).expanduser()
     try:
         raw = input_path.read_bytes()
@@ -684,7 +886,14 @@ def _build_apk_unlocked(
         icon_info["glyph"] = options.emoji or "🧪"
     emit_step(CheckResult("icon", "ok", "Generated 10 adaptive and 5 legacy icons"))
 
+    metadata_warnings = list(metadata_module.extract_metadata(raw).warnings)
+    if options.icon or options.emoji or options.glyph:
+        metadata_warnings = [
+            warning for warning in metadata_warnings
+            if warning.get("code") not in {"METADATA_ICON_LOW_RES", "METADATA_ICON_REJECTED"}
+        ]
     warnings = _merge_warnings(
+        metadata_warnings,
         slug_warnings,
         patched.report.get("warnings", []),
         tuple(icon_set.warnings),
@@ -714,6 +923,8 @@ def _build_apk_unlocked(
             warnings=warnings,
             icon_info=icon_info,
             apk_info=None,
+            profile_id=options.profile_id,
+            metadata_info=options.resolved_metadata,
         )
         _write_report(report_path, report)
         emit_step(CheckResult("report", "ok", str(report_path)))
@@ -878,6 +1089,8 @@ def _build_apk_unlocked(
             warnings=warnings,
             icon_info=icon_info,
             apk_info=apk_info,
+            profile_id=options.profile_id,
+            metadata_info=options.resolved_metadata,
         )
         saved_state = state.load(package)
         saved_state.update(
@@ -921,8 +1134,16 @@ def build_apk(
     on_step: Callable[[CheckResult], None] | None = None,
 ) -> BuildResult:
     """Serialize each package's version, keystore, and state transaction (B12)."""
-    package, fresh_salt = _package_and_salt(options)
-    if options.fresh_package and options.package_salt is None:
-        options = replace(options, package_salt=fresh_salt)
+    options, _metadata_info, profile_notices, sidecar_target = _prepare_build_options(options)
+    package, _fresh_salt = _package_and_salt(options)
     with state.package_lock(package):
-        return _build_apk_unlocked(options, on_step=on_step)
+        result = _build_apk_unlocked(options, on_step=on_step)
+    notices = [*result.notices, *profile_notices]
+    if sidecar_target:
+        profile = profiles_module.get_profile(options.profile_id or "")
+        if profile is not None:
+            try:
+                profiles_module.write_sidecar(options.input_path, profile)
+            except (C2AError, OSError) as exc:
+                notices.append(f"The APK is ready, but the profile sidecar could not be saved: {exc}")
+    return replace(result, notices=tuple(notices))

@@ -2585,6 +2585,47 @@ KO.update(
         "info": "정보",
     }
 )
+_P2_TRANSLATIONS = {
+    "--name": "--name",
+    "--profile": "--profile",
+    "App name to display in the launcher (otherwise use the locked profile or local HTML metadata)": "앱 이름(미지정 시 잠금 프로필 또는 로컬 HTML 메타데이터 사용)",
+    "The selected profile does not exist: ": "선택한 프로필이 없습니다: ",
+    "The selected profile and package ID conflict.": "선택한 프로필과 package ID가 일치하지 않습니다.",
+    "A locked profile cannot be combined with --fresh-package.": "잠금 프로필과 --fresh-package를 함께 사용할 수 없습니다.",
+    "--package cannot be combined with --fresh-package.": "--package와 --fresh-package를 함께 사용할 수 없습니다.",
+    "--profile cannot be combined with --fresh-package.": "--profile과 --fresh-package를 함께 사용할 수 없습니다.",
+    "The selected profile ID differs from the valid HTML sidecar.": "선택한 프로필 ID와 유효한 HTML sidecar의 ID가 다릅니다.",
+    "The selected profile conflicts with the requested package ID.": "선택한 프로필이 요청한 package ID와 충돌합니다.",
+    "The HTML sidecar points to a different profile; the explicitly selected registry profile was kept and the sidecar was not overwritten.": "HTML sidecar가 다른 프로필을 가리켜 명시적으로 선택한 레지스트리 프로필을 유지했고 sidecar는 덮어쓰지 않았습니다.",
+    "The HTML sidecar conflicts with the local profile registry.": "HTML sidecar가 로컬 프로필 레지스트리와 충돌합니다.",
+    "The HTML sidecar differs from the local registry; the registry is authoritative.": "HTML sidecar가 로컬 레지스트리와 다르므로 레지스트리를 우선합니다.",
+    "More than one app profile is available or none matches this build.": "사용 가능한 앱 프로필이 여러 개이거나 이 빌드와 일치하는 프로필이 없습니다.",
+    "The profile registry is missing while package state exists.": "package 상태가 남아 있지만 프로필 레지스트리가 없습니다.",
+    "Use --package for an exact package recovery, or restore a valid HTML sidecar.": "정확한 package 복구에는 --package를 사용하거나 유효한 HTML sidecar를 복원하세요.",
+    "Package ID derived from name — profile locked": "패키지 ID가 이름에서 파생됨 — 프로필 고정됨",
+    "explicit option": "명시 옵션",
+    "selected profile": "선택한 프로필",
+    "data URI manifest.name": "data URI manifest.name",
+    "HTML title": "HTML title",
+    "c2a default": "c2a 기본값",
+    "data URI manifest icon": "data URI manifest 아이콘",
+    "data URI favicon": "data URI favicon",
+    "HTML meta theme-color": "HTML meta theme-color",
+    "data URI manifest.theme_color": "data URI manifest.theme_color",
+    "data URI manifest.orientation": "data URI manifest.orientation",
+    "HTML data-orientation": "HTML data-orientation",
+    "The embedded icon is {width}x{height}px; icons from 32px to 95px are used with a quality warning.": "내장 아이콘 크기는 {width}x{height}px입니다. 32~95px 아이콘은 사용하되 품질 경고를 표시합니다.",
+    "Embedded icon was not selected: {exc}. The c2a default icon will be used.": "내장 아이콘을 선택하지 않았습니다: {exc}. c2a 기본 아이콘을 사용합니다.",
+    "The APK is ready, but the profile sidecar could not be saved: ": "APK는 준비됐지만 프로필 sidecar를 저장하지 못했습니다: ",
+    "Profile sidecar not ready": "프로필 sidecar가 아직 준비되지 않았습니다.",
+    "The profile sidecar JSON is invalid.": "프로필 sidecar JSON이 올바르지 않습니다.",
+    "The recovery request is invalid.": "복구 요청이 올바르지 않습니다.",
+    "Explicitly confirm one exact recovery candidate.": "정확한 복구 후보 하나를 명시적으로 확인하세요.",
+    "No exact state/certificate recovery candidate matches this package.": "이 package와 상태/인증서 지문이 정확히 일치하는 복구 후보가 없습니다.",
+    "The profile registry already contains records.": "프로필 레지스트리에 이미 기록이 있습니다.",
+}
+EN.update({key: key for key in _P2_TRANSLATIONS})
+KO.update(_P2_TRANSLATIONS)
 
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}")
 _TEMPLATE_CACHE: dict[str, re.Pattern[str]] = {}

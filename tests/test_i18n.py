@@ -514,6 +514,7 @@ def test_cli_accepts_language_before_or_after_subcommand(monkeypatch) -> None:
 
 def test_job_worker_binds_its_language_and_restores_context(tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("C2A_LANG", raising=False)
+    monkeypatch.setattr(i18n, "read_persisted_language", lambda: "en")
     seen: list[str] = []
     job_dir = tmp_path / "job"
     input_path = job_dir / "input" / "input.html"

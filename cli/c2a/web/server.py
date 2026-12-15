@@ -24,6 +24,8 @@ from starlette.datastructures import UploadFile
 
 from .. import __version__
 from .. import analyze as analyze_module
+from .. import metadata as metadata_module
+from .. import profiles as profiles_module
 from .. import toolchain as toolchain_module
 from ..errors import C2AError
 from ..i18n import (
@@ -46,6 +48,7 @@ MAX_REQUEST_BYTES = MAX_HTML_BYTES + MAX_ICON_BYTES + 1024 * 1024
 
 _ALLOWED_OPTIONS = {
     "slug",
+    "profile_id",
     "fresh_package",
     "package_salt",
     "bg",
@@ -622,6 +625,48 @@ def create_app(
             return _error("E0501", "Check the file permissions of C2A_HOME.", 500)
         return {"language": language}
 
+    @app.get("/api/profiles")
+    async def list_profiles_route():
+        try:
+            profiles = profiles_module.list_profiles()
+            candidates = profiles_module.recovery_candidates() if not profiles else []
+        except C2AError as exc:
+            return _error(exc.code, exc.msg, 409)
+        return {"schemaVersion": profiles_module.SCHEMA_VERSION, "profiles": profiles, "recoveryCandidates": candidates}
+
+    @app.post("/api/profiles/import")
+    async def import_profile_route(request: Request):
+        try:
+            value = await request.json()
+            profile = profiles_module.import_sidecar(value)
+        except C2AError as exc:
+            return _error(exc.code, exc.msg, 409)
+        except (ValueError, TypeError, UnicodeDecodeError):
+            return _error("E0104", "The profile sidecar JSON is invalid.", 422)
+        return {"profile": profile}
+
+    @app.post("/api/profiles/recover")
+    async def recover_profile_route(request: Request):
+        try:
+            value = await request.json()
+        except ValueError:
+            return _error("E0104", "The recovery request is invalid.", 422)
+        if not isinstance(value, dict) or value.get("confirm") is not True or not isinstance(value.get("package_id"), str):
+            return _error("E0104", "Explicitly confirm one exact recovery candidate.", 422)
+        try:
+            if profiles_module.registry_path().exists() and profiles_module.list_profiles():
+                return _error("E0504", "The profile registry already contains records.", 409)
+            candidate = next((item for item in profiles_module.recovery_candidates() if item["package_id"] == value["package_id"]), None)
+            if candidate is None:
+                return _error("E0504", "No exact state/certificate recovery candidate matches this package.", 409)
+            name = value.get("display_name")
+            if not isinstance(name, str) or not name.strip():
+                name = candidate["display_name"]
+            profile = profiles_module.create_profile(candidate["package_id"], name)
+        except C2AError as exc:
+            return _error(exc.code, exc.msg, 409)
+        return {"profile": profile, "certificateSha256": candidate["cert_sha256"]}
+
     def toolchain_snapshot() -> dict[str, Any]:
         status = toolchain_module.toolchain_status()
         with app.state.toolchain_lock:
@@ -722,11 +767,33 @@ def create_app(
                 input_path=input_path,
                 allow_multifile=True,
             )
+            metadata = metadata_module.extract_metadata(html_bytes)
+            profiles = profiles_module.list_profiles()
         except C2AError as exc:
-            return _error(exc.code, exc.msg, 422)
+            return _error(exc.code, exc.msg, 409 if exc.code == "E0504" else 422)
+        candidate_name = metadata.manifest_name or metadata.title
+        suggested_profiles = [
+            {"profile_id": item["profile_id"], "display_name": item["display_name"]}
+            for item in profiles
+            if candidate_name and item["display_name"].casefold() == candidate_name.casefold()
+        ]
         return {
             "schema": 2,
             "analysis": result.analysis.to_dict(),
+            "metadata": {
+                "title": metadata.title,
+                "manifestName": metadata.manifest_name,
+                "name": metadata.name_value()[0],
+                "nameSource": metadata.name_value()[1],
+                "iconSource": metadata.icon_source,
+                "iconDimensions": list(metadata.icon_dimensions) if metadata.icon_dimensions else None,
+                "themeColor": metadata.theme_color,
+                "themeColorSource": metadata.theme_color_source,
+                "orientation": metadata.orientation,
+                "orientationSource": metadata.orientation_source,
+                "warnings": [translate(warning["detail"]) for warning in metadata.warnings],
+            },
+            "profileSuggestions": suggested_profiles,
             "warnings": [
                 {
                     **warning.to_dict(),
@@ -819,8 +886,6 @@ def create_app(
             else:
                 return _error("E0104", "The request format is not supported.", 415)
             _validate_icon_sources(options, icon_uploaded=icon_bytes is not None)
-            if not name:
-                name = "Canvas App"
             job = app.state.jobs.submit(
                 html_bytes=html_bytes,
                 name=name,
@@ -914,6 +979,25 @@ def create_app(
             headers={
                 "Content-Disposition": f'attachment; filename="{filename}"',
                 "Accept-Ranges": "none",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    @app.get("/api/jobs/{job_id}/sidecar")
+    async def job_sidecar(job_id: str):
+        job, failure = get_job_or_error(job_id)
+        if failure:
+            return failure
+        profile_id = str((job.report or {}).get("build", {}).get("profileId") or "")
+        profile = profiles_module.get_profile(profile_id) if profile_id else None
+        if job.status != "done" or profile is None:
+            return _error("E0001", "Profile sidecar not ready", 409)
+        filename = "input.html.c2a.json"
+        return JSONResponse(
+            profiles_module.sidecar_for(profile),
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
             },

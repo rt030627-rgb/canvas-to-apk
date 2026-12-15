@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 from c2a import cli as cli_module
-from c2a import state
+from c2a import profiles, state
 from c2a.build import package_for_name
 from c2a.errors import C2AError
 from c2a.web import jobs as jobs_module
@@ -137,8 +137,13 @@ def test_cli_serve_uses_c2a_home_jobs_root_and_closes_resources(
     assert jobs.closed is True
 
 
-def _submit(manager: JobManager, name: str, html: str = "<html><body>gate</body></html>"):
-    return manager.submit(html_bytes=html.encode("utf-8"), name=name, options={})
+def _submit(
+    manager: JobManager,
+    name: str,
+    html: str = "<html><body>gate</body></html>",
+    options: dict[str, object] | None = None,
+):
+    return manager.submit(html_bytes=html.encode("utf-8"), name=name, options=options or {})
 
 
 def _wait(manager: JobManager, job_id: str, timeout: float = 120.0):
@@ -301,7 +306,7 @@ def test_three_concurrent_real_builds_succeed_with_each_progress_stage(
     _set_real_build_environment(monkeypatch, home)
     manager = JobManager(home / "web" / "jobs", max_workers=2)
     try:
-        jobs = [_submit(manager, f"G2 Concurrent {number}") for number in range(3)]
+        jobs = [_submit(manager, f"G2 Concurrent {number}", options={"fresh_package": True}) for number in range(3)]
         assert all(job.directory.parent == home / "web" / "jobs" for job in jobs)
         finished = [_wait(manager, job.id) for job in jobs]
         assert all(job.status == "done" for job in finished), [
@@ -547,7 +552,10 @@ def test_b12_same_package_versions_and_keystore_are_serialized_and_other_package
     manager = JobManager(home / "web" / "jobs", max_workers=2)
     try:
         same_name = "G2 Same Package"
-        same_jobs = [_submit(manager, same_name), _submit(manager, same_name)]
+        same_package = package_for_name(same_name)
+        same_profile = profiles.create_profile(same_package, same_name)
+        same_options = {"profile_id": same_profile["profile_id"]}
+        same_jobs = [_submit(manager, same_name, options=same_options), _submit(manager, same_name, options=same_options)]
         same_done = [_wait(manager, job.id) for job in same_jobs]
         assert all(job.status == "done" for job in same_done)
         same_versions = sorted(job.report["apk"]["versionCode"] for job in same_done)
@@ -563,7 +571,14 @@ def test_b12_same_package_versions_and_keystore_are_serialized_and_other_package
         assert len(list((home / "keys").glob("*.p12"))) == 1
 
         names = ("G2 Different Alpha", "G2 Different Beta")
-        different_jobs = [_submit(manager, name) for name in names]
+        different_profiles = {
+            name: profiles.create_profile(package_for_name(name), name)
+            for name in names
+        }
+        different_jobs = [
+            _submit(manager, name, options={"profile_id": different_profiles[name]["profile_id"]})
+            for name in names
+        ]
         different_done = [_wait(manager, job.id) for job in different_jobs]
         assert all(job.status == "done" for job in different_done)
         packages = [package_for_name(name) for name in names]

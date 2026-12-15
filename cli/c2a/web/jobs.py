@@ -166,16 +166,16 @@ def _job_build_process(
                 },
             )
 
-        # The lock covers package/version selection, persistent p12 creation,
-        # artifact verification, and state save in the existing build pipeline.
-        package, fresh_salt = build_module._package_and_salt(build_options)
-        if build_options.fresh_package and build_options.package_salt is None:
-            from dataclasses import replace
-
-            build_options = replace(build_options, package_salt=fresh_salt)
         if build_callable is None:
+            # build_apk locks the profile/package before metadata resolution,
+            # then covers keystore creation, verification, and state save.
             result = build_module.build_apk(build_options, on_step=on_step)
         else:
+            package, fresh_salt = build_module._package_and_salt(build_options)
+            if build_options.fresh_package and build_options.package_salt is None:
+                from dataclasses import replace
+
+                build_options = replace(build_options, package_salt=fresh_salt)
             with package_lock(package):
                 result = build_fn(build_options, on_step=on_step)
 
@@ -680,5 +680,6 @@ def report_summary(report: dict[str, Any], *, language: str | None = None) -> di
         "apk": report.get("apk"),
         "patches": report.get("patches", {}),
         "theme": report.get("theme", {}),
+        "metadata": report.get("metadata", {}),
     }
     return translate_value(result, language)
