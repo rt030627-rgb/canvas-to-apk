@@ -14,6 +14,7 @@ from urllib.parse import unquote_to_bytes
 from PIL import Image, UnidentifiedImageError
 
 _MAX_DATA_BYTES = 8 * 1024 * 1024
+MAX_DISPLAY_NAME_LENGTH = 40
 _COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 _SUPPORTED_ICON_MIME = {"image/png", "image/x-icon", "image/vnd.microsoft.icon", "image/ico"}
 
@@ -32,16 +33,34 @@ class AutoMetadata:
     orientation_source: str | None = None
     warnings: tuple[dict[str, str], ...] = ()
 
-    def name_value(self, *, explicit: str | None = None, profile_name: str | None = None) -> tuple[str, str]:
+    def name_details(
+        self,
+        *,
+        explicit: str | None = None,
+        profile_name: str | None = None,
+    ) -> tuple[str, str, bool, int]:
         if explicit and explicit.strip():
-            return explicit.strip(), "explicit option"
-        if profile_name and profile_name.strip():
-            return profile_name.strip(), "selected profile"
-        if self.manifest_name:
-            return self.manifest_name, "data URI manifest.name"
-        if self.title:
-            return self.title, "HTML title"
-        return "Canvas App", "c2a default"
+            value, source = explicit.strip(), "explicit option"
+        elif profile_name and profile_name.strip():
+            value, source = profile_name.strip(), "selected profile"
+        elif self.manifest_name:
+            value, source = self.manifest_name.strip(), "data URI manifest.name"
+        elif self.title:
+            value, source = self.title.strip(), "HTML title"
+        else:
+            value, source = "Canvas App", "c2a default"
+        original_length = len(value)
+        truncated = source in {"data URI manifest.name", "HTML title"} and original_length > MAX_DISPLAY_NAME_LENGTH
+        if truncated:
+            value = value[:MAX_DISPLAY_NAME_LENGTH]
+        return value, source, truncated, original_length
+
+    def name_value(self, *, explicit: str | None = None, profile_name: str | None = None) -> tuple[str, str]:
+        value, source, _truncated, _original_length = self.name_details(
+            explicit=explicit,
+            profile_name=profile_name,
+        )
+        return value, source
 
 
 class _MetadataParser(HTMLParser):

@@ -165,6 +165,36 @@ def test_web_korean_catalog_has_no_mixed_language_residue() -> None:
         assert merged[key].endswith("HTTPS CDN만 허용됩니다.")
 
 
+def test_p2_profile_errors_icon_rejection_and_name_truncation_are_localized() -> None:
+    with i18n.language_context("ko"):
+        damaged = i18n.translate("The profile registry is damaged or unsupported: /tmp/registry.json: schemaVersion must equal 1")
+        invalid_profile = i18n.translate("The profile record is invalid: display_name must contain 1 to 40 characters")
+        locked = i18n.translate("Package ID app.c2a.abcdefghij is already locked to another profile.")
+        sidecar = i18n.translate("The profile sidecar is invalid: /tmp/app.html.c2a.json: sidecar fields do not match schemaVersion 1")
+        icon = i18n.translate(
+            "Embedded icon was not selected: Favicon is too small for automatic selection: 31x31. "
+            "The c2a default icon will be used."
+        )
+        truncated = i18n.translate("Auto-filled app name was 55 characters; it was truncated to 40 characters.")
+
+    assert damaged.startswith("프로필 레지스트리가 손상되었거나 지원되지 않습니다:")
+    assert invalid_profile.startswith("프로필 레코드가 올바르지 않습니다:")
+    assert "1~40자" in i18n.translate("display_name must contain 1 to 40 characters", "ko")
+    assert locked == "package ID app.c2a.abcdefghij가 다른 프로필에 이미 잠겨 있습니다."
+    assert sidecar.startswith("프로필 sidecar가 올바르지 않습니다:")
+    assert "자동 선택 기준보다 작아 선택하지 않았습니다" in icon
+    assert truncated == "자동 입력된 앱 이름은 55자여서 40자로 잘랐습니다."
+    assert "잠금 프로필 선택됨" in i18n.translate(
+        "Locked profile selected · app.c2a.abcdefghij. Name source: selected profile. "
+        "Edit the name only to rename this app.",
+        "ko",
+    )
+    web_ko = _web_korean_dictionary()
+    assert "이름 출처:" in web_ko[
+        "Locked profile selected · {package}. Name source: {source}. Edit the name only to rename this app."
+    ]
+
+
 def test_hangul_detector_checks_raw_and_unicode_escaped_text() -> None:
     assert _has_hangul_or_escaped_hangul("한글")
     assert _has_hangul_or_escaped_hangul(r"\ud55c\uae00")

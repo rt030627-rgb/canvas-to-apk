@@ -385,5 +385,20 @@ async function refreshMetadataSuggestion(){
 fileInput.addEventListener('change',refreshMetadataSuggestion);htmlText.addEventListener('input',refreshMetadataSuggestion);$('fileTab').addEventListener('click',refreshMetadataSuggestion);$('pasteTab').addEventListener('click',refreshMetadataSuggestion);
 loadProfiles();
 </script>
+<script>
+const explicitOptionKeys=new Set();
+const originalMakeOptions=makeOptions;
+makeOptions=function(hasIconFile=false){const options=originalMakeOptions(hasIconFile);options.explicit_option_keys=Array.from(explicitOptionKeys);return options};
+const originalResetProfileOptions=resetProfileOptions;
+resetProfileOptions=function(saved={}){explicitOptionKeys.clear();return originalResetProfileOptions(saved)};
+for(const [id,key] of [['orientation','orientation'],['safe','safe'],['zoom','zoom'],['selectable','selectable'],['jsx','jsx'],['iconFit','icon_fit'],['bg','bg']]){const field=$(id);field.addEventListener(field.type==='color'?'input':'change',()=>{explicitOptionKeys.add(key);if(key==='orientation'||key==='bg')field.dataset.touched='true'})}
+emojiInput.addEventListener('input',()=>explicitOptionKeys.add('emoji'));
+glyphInput.addEventListener('input',()=>explicitOptionKeys.add('glyph'));
+profileSelect.addEventListener('change',()=>{const profile=profileRows.find(item=>item.profile_id===profileSelect.value);if(profile)showProfileStatus(localizeTemplate('Locked profile selected · {package}. Name source: {source}. Edit the name only to rename this app.',{package:profile.package_id,source:localize('selected profile')}))});
+Object.assign(KO,{
+"Locked profile selected · {package}. Name source: {source}. Edit the name only to rename this app.":"잠금 프로필 선택됨 · {package}. 이름 출처: {source}. 이름을 수정하면 이 앱의 표시 이름만 바뀝니다.",
+"Auto-filled app name was {length} characters; it was truncated to 40 characters.":"자동 입력된 앱 이름은 {length}자여서 40자로 잘랐습니다."
+});
+</script>
 </body>
 </html>

@@ -271,7 +271,19 @@ def _inspect_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def _build_command(args: argparse.Namespace) -> int:
+def _explicit_profile_option_keys(parser: argparse.ArgumentParser, argv: Sequence[str]) -> frozenset[str]:
+    """Return profile option destinations explicitly present on the command line."""
+    build_parser = parser._subparsers._group_actions[0].choices["build"]
+    supplied = {argument.partition("=")[0] for argument in argv if argument.startswith("-")}
+    return frozenset(
+        action.dest
+        for action in build_parser._actions
+        if action.dest in build_module.PROFILE_OPTION_KEYS
+        and supplied.intersection(action.option_strings)
+    )
+
+
+def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[str] = frozenset()) -> int:
     options = build_module.BuildOptions(
         input_path=args.input,
         name=args.name,
@@ -287,6 +299,7 @@ def _build_command(args: argparse.Namespace) -> int:
         bg=args.bg,
         fg=args.fg,
         orientation=args.orientation,
+        explicit_option_keys=explicit_option_keys,
         safe=args.safe,
         zoom=args.zoom,
         dark=args.dark,
@@ -474,7 +487,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.command == "inspect":
                 return _inspect_command(args)
             if args.command == "build":
-                return _build_command(args)
+                return _build_command(args, explicit_option_keys=_explicit_profile_option_keys(parser, arguments))
             if args.command == "serve":
                 return _serve_command(args)
             if args.command == "state":

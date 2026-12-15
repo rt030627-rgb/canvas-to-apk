@@ -526,12 +526,19 @@ def test_ten_consecutive_real_builds_keep_server_rss_growth_under_100mb(
     home = tmp_path / "c2a-home"
     _set_real_build_environment(monkeypatch, home)
     manager = JobManager(home / "web" / "jobs", max_workers=1)
+    profile = profiles.create_profile(package_for_name("G2 RSS sequence"), "G2 RSS sequence")
+    profile_options = {"profile_id": profile["profile_id"]}
     try:
         gc.collect()
         before = _read_rss_bytes()
         jobs = []
         for number in range(10):
-            job = _submit(manager, "G2 RSS sequence", f"<html><body>{number}</body></html>")
+            job = _submit(
+                manager,
+                "G2 RSS sequence",
+                f"<html><body>{number}</body></html>",
+                options=profile_options,
+            )
             finished = _wait(manager, job.id)
             assert finished.status == "done", finished.error
             jobs.append(finished)

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 from c2a import build as build_module
+from c2a import cli as cli_module
 from c2a import profiles, state
 from c2a.cli import _parser
 from c2a.errors import C2AError
@@ -92,3 +94,141 @@ def test_cli_name_is_optional() -> None:
     parsed = _parser().parse_args(["build", "app.html"])
 
     assert parsed.name is None
+
+
+def test_first_build_truncates_long_title_and_reports_it_without_registry_mutation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    title = "A" * 60
+    html = tmp_path / "long-title.html"
+    html.write_text(f"<html><head><title>{title}</title></head><body>Hello</body></html>", encoding="utf-8")
+
+    result = build_module.build_apk(
+        build_module.BuildOptions(input_path=str(html), dry_run=True, write_sidecar=True, out=str(tmp_path / "out"))
+    )
+
+    name = result.report["metadata"]["name"]
+    assert result.apk_path is None
+    assert name == {"value": title[:40], "source": "HTML title", "truncated": True, "originalLength": 60}
+    assert len(name["value"]) == 40
+    assert any(warning["code"] == "METADATA_NAME_TRUNCATED" for warning in result.report["warnings"])
+    assert any("60 characters" in notice and "truncated to 40" in notice for notice in result.notices)
+    assert not profiles.registry_path().exists()
+    assert not profiles.sidecar_path(html).exists()
+
+
+def test_first_build_persists_truncated_title_in_profile(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    title = "B" * 41
+    html = tmp_path / "persisted-long-title.html"
+    html.write_text(f"<html><head><title>{title}</title></head><body>Hello</body></html>", encoding="utf-8")
+
+    options, metadata, _, _ = build_module._prepare_build_options(
+        build_module.BuildOptions(input_path=str(html))
+    )
+    profile = profiles.get_profile(options.profile_id or "")
+
+    assert profile is not None
+    assert profile["display_name"] == title[:40]
+    assert metadata["name"] == {
+        "value": title[:40],
+        "source": "HTML title",
+        "truncated": True,
+        "originalLength": 41,
+    }
+
+
+def test_cli_does_not_auto_select_a_single_matching_profile(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    html = tmp_path / "existing.html"
+    html.write_text("<html><head><title>Existing App</title></head><body>Existing</body></html>", encoding="utf-8")
+    profile = profiles.create_profile("app.c2a.abcdefghij", "Existing App")
+
+    exit_code = cli_module.main(
+        ["build", str(html), "--dry-run", "--out", str(tmp_path / "out")]
+    )
+
+    error = capsys.readouterr().err
+    assert exit_code != 0
+    assert profile["profile_id"] in error
+    assert "--profile PROFILE_ID" in error
+    assert "--fresh-package" in error
+    assert len(profiles.list_profiles()) == 1
+
+
+def test_cli_collects_explicit_option_keys_from_supplied_flags() -> None:
+    parser = _parser()
+
+    assert cli_module._explicit_profile_option_keys(
+        parser,
+        ["build", "app.html", "--safe", "pad", "--orientation=auto"],
+    ) == frozenset({"safe", "orientation"})
+
+
+def test_explicit_default_option_and_profile_metadata_sources_are_preserved(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    html = tmp_path / "profiled.html"
+    html.write_text("<title>Profiled App</title>", encoding="utf-8")
+    profile = profiles.create_profile(
+        "app.c2a.abcdefghij",
+        "Profiled App",
+        {"safe": "immersive", "bg": "#123456", "orientation": "landscape"},
+    )
+
+    options, metadata, _, _ = build_module._prepare_build_options(
+        build_module.BuildOptions(
+            input_path=str(html),
+            profile_id=profile["profile_id"],
+            safe="pad",
+            explicit_option_keys=frozenset({"safe"}),
+        )
+    )
+
+    assert options.safe == "pad"
+    assert metadata["themeColor"] == {"value": "#123456", "source": "selected profile"}
+    assert metadata["orientation"] == {"value": "landscape", "source": "selected profile"}
+
+
+def test_dry_run_sidecar_recovery_never_creates_or_imports_registry_on_disk(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    html = tmp_path / "recover.html"
+    html.write_text("<title>Sidecar App</title>", encoding="utf-8")
+    sidecar = profiles.sidecar_for(
+        {
+            "profile_id": "sidecar-profile-1",
+            "package_id": "app.c2a.abcdefghij",
+            "display_name": "Sidecar App",
+            "options": {"safe": "immersive"},
+        }
+    )
+    sidecar_path = profiles.sidecar_path(html)
+    sidecar_path.write_text(json.dumps(sidecar), encoding="utf-8")
+    original_sidecar = sidecar_path.read_bytes()
+
+    options, _, _, sidecar_target = build_module._prepare_build_options(
+        build_module.BuildOptions(input_path=str(html), dry_run=True, write_sidecar=True)
+    )
+
+    assert options.profile_id == "sidecar-profile-1"
+    assert options.package == "app.c2a.abcdefghij"
+    assert options.safe == "immersive"
+    assert sidecar_target is None
+    assert not profiles.registry_path().exists()
+    assert not profiles.profiles_dir().exists()
+    assert sidecar_path.read_bytes() == original_sidecar

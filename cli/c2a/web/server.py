@@ -24,6 +24,7 @@ from starlette.datastructures import UploadFile
 
 from .. import __version__
 from .. import analyze as analyze_module
+from .. import build as build_module
 from .. import metadata as metadata_module
 from .. import profiles as profiles_module
 from .. import toolchain as toolchain_module
@@ -73,6 +74,7 @@ _ALLOWED_OPTIONS = {
     "strict",
     "strict_runtime",
     "strict_imports",
+    "explicit_option_keys",
 }
 
 
@@ -207,6 +209,14 @@ def _options_from_payload(value: Any) -> dict[str, Any]:
     if unexpected:
         raise C2AError("E0104", f"Unsupported options: {', '.join(sorted(unexpected))}", "Specify only P1 build options.")
     options = dict(value)
+    if "explicit_option_keys" in options:
+        keys = options["explicit_option_keys"]
+        if not isinstance(keys, list) or not all(isinstance(item, str) for item in keys):
+            raise C2AError("E0104", "explicit_option_keys must be an array of strings.", "Check the option values.")
+        unknown_keys = set(keys) - build_module.PROFILE_OPTION_KEYS
+        if unknown_keys:
+            raise C2AError("E0104", f"Unsupported explicit profile options: {', '.join(sorted(unknown_keys))}", "Check the option values.")
+        options["explicit_option_keys"] = frozenset(keys)
     if "select_scope" in options:
         if not isinstance(options["select_scope"], list) or not all(isinstance(item, str) for item in options["select_scope"]):
             raise C2AError("E0104", "select_scope must be an array of strings.", "Check the option values.")
@@ -771,27 +781,34 @@ def create_app(
             profiles = profiles_module.list_profiles()
         except C2AError as exc:
             return _error(exc.code, exc.msg, 409 if exc.code == "E0504" else 422)
-        candidate_name = metadata.manifest_name or metadata.title
+        candidate_name, name_source, name_truncated, original_name_length = metadata.name_details()
         suggested_profiles = [
             {"profile_id": item["profile_id"], "display_name": item["display_name"]}
             for item in profiles
             if candidate_name and item["display_name"].casefold() == candidate_name.casefold()
         ]
+        metadata_warnings = [translate(warning["detail"]) for warning in metadata.warnings]
+        if name_truncated:
+            metadata_warnings.append(
+                translate(f"Auto-filled app name was {original_name_length} characters; it was truncated to 40 characters.")
+            )
         return {
             "schema": 2,
             "analysis": result.analysis.to_dict(),
             "metadata": {
                 "title": metadata.title,
                 "manifestName": metadata.manifest_name,
-                "name": metadata.name_value()[0],
-                "nameSource": metadata.name_value()[1],
+                "name": candidate_name,
+                "nameSource": name_source,
+                "nameTruncated": name_truncated,
+                "nameOriginalLength": original_name_length if name_truncated else None,
                 "iconSource": metadata.icon_source,
                 "iconDimensions": list(metadata.icon_dimensions) if metadata.icon_dimensions else None,
                 "themeColor": metadata.theme_color,
                 "themeColorSource": metadata.theme_color_source,
                 "orientation": metadata.orientation,
                 "orientationSource": metadata.orientation_source,
-                "warnings": [translate(warning["detail"]) for warning in metadata.warnings],
+                "warnings": metadata_warnings,
             },
             "profileSuggestions": suggested_profiles,
             "warnings": [

@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import unicodedata
+import uuid
 import zipfile
 from collections import defaultdict
 from collections.abc import Callable, Iterator
@@ -49,6 +50,12 @@ _PACKAGE_PREFIX = "app.c2a."
 _PACKAGE_SUFFIX_SIZE = 10
 _PACKAGE_SALT_RE = re.compile(r"^[0-9a-fA-F]{4}$")
 _COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+PROFILE_OPTION_NAMES = (
+    "orientation", "safe", "zoom", "dark", "selectable", "select_scope", "jsx",
+    "transpiler", "react", "react_version", "icon_fit", "bg", "fg", "emoji",
+    "glyph", "no_backup", "strict_runtime", "strict_imports", "allow_multifile",
+)
+PROFILE_OPTION_KEYS = frozenset(PROFILE_OPTION_NAMES)
 _ICON_PATH_RE = re.compile(
     r"^res/mipmap-(?:mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi)-v4/"
     r"ic_launcher(?:_background|_foreground)?\.png$"
@@ -78,6 +85,7 @@ class BuildOptions:
     bg: str | None = None
     fg: str | None = None
     orientation: str | None = None
+    explicit_option_keys: frozenset[str] = frozenset()
     safe: str = "pad"
     zoom: str = "free"
     dark: str = "auto"
@@ -160,6 +168,8 @@ def package_for_name(name: str, *, slug: str | None = None, salt: str | None = N
 
 def _package_and_salt(options: BuildOptions) -> tuple[str, str | None]:
     if options.profile_id is not None:
+        if options.dry_run and options.package is not None:
+            return validate_package(options.package), None
         profile = profiles_module.get_profile(options.profile_id)
         if profile is None:
             raise C2AError("E0504", f"The selected profile does not exist: {options.profile_id}", "Select an existing profile or create a new app.")
@@ -551,13 +561,8 @@ def _read_input_bytes(input_path_text: str) -> tuple[Path, bytes]:
 
 
 def _profile_options(options: BuildOptions) -> dict[str, Any]:
-    names = (
-        "orientation", "safe", "zoom", "dark", "selectable", "select_scope", "jsx",
-        "transpiler", "react", "react_version", "icon_fit", "bg", "fg", "emoji",
-        "glyph", "no_backup", "strict_runtime", "strict_imports", "allow_multifile",
-    )
     result: dict[str, Any] = {}
-    for name in names:
+    for name in PROFILE_OPTION_NAMES:
         value = getattr(options, name)
         if value is not None:
             result[name] = list(value) if name == "select_scope" else value
@@ -565,18 +570,45 @@ def _profile_options(options: BuildOptions) -> dict[str, Any]:
 
 
 def _apply_profile_options(options: BuildOptions, profile: dict[str, Any]) -> BuildOptions:
-    defaults: dict[str, Any] = {
-        "orientation": None, "safe": "pad", "zoom": "free", "dark": "auto",
-        "selectable": "auto", "select_scope": (), "jsx": "auto", "transpiler": "esbuild",
-        "react": "auto", "react_version": "18.3.1", "icon_fit": None, "bg": None,
-        "fg": None, "emoji": None, "glyph": None, "no_backup": False,
-        "strict_runtime": False, "strict_imports": False, "allow_multifile": False,
-    }
     changes: dict[str, Any] = {}
     for key, value in profile.get("options", {}).items():
-        if key in defaults and getattr(options, key) == defaults[key]:
+        if key in PROFILE_OPTION_KEYS and key not in options.explicit_option_keys:
             changes[key] = tuple(value) if key == "select_scope" else value
     return replace(options, **changes) if changes else options
+
+
+def _create_build_profile(
+    package_id: str,
+    display_name: str,
+    options: dict[str, Any],
+    *,
+    dry_run: bool,
+) -> dict[str, Any]:
+    if not dry_run:
+        return profiles_module.create_profile(package_id, display_name, options)
+    normalized = profiles_module.sidecar_for(
+        {
+            "profile_id": uuid.uuid4().hex,
+            "package_id": package_id,
+            "display_name": display_name,
+            "options": options,
+        }
+    )
+    return {key: normalized[key] for key in ("profile_id", "package_id", "display_name", "options")}
+
+
+def _save_build_profile(profile: dict[str, Any], *, dry_run: bool) -> dict[str, Any]:
+    if not dry_run:
+        return profiles_module.save_profile(profile)
+    normalized = profiles_module.sidecar_for(profile)
+    return {key: normalized[key] for key in ("profile_id", "package_id", "display_name", "options")}
+
+
+def _import_build_sidecar(sidecar: dict[str, Any], *, dry_run: bool) -> dict[str, Any]:
+    if not dry_run:
+        return profiles_module.import_sidecar(sidecar)
+    normalized = profiles_module.read_sidecar_from_value(sidecar)
+    return {key: normalized[key] for key in ("profile_id", "package_id", "display_name", "options")}
 
 
 def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[str, Any], list[str], str | None]:
@@ -592,6 +624,8 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
     fresh_salt: str | None = None
     package_source = "selected profile"
     locked_name_source: str | None = None
+    name_truncated = False
+    original_name_length = 0
 
     if options.fresh_package and options.package:
         raise C2AError("E0109", "--package cannot be combined with --fresh-package.", "Specify one explicit package identity choice.")
@@ -599,10 +633,10 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
         raise C2AError("E0109", "--profile cannot be combined with --fresh-package.", "Select a profile or create a new app, not both.")
 
     if options.fresh_package:
-        name, name_source = metadata.name_value(explicit=options.name)
+        name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=options.name)
         salt = options.package_salt.lower() if options.package_salt else os.urandom(2).hex()
         package = package_for_name(name, slug=options.slug, salt=salt)
-        selected = profiles_module.create_profile(package, name, _profile_options(options))
+        selected = _create_build_profile(package, name, _profile_options(options), dry_run=options.dry_run)
         fresh_salt = salt
         package_source = "Package ID derived from name — profile locked"
         locked_name_source = name_source
@@ -610,7 +644,7 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
     elif options.profile_id:
         selected = profiles_module.get_profile(options.profile_id)
         if selected is None and sidecar and not registry_was_present:
-            selected = profiles_module.import_sidecar(sidecar)
+            selected = _import_build_sidecar(sidecar, dry_run=options.dry_run)
             if selected["profile_id"] != options.profile_id:
                 raise C2AError("E0504", "The selected profile ID differs from the valid HTML sidecar.", "Select the sidecar profile explicitly or resolve the conflict first.")
         if selected is None:
@@ -623,7 +657,7 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
         if options.package and options.package != sidecar["package_id"]:
             notices.append("The explicit --package differs from the HTML sidecar; the requested package was kept and the sidecar was not overwritten.")
         else:
-            selected = profiles_module.import_sidecar(sidecar)
+            selected = _import_build_sidecar(sidecar, dry_run=options.dry_run)
             registry_profiles = profiles_module.list_profiles()
     elif sidecar and registry_was_present:
         match = next((item for item in registry_profiles if item["profile_id"] == sidecar["profile_id"]), None)
@@ -639,19 +673,21 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
     if selected is None and options.package:
         selected = profiles_module.find_by_package(options.package)
         if selected is None:
-            resolved_name, name_source = metadata.name_value(explicit=options.name)
-            selected = profiles_module.create_profile(options.package, resolved_name, _profile_options(options))
+            resolved_name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=options.name)
+            selected = _create_build_profile(options.package, resolved_name, _profile_options(options), dry_run=options.dry_run)
             locked_name_source = name_source
         package_source = "explicit --package"
 
     if selected is None and registry_profiles:
-        exact = [item for item in registry_profiles if options.name and item["display_name"].casefold() == options.name.strip().casefold()]
-        if len(exact) == 1:
-            selected = exact[0]
-        elif len(registry_profiles) == 1 and options.profile_id is None:
-            selected = registry_profiles[0]
-        else:
-            raise C2AError("E0504", "More than one app profile is available or none matches this build.", "Select a profile with --profile or explicitly create a new app with --fresh-package.")
+        candidates = "; ".join(
+            f"{item['display_name']} (--profile {item['profile_id']}, {item['package_id']})"
+            for item in registry_profiles
+        )
+        raise C2AError(
+            "E0504",
+            f"No profile was selected. Candidate profiles: {candidates}",
+            "Specify --profile PROFILE_ID or use --fresh-package.",
+        )
 
     if selected is None:
         if not registry_profiles and not sidecar:
@@ -660,9 +696,9 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
             existing_state_files = [item for item in state.state_dir().glob("*.json") if item.name != "_meta.json"]
             if existing_state_files:
                 raise C2AError("E0504", "The profile registry is missing while package state exists.", "Use --package for an exact package recovery, or restore a valid HTML sidecar.")
-        name, name_source = metadata.name_value(explicit=options.name)
+        name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=options.name)
         package, fresh_salt = _package_and_salt(replace(options, name=name, profile_id=None))
-        selected = profiles_module.create_profile(package, name, _profile_options(options))
+        selected = _create_build_profile(package, name, _profile_options(options), dry_run=options.dry_run)
         package_source = "Package ID derived from name — profile locked"
         locked_name_source = name_source
         options = replace(options, package=package, profile_id=selected["profile_id"], fresh_package=False, package_salt=None)
@@ -670,25 +706,39 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
     options = _apply_profile_options(options, selected)
     explicit_name = options.name.strip() if isinstance(options.name, str) and options.name.strip() else None
     if explicit_name:
-        name, name_source = metadata.name_value(explicit=explicit_name)
+        name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=explicit_name)
     elif locked_name_source:
         name, name_source = selected["display_name"], locked_name_source
     else:
-        name, name_source = metadata.name_value(profile_name=selected["display_name"])
+        name, name_source, name_truncated, original_name_length = metadata.name_details(profile_name=selected["display_name"])
     if explicit_name and explicit_name != selected["display_name"]:
-        selected = profiles_module.save_profile({**selected, "display_name": explicit_name, "options": _profile_options(options) or selected["options"]})
+        selected = _save_build_profile({**selected, "display_name": explicit_name, "options": _profile_options(options) or selected["options"]}, dry_run=options.dry_run)
     elif not selected["options"] and _profile_options(options):
-        selected = profiles_module.save_profile({**selected, "options": _profile_options(options)})
+        selected = _save_build_profile({**selected, "options": _profile_options(options)}, dry_run=options.dry_run)
+
+    if name_truncated:
+        notices.append(f"Auto-filled app name was {original_name_length} characters; it was truncated to 40 characters.")
 
     explicit_icon = bool(options.icon or options.emoji or options.glyph)
     icon_bytes = None if explicit_icon else metadata.icon_bytes
     icon_source = "explicit option" if explicit_icon else metadata.icon_source or "c2a default"
     bg_value = options.bg if options.bg is not None else metadata.theme_color
-    bg_source = "explicit option" if options.bg is not None else (metadata.theme_color_source or "c2a default")
+    bg_source = (
+        "explicit option" if "bg" in options.explicit_option_keys
+        else "selected profile" if "bg" in selected["options"]
+        else metadata.theme_color_source or "c2a default"
+    )
     orientation = options.orientation or metadata.orientation or "auto"
-    orientation_source = "explicit option" if options.orientation else (metadata.orientation_source or "c2a default")
+    orientation_source = (
+        "explicit option" if "orientation" in options.explicit_option_keys
+        else "selected profile" if "orientation" in selected["options"]
+        else metadata.orientation_source or "c2a default"
+    )
+    name_info: dict[str, Any] = {"value": name, "source": name_source}
+    if name_truncated:
+        name_info.update({"truncated": True, "originalLength": original_name_length})
     metadata_info = {
-        "name": {"value": name, "source": name_source},
+        "name": name_info,
         "icon": {"source": icon_source, "dimensions": list(metadata.icon_dimensions) if icon_bytes is not None and metadata.icon_dimensions else None},
         "themeColor": {"value": bg_value, "source": bg_source},
         "orientation": {"value": orientation, "source": orientation_source},
@@ -887,6 +937,18 @@ def _build_apk_unlocked(
     emit_step(CheckResult("icon", "ok", "Generated 10 adaptive and 5 legacy icons"))
 
     metadata_warnings = list(metadata_module.extract_metadata(raw).warnings)
+    name_metadata = (options.resolved_metadata or {}).get("name", {})
+    if isinstance(name_metadata, dict) and name_metadata.get("truncated"):
+        metadata_warnings.append(
+            {
+                "code": "METADATA_NAME_TRUNCATED",
+                "severity": "warn",
+                "detail": (
+                    f"Auto-filled app name was {name_metadata.get('originalLength', 41)} characters; "
+                    "it was truncated to 40 characters."
+                ),
+            }
+        )
     if options.icon or options.emoji or options.glyph:
         metadata_warnings = [
             warning for warning in metadata_warnings

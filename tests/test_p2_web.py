@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 from c2a import profiles
-from c2a.web.server import create_app
+from c2a.errors import C2AError
+from c2a.web.server import _options_from_payload, create_app
 from fastapi.testclient import TestClient
 
 TOKEN = "p2-local-test-token"
@@ -63,6 +64,43 @@ def test_metadata_and_report_user_strings_use_text_nodes_not_html(
         assert "item.textContent=localizeTemplate('Suggested match: {name} · not selected'" in ui
         assert "strong.textContent=localize(label);item.append(strong,document.createTextNode(String(value)))" in ui
         assert "function reportCard(report)" in ui
+
+
+def test_long_metadata_prefill_and_profile_suggestion_use_the_same_40_character_name(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    long_title = "A" * 55
+    profiles.create_profile("app.c2a.abcdefghij", long_title[:40])
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "web")
+
+    with TestClient(app, base_url=BASE) as client:
+        response = client.post(
+            "/api/inspect",
+            headers=_headers(),
+            json={"html": f"<html><head><title>{long_title}</title></head><body>Hello</body></html>"},
+        )
+
+    assert response.status_code == 200
+    metadata = response.json()["metadata"]
+    assert metadata["name"] == long_title[:40]
+    assert len(metadata["name"]) == 40
+    assert metadata["nameSource"] == "HTML title"
+    assert metadata["nameTruncated"] is True
+    assert metadata["nameOriginalLength"] == 55
+    assert any("55 characters" in warning and "truncated to 40" in warning for warning in metadata["warnings"])
+    assert response.json()["profileSuggestions"] == [
+        {"profile_id": profiles.list_profiles()[0]["profile_id"], "display_name": long_title[:40]}
+    ]
+
+
+def test_explicit_profile_option_keys_are_validated_and_forwarded() -> None:
+    result = _options_from_payload({"safe": "pad", "explicit_option_keys": ["safe", "orientation"]})
+
+    assert result["explicit_option_keys"] == frozenset({"safe", "orientation"})
+    with pytest.raises(C2AError, match="Unsupported explicit profile options"):
+        _options_from_payload({"explicit_option_keys": ["package"]})
 
 
 def test_recovery_api_requires_confirmed_exact_candidate(
