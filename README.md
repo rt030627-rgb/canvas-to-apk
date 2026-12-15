@@ -30,22 +30,22 @@ The local web UI shows an approximate Android-sized preview as soon as you load 
 
 ### Desktop app
 
-Download the [v0.1.6 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.1.6) and run the installer for your system.
+Download the [v0.2.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0) and run the installer for your system.
 
 - **Windows:** run the `.exe` installer.
-- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.1.6_amd64.deb`.
+- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.2.0_amd64.deb`.
 - **Other Linux distributions:** make the `.AppImage` executable and launch it:
   ```bash
-  chmod +x ./c2a_0.1.6_amd64.AppImage
-  ./c2a_0.1.6_amd64.AppImage
+  chmod +x ./c2a_0.2.0_amd64.AppImage
+  ./c2a_0.2.0_amd64.AppImage
   ```
 
 ### Python CLI and local web UI
 
-Python 3.11 or newer is required. Download the `c2a-0.1.6` wheel from the [v0.1.6 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.1.6), then install it with the web UI extra and prepare the Android build tools and Java 17:
+Python 3.11 or newer is required. Download the `c2a-0.2.0` wheel from the [v0.2.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0), then install it with the web UI extra and prepare the Android build tools and Java 17:
 
 ```bash
-python -m pip install "./c2a-0.1.6-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.2.0-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve
@@ -55,7 +55,7 @@ Open the local URL printed by `c2a serve` in your browser. The server listens on
 
 ### Web UI workflow
 
-The feature flow below describes the c2a v0.2 code; the release download links above remain at v0.1.6. Load one standalone HTML file, review the suggested app name and inspect warnings, then explicitly choose a profile before updating an existing app. Build the APK and either download it or choose **Send to phone**. QR delivery requires the phone and computer to share a reachable Wi-Fi network. For USB installation, enable USB debugging, approve the phone prompt, refresh the device list, select the device, and use **Build & install**. The **Guide** button in the UI summarizes these steps. See [known limitations](docs/known-limitations.md) for the network, signing-key, ADB, and inspect boundaries.
+Load one standalone HTML file, review the suggested app name and inspect warnings, then explicitly choose a profile before updating an existing app. Build the APK and either download it or choose **Send to phone**. QR delivery requires the phone and computer to share a reachable Wi-Fi network. For USB installation, enable USB debugging, approve the phone prompt, refresh the device list, select the device, and use **Build & install**. The **Guide** button in the UI summarizes these steps. See [known limitations](docs/known-limitations.md) for the network, signing-key, ADB, and inspect boundaries.
 
 The advanced options **Keep screen on** and **Allow media autoplay** are opt-in. The first can use more battery; the second can start media with sound. Inspect can suggest autoplay support when it detects an actual autoplay element, but does not enable it automatically.
 

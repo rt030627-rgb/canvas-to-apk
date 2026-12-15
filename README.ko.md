@@ -30,22 +30,22 @@ Gemini Canvas·Claude Artifacts 등에서 만든 단일 HTML 앱을 Android APK�
 
 ### 데스크톱 앱
 
-[v0.1.6 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.1.6)에서 운영체제에 맞는 설치 파일을 받으세요.
+[v0.2.0 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0)에서 운영체제에 맞는 설치 파일을 받으세요.
 
 - **Windows:** `.exe` 설치 프로그램을 실행합니다.
-- **Ubuntu/Debian:** `.deb` 패키지를 설치합니다. 예: `sudo apt install ./c2a_0.1.6_amd64.deb`
+- **Ubuntu/Debian:** `.deb` 패키지를 설치합니다. 예: `sudo apt install ./c2a_0.2.0_amd64.deb`
 - **기타 Linux:** `.AppImage`에 실행 권한을 주고 실행합니다.
   ```bash
-  chmod +x ./c2a_0.1.6_amd64.AppImage
-  ./c2a_0.1.6_amd64.AppImage
+  chmod +x ./c2a_0.2.0_amd64.AppImage
+  ./c2a_0.2.0_amd64.AppImage
   ```
 
 ### Python CLI와 로컬 웹 UI
 
-Python 3.11 이상이 필요합니다. [v0.1.6 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.1.6)에서 `c2a-0.1.6` wheel을 받은 뒤 웹 UI 추가 기능과 함께 설치하고 Android 빌드 도구와 Java 17을 준비합니다.
+Python 3.11 이상이 필요합니다. [v0.2.0 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.0)에서 `c2a-0.2.0` wheel을 받은 뒤 웹 UI 추가 기능과 함께 설치하고 Android 빌드 도구와 Java 17을 준비합니다.
 
 ```bash
-python -m pip install "./c2a-0.1.6-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.2.0-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve
@@ -55,7 +55,7 @@ c2a serve
 
 ### 웹 UI 사용 순서
 
-아래 기능 설명은 c2a v0.2 코드 기준이며, 위 릴리스 다운로드 링크는 계속 v0.1.6을 가리킵니다. 독립 HTML 파일 1개를 불러오고, 제안된 앱 이름과 inspect 경고를 확인한 뒤 기존 앱을 업데이트하려면 프로필을 직접 선택하세요. APK를 빌드한 다음 다운로드하거나 **휴대폰으로 보내기**를 선택합니다. QR 전달을 사용하려면 휴대폰과 PC가 서로 접속할 수 있는 같은 Wi-Fi에 연결돼 있어야 합니다. USB 설치는 USB 디버깅을 켜고 휴대폰의 승인 요청을 허용한 뒤, 기기 목록을 새로고침하고 기기를 선택해 **빌드 및 설치**를 누르세요. UI의 **가이드** 버튼에서도 절차를 확인할 수 있습니다. 네트워크·서명 키·ADB·inspect 경계는 [알려진 한계](docs/known-limitations.ko.md)를 참고하세요.
+독립 HTML 파일 1개를 불러오고, 제안된 앱 이름과 inspect 경고를 확인한 뒤 기존 앱을 업데이트하려면 프로필을 직접 선택하세요. APK를 빌드한 다음 다운로드하거나 **휴대폰으로 보내기**를 선택합니다. QR 전달을 사용하려면 휴대폰과 PC가 서로 접속할 수 있는 같은 Wi-Fi에 연결돼 있어야 합니다. USB 설치는 USB 디버깅을 켜고 휴대폰의 승인 요청을 허용한 뒤, 기기 목록을 새로고침하고 기기를 선택해 **빌드 및 설치**를 누르세요. UI의 **가이드** 버튼에서도 절차를 확인할 수 있습니다. 네트워크·서명 키·ADB·inspect 경계는 [알려진 한계](docs/known-limitations.ko.md)를 참고하세요.
 
 고급 옵션의 **화면 켜짐 유지**와 **미디어 자동 재생 허용**은 직접 켜야 적용됩니다. 화면 켜짐 유지는 배터리 소모를 늘릴 수 있고, 미디어 자동 재생은 소리를 포함해 재생을 시작할 수 있습니다. inspect는 실제 자동 재생 요소를 감지했을 때 제안만 표시하며 자동으로 적용하지 않습니다.
 
