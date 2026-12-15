@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import ctypes
 import json
 import locale
@@ -74,7 +75,13 @@ class _ACCESS_ALLOWED_ACE(ctypes.Structure):
 
 def _command_encoding() -> str:
     """Use Windows OEM decoding for console tools even when PYTHONUTF8 is enabled."""
-    return "oem" if os.name == "nt" else locale.getpreferredencoding(False)
+    if os.name == "nt":
+        try:
+            codecs.lookup("oem")
+        except LookupError:
+            return locale.getpreferredencoding(False) or "utf-8"
+        return "oem"
+    return locale.getpreferredencoding(False) or "utf-8"
 
 
 def _home_candidate() -> Path:

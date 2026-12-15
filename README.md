@@ -2,40 +2,53 @@
 
 Convert a standalone HTML app into an Android APK with a desktop app, local web UI, or command-line tools.
 
-## Features
+[![CI](https://github.com/rt030627-rgb/canvas-to-apk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rt030627-rgb/canvas-to-apk/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/rt030627-rgb/canvas-to-apk?display_name=tag)](https://github.com/rt030627-rgb/canvas-to-apk/releases)
+[![License: MIT](https://img.shields.io/github/license/rt030627-rgb/canvas-to-apk)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 
-- Build Android APKs from single-file HTML apps, including Canvas exports and web artifacts.
-- Inspect HTML inputs and review build reports before or after creating an APK.
-- Configure app names, package IDs, icons, orientation, display behavior, and other build options.
-- Use the graphical desktop app, a browser-based UI served locally, or the Python CLI.
+[한국어 안내](README.ko.md)
 
-## Get started
+## Preview
+
+The local web UI shows an approximate Android-sized preview as soon as you load HTML—before starting a build.
+
+![c2a English UI with a loaded HTML app and live preview](docs/images/c2a-web-ui-en.png)
+
+## Highlights
+
+- **One-click HTML → APK:** select a standalone HTML file, set the app name and options, then build a signed APK.
+- **Live preview before building:** review the app in a device-sized frame while you edit or load HTML.
+- **English and Korean UI:** switch languages at any time; your choice is saved for the next session.
+- **Signing handled for you:** c2a creates and manages the app's signing keystore automatically.
+- **Choose your workflow:** use the Windows/Linux desktop app, a browser-based local UI, or the command line.
+
+## Install and get started
 
 ### Desktop app
 
-Download the latest installer from [GitHub Releases](https://github.com/rt030627-rgb/canvas-to-apk/releases).
+Download the [v0.1.6 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.1.6) and run the installer for your system.
 
 - **Windows:** run the `.exe` installer.
-- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.1.5_amd64.deb`.
+- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.1.6_amd64.deb`.
 - **Other Linux distributions:** make the `.AppImage` executable and launch it:
-
   ```bash
-  chmod +x ./c2a_0.1.5_amd64.AppImage
-  ./c2a_0.1.5_amd64.AppImage
+  chmod +x ./c2a_0.1.6_amd64.AppImage
+  ./c2a_0.1.6_amd64.AppImage
   ```
 
 ### Python CLI and local web UI
 
-Python 3.11 or newer is required. Install the published wheel with the web extra, then prepare the Android build tools and Java 17:
+Python 3.11 or newer is required. Download the `c2a-0.1.6` wheel from the [v0.1.6 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.1.6), then install it with the web UI extra and prepare the Android build tools and Java 17:
 
 ```bash
-python -m pip install "./c2a-0.1.5-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.1.6-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve
 ```
 
-Open the local URL printed by `c2a serve` in your browser. The server listens on this computer only by default; keep the tokenized URL private and stop the server with `Ctrl+C` when finished.
+Open the local URL printed by `c2a serve` in your browser. The server listens on this computer only by default. Keep the tokenized URL private and stop the server with `Ctrl+C` when finished.
 
 To build directly from the CLI instead of using the web UI:
 
@@ -43,31 +56,23 @@ To build directly from the CLI instead of using the web UI:
 c2a build ./my-app.html --name "My App" --out ./out
 ```
 
-`c2a setup` downloads Android Build Tools 36.0.0 and Temurin JRE 17 from their official distribution sources. If you already use Android Studio, you can install the required tools with its SDK Manager; see the [Android SDK documentation](https://developer.android.com/tools).
-
-Only package HTML you trust. HTML apps may load and execute external scripts and other remote resources.
+`c2a setup` installs Android Build Tools 36.0.0 and Temurin JRE 17 from their official distribution sources. If you already use Android Studio, install the required tools with its SDK Manager; see the [Android SDK documentation](https://developer.android.com/tools). Only package HTML you trust: HTML apps may load and execute external scripts and other remote resources.
 
 ## Build from source
 
-The Python project requires Python 3.11 or newer. Development and web UI dependencies are installed with:
+Development requires Python 3.11 or newer. Desktop builds also require Node.js 20 or newer and stable Rust; Linux builds need the Tauri/WebKitGTK development packages listed in [desktop/README.md](desktop/README.md).
 
 ```bash
 python -m pip install -e ".[dev,web]"
-python -m pytest
+PYTHONPATH=cli:. pytest -q
 ruff check .
 python tools/verify_template.py
 ```
 
-To run the web UI from a source checkout, use `c2a setup`, `c2a doctor`, and `c2a serve` as shown above.
-
-### Build the desktop app
-
-Desktop builds require Python 3.11+, Node.js 20+, and stable Rust. Linux builds also need the Tauri/WebKitGTK development packages listed in [desktop/README.md](desktop/README.md).
-
-Build the installer on the target operating system:
+Build the desktop installer on its target operating system:
 
 ```powershell
-# Windows PowerShell: NSIS .exe installer
+# Windows PowerShell: NSIS installer
 powershell -ExecutionPolicy Bypass -File desktop/scripts/build-windows.ps1
 ```
 
@@ -80,9 +85,10 @@ Build artifacts are written under `desktop/src-tauri/target/release/bundle/`.
 
 ## Documentation
 
-- [한국어 문서 (Korean)](README.ko.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Korean README](README.ko.md)
 - [Desktop build notes](desktop/README.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Android SDK documentation](https://developer.android.com/tools)
 
 ## License
 

@@ -44,7 +44,30 @@ def test_language_setting_rejects_unsupported_value_and_bad_file_falls_back(tmp_
 def test_windows_command_encoding_uses_oem_even_in_python_utf8_mode(monkeypatch):
     monkeypatch.setattr(state, "os", SimpleNamespace(name="nt"))
     monkeypatch.setenv("PYTHONUTF8", "1")
+    monkeypatch.setattr(state, "codecs", SimpleNamespace(lookup=lambda _name: object()))
     assert state._command_encoding() == "oem"
+
+
+def test_windows_command_encoding_falls_back_when_oem_codec_is_unavailable(monkeypatch):
+    def lookup(_name):
+        raise LookupError("OEM codec is unavailable")
+
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(state, "codecs", SimpleNamespace(lookup=lookup))
+    monkeypatch.setattr(state.locale, "getpreferredencoding", lambda _do_setlocale: "cp949")
+    assert state._command_encoding() == "cp949"
+
+
+def test_command_encoding_falls_back_to_utf8_when_preferred_encoding_is_empty(monkeypatch):
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="posix"))
+    monkeypatch.setattr(state.locale, "getpreferredencoding", lambda _do_setlocale: "")
+    assert state._command_encoding() == "utf-8"
+
+
+def test_command_encoding_falls_back_to_utf8_when_preferred_encoding_is_none(monkeypatch):
+    monkeypatch.setattr(state, "os", SimpleNamespace(name="posix"))
+    monkeypatch.setattr(state.locale, "getpreferredencoding", lambda _do_setlocale: None)
+    assert state._command_encoding() == "utf-8"
 
 
 def test_corrupt_state_recovers_from_backup(tmp_path, monkeypatch):
@@ -319,6 +342,7 @@ def test_windows_dacl_rejects_file_owned_by_a_different_sid(tmp_path, monkeypatc
 def test_windows_dacl_accepts_administrators_owner_and_attempts_repair_once(tmp_path, monkeypatch):
     current_sid = "S-1-5-21-100-200-300-1001"
     _install_fake_win32_acl(monkeypatch, owner_sid=state._BUILTIN_ADMINISTRATORS_SID)
+    monkeypatch.setattr(state, "codecs", SimpleNamespace(lookup=lambda _name: object()))
     monkeypatch.setattr(state, "os", SimpleNamespace(name="nt"))
     calls = []
 
@@ -437,6 +461,7 @@ def test_windows_protect_private_file_runs_icacls_then_rechecks_native_dacl(
     verification_calls = []
     current_sid = "S-1-5-21-100-200-300-1001"
 
+    monkeypatch.setattr(state, "codecs", SimpleNamespace(lookup=lambda _name: object()))
     def fake_run(args, **kwargs):
         calls.append((args, kwargs))
         return SimpleNamespace(returncode=0, stdout="", stderr="")

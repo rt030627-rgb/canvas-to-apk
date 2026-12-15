@@ -1,6 +1,6 @@
 [package]
 name = "c2a-desktop"
-version = "0.1.5"
+version = "0.1.6"
 description = "Convert standalone HTML apps into Android APKs with c2a."
 license = "MIT"
 authors = ["c2a contributors"]
