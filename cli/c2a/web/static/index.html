@@ -45,6 +45,11 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 <body>
 <header><div class="brand">c<span>2</span>a <span class="subtle">Canvas HTML → Android APK</span></div><div class="subtle">Processed locally · authentication uses an HttpOnly session cookie</div><div class="language-toggle" role="group" aria-label="Language"><button type="button" id="langEn" aria-pressed="true">EN</button><button type="button" id="langKo" aria-pressed="false">&#xd55c;&#xad6d;&#xc5b4;</button></div></header>
 <main>
+<div class="row" style="justify-content:flex-end;margin:0 0 12px"><button class="secondary" id="quickGuideButton" type="button" aria-expanded="false" aria-controls="quickGuidePanel" data-i18n-source="Guide">Guide</button></div>
+<section class="card" id="quickGuidePanel" hidden aria-labelledby="quickGuideTitle">
+<h2 id="quickGuideTitle" data-i18n-source="Quick guide">Quick guide</h2>
+<ol><li data-i18n-source="Choose a connected USB device. If the phone asks, approve USB debugging, then refresh the device list.">Choose a connected USB device. If the phone asks, approve USB debugging, then refresh the device list.</li><li data-i18n-source="Select a profile before building over an existing app; this keeps the same app identity.">Select a profile before building over an existing app; this keeps the same app identity.</li><li data-i18n-source="After approval or a completed build, refresh the device and profile lists.">After approval or a completed build, refresh the device and profile lists.</li><li data-i18n-source="For QR delivery, the phone and computer must be on the same Wi-Fi; choose a reachable address and scan the QR code.">For QR delivery, the phone and computer must be on the same Wi-Fi; choose a reachable address and scan the QR code.</li></ol>
+</section>
 <section class="card setup-card" id="toolchainSetupCard" hidden aria-live="polite">
 <h2>Prepare APK build tools</h2>
 <p class="setup-message" id="toolchainSetupMessage">APK build tools are not installed on this computer. The button installs them from the official distribution.</p>
@@ -65,6 +70,7 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 </div>
 <div id="adbDeviceControls" hidden>
 <div class="field"><label for="adbDeviceSelect">Choose one connected USB device</label><select id="adbDeviceSelect"><option value="">No device selected</option></select><div class="hint" data-i18n-source="If more than one device is attached, select the exact serial and model. Unauthorized or offline devices cannot be used.">If more than one device is attached, select the exact serial and model. Unauthorized or offline devices cannot be used.</div></div>
+<div class="row" style="margin:-6px 0 12px"><button class="secondary" id="adbRefreshButton" type="button" data-i18n-source="Refresh devices">Refresh devices</button></div>
 <details class="technical-details" id="advancedInstallOptions"><summary data-i18n-source="Advanced install options">Advanced install options</summary>
 <div class="field"><label for="versionCodeInput">Explicit versionCode (optional)</label><input id="versionCodeInput" type="number" min="1" max="2100000000" step="1" placeholder="Automatic from local and device state"><div class="hint" data-i18n-source="An explicit value at or below the installed version is not changed; it raises VERSION_DOWNGRADE before the build.">An explicit value at or below the installed version is not changed; it raises VERSION_DOWNGRADE before the build.</div></div>
 <div class="field"><label><input id="allowDowngradeInput" type="checkbox"> <span>Allow Android version downgrade (-d)</span></label><div class="hint" data-i18n-source="Only used after a separate confirmation naming this device, package, and versionCode.">Only used after a separate confirmation naming this device, package, and versionCode.</div></div>
@@ -91,9 +97,11 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 <div class="card">
 <h2>2. App options</h2>
 <div class="field wide"><label for="profileSelect">App profile</label><select id="profileSelect"><option value="">Choose a profile — no automatic selection</option></select><div class="hint" id="profileStatus" aria-live="polite">Select a profile or create a new app.</div><div class="row" style="margin-top:8px"><button class="secondary" id="newAppButton" type="button">Build as a new app</button><button class="secondary" id="importSidecarButton" type="button">Import profile sidecar</button><input class="visually-hidden" id="sidecarFile" type="file" accept="application/json,.json"></div><div id="profileSuggestions" class="hint" aria-live="polite"></div><div id="recoveryCandidates" class="hint"></div></div>
+<div class="row" style="margin:-6px 0 12px"><button class="secondary" id="profilesRefreshButton" type="button" data-i18n-source="Refresh profiles">Refresh profiles</button></div>
 <div class="options">
 <div class="field wide"><label for="appName">App name</label><input id="appName" type="text" maxlength="40" placeholder="From selected profile, manifest, or page title"></div>
 <div class="field"><label for="emoji">Icon emoji</label><input id="emoji" type="text" maxlength="8" value="" placeholder="Use embedded icon or c2a default"></div>
+<div class="field"><label for="glyph">Or letter</label><input id="glyph" type="text" maxlength="2" value="" placeholder="Example: A"></div>
 <div class="field"><label for="glyph">Or letter</label><input id="glyph" type="text" maxlength="2" value="" placeholder="Example: A"></div>
 <div class="field"><label>Or PNG/JPEG</label><div class="icon-picker"><button class="file-button" id="iconBrowseButton" type="button">Choose icon file</button><input id="iconFile" class="file-input visually-hidden" type="file" accept="image/png,image/jpeg" aria-hidden="true" tabindex="-1"><span class="file-chip" id="iconName" hidden></span></div></div>
 <div class="field"><label for="orientation">Orientation</label><select id="orientation"><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
@@ -360,7 +368,7 @@ const jobLang=window.currentJobLang||currentLang;const source=new EventSource(la
 source.addEventListener('step',event=>{const data=JSON.parse(event.data);$('progressBar').style.width=`${data.progress||0}%`;logLine(`${data.step||'step'}: ${data.message||data.status||''}`,'',true);});
 source.addEventListener('warn',event=>{const data=JSON.parse(event.data);logLine(`${data.code||'WARN'}: ${data.message||''}`,'warn',true)});
 source.addEventListener('error',event=>{if(!event.data)return;const data=JSON.parse(event.data);logLine(`${data.code||'ERROR'}: ${data.message||''}`,'error',true);$('statusText').dataset.terminal='true';$('statusText').textContent=localize('Failed')});
- source.addEventListener('done',async event=>{source.close();const data=JSON.parse(event.data);$('progressBar').style.width=`${data.progress||100}%`;if(data.status==='error'){$('statusText').dataset.terminal='true';$('statusText').textContent=localize('Failed');buildBusy=false;updateBuildAvailability();return}try{const reportResponse=await langFetch(`/api/jobs/${payload.id}/report`,{},jobLang);const report=await reportResponse.json();reportCard(report);const sidecarLink=$('sidecarLink');sidecarLink.href=langUrl(`/api/jobs/${payload.id}/sidecar`,jobLang);sidecarLink.hidden=false;sidecarLink.classList.add('show');showPreviewFrame(previewUrl(payload.id),++previewRevision);$('statusText').textContent=localize('Complete · APK is ready to download');logLine('Build complete · APK ready')}catch(error){logLine(String(error),'error')}buildBusy=false;updateBuildAvailability();});
+ source.addEventListener('done',async event=>{source.close();const data=JSON.parse(event.data);$('progressBar').style.width=`${data.progress||100}%`;if(data.status==='error'){$('statusText').dataset.terminal='true';$('statusText').textContent=localize('Failed');buildBusy=false;updateBuildAvailability();return}try{const reportResponse=await langFetch(`/api/jobs/${payload.id}/report`,{},jobLang);const report=await reportResponse.json();reportCard(report);const sidecarLink=$('sidecarLink');sidecarLink.href=langUrl(`/api/jobs/${payload.id}/sidecar`,jobLang);sidecarLink.hidden=false;sidecarLink.classList.add('show');showPreviewFrame(previewUrl(payload.id),++previewRevision);await Promise.all([loadProfiles(),p5RefreshAdbStatus()]);$('statusText').textContent=localize('Complete · APK is ready to download');logLine('Build complete · APK ready')}catch(error){logLine(String(error),'error')}buildBusy=false;updateBuildAvailability();});
 source.onerror=()=>{if(source.readyState===EventSource.CLOSED)return;};
 }catch(error){logLine(error.message||String(error),'error');$('statusText').textContent=localize('Request error');buildBusy=false;updateBuildAvailability()}}
 $('buildButton').addEventListener('click',event=>{if(!selectedProfileId&&!freshAppMode){event.preventDefault();event.stopImmediatePropagation();showProfileStatus('Choose a profile or create a new app.');}},true);
@@ -373,6 +381,7 @@ const profileSelect=$('profileSelect'),profileStatus=$('profileStatus'),profileS
 function showProfileStatus(message){profileStatus.textContent=localize(message)}
 function resetProfileOptions(saved={}){for(const [key,id,defaultValue] of [['orientation','orientation','auto'],['safe','safe','pad'],['zoom','zoom','free'],['selectable','selectable','auto'],['jsx','jsx','auto'],['icon_fit','iconFit','safe'],['bg','bg','#5b63e6']]){const field=$(id);field.value=saved[key]??defaultValue;if(key==='orientation'||key==='bg'){if(saved[key]!==undefined)field.dataset.touched='true';else delete field.dataset.touched}}emojiInput.value=saved.emoji||'';glyphInput.value=saved.glyph||'';}
 async function loadProfiles(){
+ const previousSelection=selectedProfileId;
  try{
   const response=await langFetch('/api/profiles',{credentials:'same-origin',cache:'no-store'});
   const payload=await response.json();
@@ -381,6 +390,7 @@ async function loadProfiles(){
   profileSelect.replaceChildren();
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=localize('Choose a profile — no automatic selection');profileSelect.append(placeholder);
   for(const profile of profileRows){const option=document.createElement('option');option.value=profile.profile_id;option.textContent=`${profile.display_name} · ${profile.package_id}`;profileSelect.append(option)}
+  if(previousSelection&&profileRows.some(profile=>profile.profile_id===previousSelection)){selectedProfileId=previousSelection;profileSelect.value=previousSelection}else{selectedProfileId='';profileSelect.value=''}
   if(profileRows.length===0){freshAppMode=false;showProfileStatus(localize('No saved profiles. Create a new app, import a sidecar, or confirm a recovery candidate.'));$('newAppButton').textContent=localize('Build as a new app');}
   else{freshAppMode=false;showProfileStatus('Choose a profile or create a new app. Profile suggestions never select automatically.');}
   renderRecoveryCandidates(payload.recoveryCandidates||[]);
@@ -542,6 +552,10 @@ async function p5RefreshAdbStatus(){try{const response=await langFetch('/api/adb
 p5AdbConsent.addEventListener('change',()=>{p5AdbSetupButton.disabled=!p5AdbConsent.checked});
 p5AdbSetupButton.addEventListener('click',async()=>{if(!p5AdbConsent.checked)return;p5AdbSetupButton.disabled=true;try{const response=await langFetch('/api/adb/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept_license:true})});const result=await response.json();if(!response.ok)throw new Error(result.detail||localize('Could not start installation.'));await p5RefreshAdbStatus()}catch(error){p5AdbSetupButton.disabled=false;$('adbStatusMessage').textContent=String(error)}});
 p5AdbSelect.addEventListener('change',p5UpdateInstallAvailability);
+const p6OriginalRefreshAdbStatus=p5RefreshAdbStatus;
+p5RefreshAdbStatus=async function(){const previousSerial=p5AdbSelect.value;await p6OriginalRefreshAdbStatus();if(previousSerial){const option=Array.from(p5AdbSelect.options).find(item=>item.value===previousSerial);if(option&&!option.disabled)p5AdbSelect.value=previousSerial}p5UpdateInstallAvailability()};
+$('adbRefreshButton').addEventListener('click',()=>void p5RefreshAdbStatus());
+$('profilesRefreshButton').addEventListener('click',()=>void loadProfiles());
 const p5OriginalUpdateBuildAvailability=updateBuildAvailability;
 updateBuildAvailability=function(){p5OriginalUpdateBuildAvailability();p5UpdateInstallAvailability()};
 
@@ -552,6 +566,12 @@ reportCard=function(report){p5OriginalReportCard(report);const device=report.dev
 applyLanguage();
 refreshToolchainStatus();
 void p5RefreshAdbStatus();
+</script>
+<script>
+Object.assign(KO,{"Guide":"\uac00\uc774\ub4dc","Quick guide":"\ube60\ub978 \uc548\ub0b4","Choose a connected USB device. If the phone asks, approve USB debugging, then refresh the device list.":"\uc5f0\uacb0\ub41c USB \uae30\uae30\ub97c \uc120\ud0dd\ud558\uc138\uc694. \ud734\ub300\ud3f0\uc5d0\uc11c \uc694\uccad\ud558\uba74 USB \ub514\ubc84\uae45\uc744 \uc2b9\uc778\ud55c \ub4a4 \uae30\uae30 \ubaa9\ub85d\uc744 \uc0c8\ub85c\uace0\uce68\ud558\uc138\uc694.","Select a profile before building over an existing app; this keeps the same app identity.":"\uae30\uc874 \uc571\uc5d0 \ub36e\uc5b4 \uc124\uce58\ud558\ub824\uba74 \uba3c\uc800 \ud504\ub85c\ud544\uc744 \uc120\ud0dd\ud558\uc138\uc694. \uac19\uc740 \uc571 \uc815\uccb4\uc131\uc744 \uc720\uc9c0\ud569\ub2c8\ub2e4.","After approval or a completed build, refresh the device and profile lists.":"\uc2b9\uc778 \ud6c4 \ub610\ub294 \ube4c\ub4dc \uc644\ub8cc \ud6c4 \uae30\uae30\uc640 \ud504\ub85c\ud544 \ubaa9\ub85d\uc744 \uc0c8\ub85c\uace0\uce68\ud558\uc138\uc694.","For QR delivery, the phone and computer must be on the same Wi-Fi; choose a reachable address and scan the QR code.":"QR\ub85c \uc804\ub2ec\ud558\ub824\uba74 \ud734\ub300\ud3f0\uacfc PC\uac00 \uac19\uc740 Wi-Fi\uc5d0 \uc788\uc5b4\uc57c \ud569\ub2c8\ub2e4. \uc811\uc18d \uac00\ub2a5\ud55c \uc8fc\uc18c\ub97c \uc120\ud0dd\ud558\uace0 QR \ucf54\ub4dc\ub97c \uc2a4\uce94\ud558\uc138\uc694.","Refresh profiles":"\ud504\ub85c\ud544 \uc0c8\ub85c\uace0\uce68","Refresh devices":"\uae30\uae30 \uc0c8\ub85c\uace0\uce68"});
+const quickGuideButton=$('quickGuideButton'),quickGuidePanel=$('quickGuidePanel');
+quickGuideButton.addEventListener('click',()=>{quickGuidePanel.hidden=!quickGuidePanel.hidden;quickGuideButton.setAttribute('aria-expanded',String(!quickGuidePanel.hidden))});
+applyLanguage();
 </script>
 </body>
 </html>

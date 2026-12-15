@@ -774,3 +774,25 @@ def test_api_language_snapshot_sse_localization_and_svg_serving(tmp_path, monkey
     ]
     assert "logLine('Build complete · APK ready')" in html
     assert "logLine('Build complete · APK ready','',true)" not in html
+
+
+
+def test_p6_web_guide_and_refresh_controls_are_localized() -> None:
+    html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    catalog = _web_korean_dictionary()
+    expected = {
+        "Guide": "가이드",
+        "Quick guide": "빠른 안내",
+        "Refresh profiles": "프로필 새로고침",
+        "Refresh devices": "기기 새로고침",
+        "Choose a connected USB device. If the phone asks, approve USB debugging, then refresh the device list.": "연결된 USB 기기를 선택하세요. 휴대폰에서 요청하면 USB 디버깅을 승인한 뒤 기기 목록을 새로고침하세요.",
+        "Select a profile before building over an existing app; this keeps the same app identity.": "기존 앱에 덮어 설치하려면 먼저 프로필을 선택하세요. 같은 앱 정체성을 유지합니다.",
+        "After approval or a completed build, refresh the device and profile lists.": "승인 후 또는 빌드 완료 후 기기와 프로필 목록을 새로고침하세요.",
+        "For QR delivery, the phone and computer must be on the same Wi-Fi; choose a reachable address and scan the QR code.": "QR로 전달하려면 휴대폰과 PC가 같은 Wi-Fi에 있어야 합니다. 접속 가능한 주소를 선택하고 QR 코드를 스캔하세요.",
+    }
+    for source, translated in expected.items():
+        assert catalog[source] == translated
+        assert f'data-i18n-source="{source}"' in html or source in html
+    assert 'id="quickGuideButton"' in html and 'id="quickGuidePanel"' in html
+    assert 'id="profilesRefreshButton"' in html and 'id="adbRefreshButton"' in html
+    assert "Promise.all([loadProfiles(),p5RefreshAdbStatus()])" in html

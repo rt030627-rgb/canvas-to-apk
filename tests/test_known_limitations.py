@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = (ROOT / "docs" / "known-limitations.md", ROOT / "docs" / "known-limitations.ko.md")
+EXPECTED_INSPECT_CODES = (
+    "CLEARTEXT_CDN",
+    "MULTI_FILE",
+    "CANVAS_ONLY_API",
+    "CDN_DEPENDENCE",
+    "KEYBOARD_ONLY",
+    "API_KEY_EMBEDDED",
+    "API_KEY_PLACEHOLDER",
+    "API_KEY_PROMPT",
+    "WIDE_LAYOUT",
+    "MEDIA_NO_SEEK",
+    "MEDIA_AUTOPLAY",
+    "SERVICE_WORKER",
+    "BIG_DATA_URI",
+    "REACT_19_API_ON_18",
+)
+
+
+def _inspect_codes(text: str) -> tuple[str, ...]:
+    codes: list[str] = []
+    in_table = False
+    for line in text.splitlines():
+        if line.startswith(("| Code |", "| 코드 |")):
+            in_table = True
+            continue
+        if in_table and not line.startswith("|"):
+            break
+        if in_table:
+            match = re.match(r"\|\s*`([A-Z0-9_]+)`\s*\|", line)
+            if match:
+                codes.append(match.group(1))
+    return tuple(codes)
+
+
+def _first_capture(text: str, *patterns: str) -> str:
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if match:
+            return match.group(1)
+    raise AssertionError(f"No matching numeric fact for {patterns!r}")
+
+
+def _numeric_facts(text: str) -> tuple[object, ...]:
+    wide_row = next(line for line in text.splitlines() if line.startswith("| `WIDE_LAYOUT` |"))
+    data_row = next(line for line in text.splitlines() if line.startswith("| `BIG_DATA_URI` |"))
+    return (
+        re.search(r"2026-12-15", text).group(0),
+        _first_capture(text, r"\*\*(\d+)\s+minutes\*\*", r"\*\*(\d+)분\*\*"),
+        _first_capture(text, r"\*\*(\d+)\s+completed download\*\*", r"\*\*(\d+)회\*\*"),
+        _first_capture(text, r"\*\*(\d+) standalone HTML file\*\*", r"\*\*독립 HTML 파일 (\d+)개\*\*"),
+        _first_capture(
+            text,
+            r"assertions are absent for (\d+) codes\*\*",
+            r"\*\*(\d+)개 코드는 직접 경고 코드 assertion이 없습니다\*\*",
+        ),
+        tuple(re.findall(r"\d+(?:,\d{3})*", wide_row)),
+        tuple(re.findall(r"\d+(?:,\d{3})*", data_row)),
+        _first_capture(text, r"(\d+)-second screen timeout", r"화면 꺼짐 \*\*(\d+)초\*\* 설정"),
+    )
+
+
+def _check_local_links(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    for target in re.findall(r"\]\(([^)]+)\)", text):
+        target = target.strip().split()[0].strip("<>")
+        parsed = urlsplit(target)
+        if parsed.scheme or target.startswith("//"):
+            continue
+        local_target = unquote(parsed.path)
+        if not local_target:
+            continue
+        assert (path.parent / local_target).resolve().is_file(), f"{path.relative_to(ROOT)} -> {target}"
+
+
+def test_known_limitations_documents_have_matching_sections_codes_and_numbers() -> None:
+    english, korean = (path.read_text(encoding="utf-8") for path in DOCS)
+    section_sequences = [
+        tuple(re.findall(r"^## (\d+)\.", text, flags=re.MULTILINE)) for text in (english, korean)
+    ]
+    assert section_sequences == [tuple(str(index) for index in range(1, 10))] * 2
+    assert _inspect_codes(english) == EXPECTED_INSPECT_CODES
+    assert _inspect_codes(korean) == EXPECTED_INSPECT_CODES
+    assert _numeric_facts(english) == _numeric_facts(korean)
+    for text in (english, korean):
+        assert "1024px" in text
+        assert "100,000" in text
+        assert "10 minutes" in text or "10분" in text
+        assert "1 completed download" in text or "1회" in text
+        assert "CANVAS_ONLY_API" in text and "MEDIA_NO_SEEK" in text
+        assert "SERVICE_WORKER" in text and "BIG_DATA_URI" in text
+        assert "REACT_19_API_ON_18" in text
+        for code in EXPECTED_INSPECT_CODES:
+            row = next(line for line in text.splitlines() if line.startswith(f"| `{code}` |"))
+            assert "analyze.py" in row and "test_analyze.py" in row
+
+
+def test_known_limitations_and_readme_internal_links_resolve() -> None:
+    for path in (*DOCS, ROOT / "README.md", ROOT / "README.ko.md"):
+        _check_local_links(path)
+
+
+def test_readmes_preserve_v016_downloads_and_measured_screenshots_without_v020_release_claim() -> None:
+    english = (ROOT / "README.md").read_text(encoding="utf-8")
+    korean = (ROOT / "README.ko.md").read_text(encoding="utf-8")
+    for text, image, known_link in (
+        (english, "docs/images/c2a-web-ui-en.png", "docs/known-limitations.md"),
+        (korean, "docs/images/c2a-web-ui-ko.png", "docs/known-limitations.ko.md"),
+    ):
+        assert "releases/tag/v0.1.6" in text
+        assert image in text
+        assert known_link in text
+        assert "releases/tag/v0.2.0" not in text

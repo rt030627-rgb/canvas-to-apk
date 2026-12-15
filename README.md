@@ -22,6 +22,9 @@ The local web UI shows an approximate Android-sized preview as soon as you load 
 - **English and Korean UI:** switch languages at any time; your choice is saved for the next session.
 - **Signing handled for you:** c2a creates and manages the app's signing keystore automatically.
 - **Choose your workflow:** use the Windows/Linux desktop app, a browser-based local UI, or the command line.
+- **Profile-based app identity:** explicitly choose a saved profile before rebuilding an existing app; HTML metadata can prefill the app name, and inspect warnings are shown before the build.
+- **Send or install on a phone:** after building, create a temporary QR download share or select a USB-connected Android device for ADB build-and-install.
+- **Two opt-in shell controls:** advanced options can keep the screen awake or allow media autoplay; both are off by default.
 
 ## Install and get started
 
@@ -49,6 +52,12 @@ c2a serve
 ```
 
 Open the local URL printed by `c2a serve` in your browser. The server listens on this computer only by default. Keep the tokenized URL private and stop the server with `Ctrl+C` when finished.
+
+### Web UI workflow
+
+The feature flow below describes the c2a v0.2 code; the release download links above remain at v0.1.6. Load one standalone HTML file, review the suggested app name and inspect warnings, then explicitly choose a profile before updating an existing app. Build the APK and either download it or choose **Send to phone**. QR delivery requires the phone and computer to share a reachable Wi-Fi network. For USB installation, enable USB debugging, approve the phone prompt, refresh the device list, select the device, and use **Build & install**. The **Guide** button in the UI summarizes these steps. See [known limitations](docs/known-limitations.md) for the network, signing-key, ADB, and inspect boundaries.
+
+The advanced options **Keep screen on** and **Allow media autoplay** are opt-in. The first can use more battery; the second can start media with sound. Inspect can suggest autoplay support when it detects an actual autoplay element, but does not enable it automatically.
 
 To build directly from the CLI instead of using the web UI:
 
@@ -86,6 +95,8 @@ Build artifacts are written under `desktop/src-tauri/target/release/bundle/`.
 ## Documentation
 
 - [Korean README](README.ko.md)
+- [Known limitations (English)](docs/known-limitations.md)
+- [알려진 한계 (한국어)](docs/known-limitations.ko.md)
 - [Desktop build notes](desktop/README.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Android SDK documentation](https://developer.android.com/tools)

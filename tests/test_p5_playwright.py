@@ -237,3 +237,131 @@ def test_p5_terminal_failure_and_install_status_survive_availability_refresh(
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+
+def test_p6_refresh_lists_preserves_only_valid_selection_and_shows_bilingual_guide(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    playwright_api = pytest.importorskip("playwright.sync_api")
+    browser_path = shutil.which("chromium") or shutil.which("google-chrome")
+    if browser_path is None:
+        pytest.skip("Chromium is not installed")
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.setenv("C2A_LANG", "en")
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": True, "missing": [], "tools": {}, "metadata": None},
+    )
+    port = _free_port()
+    token = "p6-refresh-guide-token"
+    app = create_app(host="127.0.0.1", port=port, token=token, storage_root=tmp_path / "web")
+    server, thread = _serve(app, port)
+    profile_calls = 0
+    adb_calls = 0
+    profile = {
+        "profile_id": "p6-profile-one",
+        "package_id": "app.c2a.p6profileone",
+        "display_name": "Profile One",
+        "options": {},
+    }
+
+    def profile_route(route):
+        nonlocal profile_calls
+        profile_calls += 1
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"profiles": [profile], "recoveryCandidates": []}),
+        )
+
+    def adb_route(route):
+        nonlocal adb_calls
+        adb_calls += 1
+        device_status = "offline" if adb_calls >= 4 else "device"
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps(
+                {
+                    "adb": {
+                        "available": True,
+                        "path": "/opt/android/platform-tools/adb",
+                        "source": "system",
+                        "devices": [
+                            {"serial": "USB-P6", "status": device_status, "model": "Test_Phone"},
+                        ],
+                    },
+                    "setup": None,
+                }
+            ),
+        )
+
+    def jobs_route(route):
+        path = route.request.url.split("?", 1)[0]
+        if path.endswith("/api/jobs"):
+            route.fulfill(status=202, content_type="application/json", body='{"id":"job-p6"}')
+        elif path.endswith("/api/jobs/job-p6/report"):
+            route.fulfill(status=200, content_type="application/json", body="{}")
+        else:
+            route.continue_()
+
+    try:
+        with playwright_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, executable_path=browser_path, args=["--no-sandbox"])
+            try:
+                page = browser.new_page()
+                page.add_init_script(
+                    """window.EventSource=class{constructor(url){this.url=url;this.handlers={};window.__lastEventSource=this;}
+                    addEventListener(name,handler){this.handlers[name]=handler;} close(){this.closed=true;}
+                    async emit(name,value){return await this.handlers[name]({data:JSON.stringify(value)});}};"""
+                )
+                page.route("**/api/profiles*", profile_route)
+                page.route("**/api/adb/status**", adb_route)
+                page.route("**/api/jobs**", jobs_route)
+                page.goto(f"http://127.0.0.1:{port}/?t={token}", wait_until="networkidle")
+                page.locator('#profileSelect option[value="p6-profile-one"]').wait_for(state="attached")
+                page.locator('#adbDeviceSelect option[value="USB-P6"]').wait_for(state="attached")
+                assert page.locator("#profileSelect").input_value() == ""
+
+                page.locator("#profileSelect").select_option("p6-profile-one")
+                page.locator("#adbDeviceSelect").select_option("USB-P6")
+                with page.expect_response(lambda response: "/api/profiles" in response.url):
+                    page.locator("#profilesRefreshButton").click()
+                with page.expect_response(lambda response: "/api/adb/status" in response.url):
+                    page.locator("#adbRefreshButton").click()
+                assert page.locator("#profileSelect").input_value() == "p6-profile-one"
+                assert page.locator("#adbDeviceSelect").input_value() == "USB-P6"
+
+                page.locator("#quickGuideButton").click()
+                page.locator("#quickGuidePanel").wait_for(state="visible")
+                assert page.locator("#quickGuideButton").get_attribute("aria-expanded") == "true"
+                page.locator("#langKo").click()
+                page.get_by_text("빠른 안내", exact=True).wait_for()
+                assert page.locator("#quickGuideButton").inner_text() == "가이드"
+
+                page.locator("#pasteTab").click()
+                page.locator("#htmlText").fill("<html><title>P6</title><body>demo</body></html>")
+                with page.expect_response(lambda response: "/api/jobs" in response.url and response.request.method == "POST"):
+                    page.locator("#buildButton").click()
+                page.evaluate("window.reportCard=()=>{};window.showPreviewFrame=()=>{}")
+                page.wait_for_function("Boolean(window.__lastEventSource)")
+                result = page.evaluate(
+                    "async()=>await window.__lastEventSource.emit('done',{status:'done',progress:100})"
+                )
+                assert result is None
+                assert profile_calls == 3
+                assert adb_calls == 3
+                assert page.locator("#profileSelect").input_value() == "p6-profile-one"
+                assert page.locator("#adbDeviceSelect").input_value() == "USB-P6"
+
+                with page.expect_response(lambda response: "/api/adb/status" in response.url):
+                    page.locator("#adbRefreshButton").click()
+                assert page.locator("#adbDeviceSelect").input_value() == ""
+                assert page.locator('#adbDeviceSelect option[value="USB-P6"]').is_disabled()
+            finally:
+                browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
