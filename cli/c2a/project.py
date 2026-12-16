@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import io
+import lzma
 import posixpath
 import re
 import stat
+import struct
 import tempfile
 import unicodedata
 import zipfile
@@ -22,6 +25,7 @@ MAX_DEPTH = 10
 MAX_PATH_LENGTH = 240
 RATIO_LIMIT = 100
 RATIO_THRESHOLD = 1024 * 1024
+ZIP_READ_CHUNK_BYTES = 64 * 1024
 _DRIVE_PATH = re.compile(r"^[A-Za-z]:")
 
 
@@ -162,6 +166,63 @@ def _zip_mode(info: zipfile.ZipInfo) -> int:
     return stat.S_IFMT((info.external_attr >> 16) & 0xFFFF)
 
 
+def _iter_zip_entry_chunks(stream, compression_type: int, output_limit: int, total_before: int):
+    """Yield fixed-size uncompressed chunks from a ZIP entry."""
+    stream._left = output_limit
+    if compression_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        while True:
+            try:
+                chunk = stream.read(ZIP_READ_CHUNK_BYTES)
+            except zipfile.BadZipFile:
+                if getattr(stream, "_left", None) == 0:
+                    if total_before + output_limit > MAX_TOTAL_BYTES:
+                        raise _fail("Project exceeds the 100 MiB unpacked limit")
+                    raise _fail("Project file exceeds the 30 MiB limit")
+                raise
+            if not chunk:
+                return
+            yield chunk
+
+    decompressor = stream._decompressor
+    pending = b""
+    if compression_type == zipfile.ZIP_LZMA:
+        header = bytearray()
+        while len(header) < 4:
+            data = stream._read2(4 - len(header))
+            if not data:
+                raise EOFError("Truncated ZIP LZMA header")
+            header.extend(data)
+        properties_size = struct.unpack_from("<H", header, 2)[0]
+        header_size = 4 + properties_size
+        while len(header) < header_size:
+            data = stream._read2(header_size - len(header))
+            if not data:
+                raise EOFError("Truncated ZIP LZMA properties")
+            header.extend(data)
+        filters = [lzma._decode_filter_properties(lzma.FILTER_LZMA1, bytes(header[4:header_size]))]
+        decompressor = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filters)
+        stream._decompressor = decompressor
+        pending = bytes(header[header_size:])
+
+    while not decompressor.eof:
+        if pending:
+            data, pending = pending, b""
+        elif decompressor.needs_input:
+            data = stream._read2(ZIP_READ_CHUNK_BYTES)
+        else:
+            data = b""
+        if not data and decompressor.needs_input and stream._compress_left <= 0:
+            raise EOFError("Truncated compressed ZIP entry")
+        chunk = decompressor.decompress(data, max_length=ZIP_READ_CHUNK_BYTES)
+        if chunk:
+            stream._update_crc(chunk)
+            yield chunk
+        elif not data and decompressor.needs_input and not decompressor.eof and stream._compress_left <= 0:
+            raise EOFError("Truncated compressed ZIP entry")
+    stream._eof = True
+    stream._update_crc(b"")
+
+
 def _load_zip(source: Path, entry: str | None, allow_unselected: bool) -> ProjectData:
     try:
         if source.stat().st_size > MAX_ZIP_BYTES:
@@ -176,6 +237,7 @@ def _load_zip(source: Path, entry: str | None, allow_unselected: bool) -> Projec
     seen: dict[str, str] = {}
     total = 0
     compressed_total = 0
+    size_metadata_mismatch = False
     try:
         infos = archive.infolist()
         for info in infos:
@@ -191,21 +253,59 @@ def _load_zip(source: Path, entry: str | None, allow_unselected: bool) -> Projec
                 raise _fail("Encrypted ZIP entries and Symbolic links are not allowed")
             if _zip_mode(info) not in (0, stat.S_IFREG):
                 raise _fail("ZIP entries must be regular files")
+            if info.compress_type not in (
+                zipfile.ZIP_STORED,
+                zipfile.ZIP_DEFLATED,
+                zipfile.ZIP_BZIP2,
+                zipfile.ZIP_LZMA,
+            ):
+                raise _fail("ZIP entry compression method is not supported")
             normalized = _normalize_path(info.filename)
             _check_duplicate(seen, normalized)
             if len(files) >= MAX_FILES:
                 raise _fail("Project contains more than 1000 files")
-            total = _check_file_size(info.file_size, total)
-            compressed_total += info.compress_size
+            # Metadata limits are useful early rejection hints, but are not
+            # trusted for accounting: ZIP headers can under-report file_size.
+            _check_file_size(info.file_size, total)
             if _ratio_exceeded(info.file_size, info.compress_size):
                 raise _fail("ZIP entry compression ratio exceeds 100:1")
             try:
-                payload = archive.read(info)
+                with archive.open(info) as stream:
+                    if not hasattr(stream, "_left") or not hasattr(stream, "_compress_left"):
+                        raise _fail("ZIP entry cannot be safely streamed")
+                    stream_limit = min(MAX_FILE_BYTES, MAX_TOTAL_BYTES - total) + 1
+                    payload = io.BytesIO()
+                    actual_file_size = 0
+                    for chunk in _iter_zip_entry_chunks(
+                        stream, info.compress_type, stream_limit, total
+                    ):
+                        actual_file_size += len(chunk)
+                        total += len(chunk)
+                        if actual_file_size > MAX_FILE_BYTES:
+                            raise _fail("Project file exceeds the 30 MiB limit")
+                        if total > MAX_TOTAL_BYTES:
+                            raise _fail("Project exceeds the 100 MiB unpacked limit")
+                        compressed_read = info.compress_size - stream._compress_left
+                        unused_data = getattr(stream._decompressor, "unused_data", b"")
+                        actual_compressed = max(0, compressed_read - len(unused_data))
+                        if _ratio_exceeded(actual_file_size, actual_compressed):
+                            raise _fail("ZIP entry compression ratio exceeds 100:1")
+                        if _ratio_exceeded(total, compressed_total + actual_compressed):
+                            raise _fail("ZIP archive compression ratio exceeds 100:1")
+                        payload.write(chunk)
+                    if actual_file_size != info.file_size:
+                        size_metadata_mismatch = True
+                    compressed_read = info.compress_size - stream._compress_left
+                    unused_data = getattr(stream._decompressor, "unused_data", b"")
+                    actual_compressed = max(0, compressed_read - len(unused_data))
+                    if actual_compressed != info.compress_size:
+                        raise _fail("ZIP entry compressed size does not match its metadata")
+                    compressed_total += actual_compressed
             except (OSError, RuntimeError, ValueError, EOFError, zipfile.BadZipFile) as exc:
                 raise _fail("Corrupt or unreadable ZIP project") from exc
-            if len(payload) != info.file_size:
-                raise _fail("ZIP entry size does not match its metadata")
-            files[normalized] = payload
+            files[normalized] = payload.getvalue()
+        if size_metadata_mismatch:
+            raise _fail("ZIP entry size does not match its metadata")
         if _ratio_exceeded(total, compressed_total):
             raise _fail("ZIP archive compression ratio exceeds 100:1")
     except C2AError:

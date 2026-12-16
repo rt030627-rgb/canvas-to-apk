@@ -397,8 +397,12 @@ def test_cli_builds_fixture_to_aligned_signed_apk(
     out = tmp_path / "out"
     name = "P1-5 Device Test"
     package = package_for_name(name)
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    project_html = input_dir / FIXTURE.name
+    shutil.copy2(FIXTURE, project_html)
 
-    code = main(["build", str(FIXTURE), "--name", name, "--out", str(out)])
+    code = main(["build", str(project_html), "--name", name, "--out", str(out)])
 
     captured = capsys.readouterr()
     assert code == 0, captured.err

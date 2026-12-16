@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+import random
 import stat
+import struct
 import zipfile
 from pathlib import Path
 
@@ -27,6 +29,39 @@ def zmake(path: Path, entries: list[tuple[str, bytes, int | None]]):
             if external_attr is not None:
                 info.external_attr = external_attr
             zf.writestr(info, data)
+
+
+def zmake_spoofed_sizes(path: Path, entries: list[tuple[str, int]], pattern: bytes) -> None:
+    """Write real streamed payloads, then under-report their ZIP file sizes."""
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        unit = pattern * max(1, (64 * 1024 + len(pattern) - 1) // len(pattern))
+        for name, size in entries:
+            remaining = size
+            with zf.open(name, "w") as target:
+                while remaining:
+                    amount = min(remaining, len(unit))
+                    target.write(unit[:amount])
+                    remaining -= amount
+
+    raw = bytearray(path.read_bytes())
+    with zipfile.ZipFile(path) as zf:
+        infos = zf.infolist()
+        cursor = zf.start_dir
+        for info in infos:
+            assert raw[info.header_offset : info.header_offset + 4] == b"PK\x03\x04"
+            raw[info.header_offset + 22 : info.header_offset + 26] = struct.pack("<I", 1)
+            while raw[cursor : cursor + 4] == b"PK\x01\x02":
+                name_length, extra_length, comment_length = struct.unpack_from("<HHH", raw, cursor + 28)
+                name_start = cursor + 46
+                name = raw[name_start : name_start + name_length].decode("utf-8")
+                if name == info.filename:
+                    raw[cursor + 24 : cursor + 28] = struct.pack("<I", 1)
+                    cursor += 46 + name_length + extra_length + comment_length
+                    break
+                cursor += 46 + name_length + extra_length + comment_length
+            else:
+                raise AssertionError(f"central directory entry not found: {info.filename}")
+    path.write_bytes(raw)
 
 
 def fails(path: Path, match: str | None = None):
@@ -213,6 +248,31 @@ def test_zip_ratio_thresholds_and_small_exemption(tmp_path: Path):
     over = tmp_path / "over-ratio.zip"
     zmake(over, [("index.html", b"a" * (1024 * 1024 + 1), None)])
     fails(over, "ratio")
+
+
+def test_spoofed_zip_file_size_is_checked_against_streamed_bytes(tmp_path: Path):
+    archive = tmp_path / "spoofed-file-size.zip"
+    pattern = random.Random(7).randbytes(16 * 1024) + b"\0" * (48 * 1024)
+    zmake_spoofed_sizes(archive, [("index.html", MAX_FILE_BYTES + 1)], pattern)
+    fails(archive, "30 MiB")
+
+
+def test_spoofed_zip_file_sizes_cannot_hide_total_unpacked_limit(tmp_path: Path):
+    archive = tmp_path / "spoofed-total-size.zip"
+    pattern = random.Random(7).randbytes(16 * 1024) + b"\0" * (48 * 1024)
+    size = 26 * 1024 * 1024
+    zmake_spoofed_sizes(
+        archive,
+        [("index.html", size), ("part-1.bin", size), ("part-2.bin", size), ("part-3.bin", size)],
+        pattern,
+    )
+    fails(archive, "100 MiB")
+
+
+def test_spoofed_zip_file_size_cannot_hide_actual_compression_ratio(tmp_path: Path):
+    archive = tmp_path / "spoofed-ratio.zip"
+    zmake_spoofed_sizes(archive, [("index.html", 1024 * 1024 + 1)], b"a")
+    fails(archive, "ratio")
 
 
 def test_compression_ratio_is_strict_at_the_100_to_1_boundary():
