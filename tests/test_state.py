@@ -52,6 +52,26 @@ def test_directory_fsync_explicitly_ignores_only_unsupported_platform_error(tmp_
     assert state._fsync_directory(tmp_path) is False
 
 
+def test_directory_fsync_ignores_each_explicitly_unsupported_error(tmp_path, monkeypatch):
+    for error_number in state._UNSUPPORTED_DIRECTORY_FSYNC_ERRNOS:
+        def unsupported(_fd, error_number=error_number):
+            raise OSError(error_number, "directory fsync unsupported")
+
+        monkeypatch.setattr(state.os, "fsync", unsupported)
+        assert state._fsync_directory(tmp_path) is False
+
+
+def test_state_atomic_write_completes_when_directory_fsync_is_unsupported(tmp_path, monkeypatch):
+    target = tmp_path / "state" / "value.json"
+    attempted = []
+    monkeypatch.setattr(state, "_fsync_directory", lambda path: attempted.append(path) or False)
+
+    state._atomic_bytes(target, b"saved despite unsupported directory fsync")
+
+    assert target.read_bytes() == b"saved despite unsupported directory fsync"
+    assert attempted == [target.parent]
+
+
 def test_windows_directory_fsync_is_not_claimed_or_attempted(tmp_path, monkeypatch):
     monkeypatch.setattr(state.os, "name", "nt")
     fsync_called = False

@@ -48,6 +48,12 @@ def _first_capture(text: str, *patterns: str) -> str:
     raise AssertionError(f"No matching numeric fact for {patterns!r}")
 
 
+def _section(text: str, number: int) -> str:
+    match = re.search(rf"^## {number}\..*?\n(.*?)(?=^## |\Z)", text, flags=re.MULTILINE | re.DOTALL)
+    assert match is not None
+    return match.group(1)
+
+
 def _numeric_facts(text: str) -> tuple[object, ...]:
     wide_row = next(line for line in text.splitlines() if line.startswith("| `WIDE_LAYOUT` |"))
     data_row = next(line for line in text.splitlines() if line.startswith("| `BIG_DATA_URI` |"))
@@ -55,7 +61,6 @@ def _numeric_facts(text: str) -> tuple[object, ...]:
         re.search(r"2026-12-15", text).group(0),
         _first_capture(text, r"\*\*(\d+)\s+minutes\*\*", r"\*\*(\d+)분\*\*"),
         _first_capture(text, r"\*\*(\d+)\s+completed download\*\*", r"\*\*(\d+)회\*\*"),
-        _first_capture(text, r"\*\*(\d+) standalone HTML file\*\*", r"\*\*독립 HTML 파일 (\d+)개\*\*"),
         tuple(re.findall(r"\d+(?:,\d{3})*", wide_row)),
         tuple(re.findall(r"\d+(?:,\d{3})*", data_row)),
         _first_capture(text, r"(\d+)-second screen timeout", r"화면 꺼짐 \*\*(\d+)초\*\* 설정"),
@@ -97,6 +102,62 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
             assert "analyze.py" in row and "test_analyze.py" in row
 
 
+def test_known_limitations_describe_shipped_v030_inputs_and_virtual_dpad() -> None:
+    english, korean = (path.read_text(encoding="utf-8") for path in DOCS)
+    assert english.splitlines()[0] == "# Known limitations (c2a v0.3.0)"
+    assert korean.splitlines()[0] == "# 알려진 한계 (c2a v0.3.0)"
+    for text in (english, korean):
+        section = _section(text, 5)
+        for limit in ("50MB", "100MB", "30MB", "1,000", "10", "240", "100:1", "1MB"):
+            assert limit in section
+    assert "standalone HTML file, a project folder, or a ZIP archive" in _section(english, 5)
+    assert "독립 HTML 파일, 프로젝트 폴더 또는 ZIP 아카이브" in _section(korean, 5)
+    assert "isTrusted === false" in _section(english, 7)
+    assert "isTrusted` 값은 `false`" in _section(korean, 7)
+    assert "CDN offline bundling was not included in v0.3.0" in _section(english, 5)
+    assert "CDN 오프라인 번들링은 v0.3.0에 포함되지 않았으며" in _section(korean, 5)
+    for stale in (
+        "현재 v0.2 빌드는",
+        "승인된 v0.3 입력 계약에서는",
+        "구현이 이미 배포되었다는 뜻은 아닙니다",
+        "v0.2 가상 D패드는 감지·제안만 하며",
+    ):
+        assert stale not in korean
+
+
+def test_device_log_separates_owner_reported_passes_from_unrun_v030_checks() -> None:
+    text = (ROOT / "docs" / "device-test-log.md").read_text(encoding="utf-8")
+    assert "P2–P5 실기 게이트" in text and "소유자 보고" in text
+    assert "**PASS**" in text
+    for item in (
+        "Windows 릴리스 인스톨러 설치·실행·삭제 스모크",
+        "WebView `localStorage` 삭제·재설치",
+        "패키징된 Tauri 앱에서 휴대폰으로 QR 다운로드·설치 E2E",
+        "Android 가상 D패드 실제 터치 조작",
+    ):
+        assert item in text
+    assert "G0-4 `BLOCKED (연결 기기 없음)` · G0-5 `PENDING`" in text
+
+
+def test_workflows_use_node24_compatible_action_majors() -> None:
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    release = (ROOT / ".github" / "workflows" / "release-desktop.yml").read_text(encoding="utf-8")
+    for text in (ci, release):
+        assert 'node-version: "24"' in text
+        assert 'node-version: "20"' not in text
+        assert "actions/checkout@v7" in text
+        assert "actions/setup-python@v7" in text
+        assert "actions/setup-node@v7" in text
+    assert "actions/setup-java@v6" in ci
+    assert "android-actions/setup-android@v4" in ci
+    assert "actions/upload-artifact@v7" in release
+    assert "actions/download-artifact@v8" in release
+    assert "softprops/action-gh-release@v3" in release
+    assert "uv lock --check" in release
+    assert "uv sync --locked --extra web --group desktop-build" in release
+    assert "uv run --locked --extra web --group desktop-build" in release
+
+
 def test_five_previously_missing_inspect_codes_have_direct_positive_and_negative_assertions() -> None:
     analyze_tests = (ROOT / "tests" / "test_analyze.py").read_text(encoding="utf-8")
     for code in (
@@ -131,16 +192,16 @@ def test_v03_spec_and_known_limitations_share_scope_and_open_status() -> None:
     for text, scope, pending in (
         (
             english,
-            ("virtual D-pad", "Keyboard-only HTML control", "folder/ZIP project input"),
-            "CDN offline bundling is included remains undecided",
+            ("virtual D-pad", "opt-in overlay", "project folder", "ZIP archive", "isTrusted === false"),
+            "CDN offline bundling was not included in v0.3.0",
         ),
         (
             korean,
-            ("가상 D패드", "키보드 전용 HTML 조작", "폴더/ZIP 프로젝트 입력"),
-            "CDN 오프라인 번들링 포함 여부는 스파이크 결과를 찾지 못해 미결정",
+            ("가상 D패드", "화면 키보드 조작 기능", "프로젝트 폴더 또는 ZIP 아카이브", "isTrusted"),
+            "CDN 오프라인 번들링은 v0.3.0에 포함되지 않았으며",
         ),
     ):
-        assert "v0.3 P0" in text
+        assert "v0.3.0" in text
         assert "v0.3-spec.md" in text
         for term in scope:
             assert term in text

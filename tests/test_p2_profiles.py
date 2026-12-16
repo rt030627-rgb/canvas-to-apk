@@ -94,6 +94,21 @@ def test_sidecar_atomic_write_orders_file_fsync_replace_and_directory_fsync(
     assert events == ["file-fsync", "replace", "directory-fsync"]
 
 
+def test_profile_registry_and_sidecar_writes_complete_when_directory_fsync_is_unsupported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    attempts: list[Path] = []
+    monkeypatch.setattr(state, "_fsync_directory", lambda path: attempts.append(path) or False)
+
+    profiles._write_registry([_profile()])
+    sidecar = profiles.write_sidecar(tmp_path / "page.html", _profile())
+
+    assert profiles.list_profiles() == [_profile()]
+    assert profiles.read_sidecar(sidecar) == {"schemaVersion": 2, **_profile()}
+    assert attempts == [profiles.profiles_dir(), sidecar.parent]
+
+
 def test_registry_rejects_unknown_or_invalid_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
 

@@ -149,8 +149,18 @@ def _parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--strict-jsx", action="store_true")
     build_parser.add_argument("--allow-multifile", action="store_true")
     build_parser.add_argument("--version-name", default="1.0")
-    build_parser.add_argument("--engine", choices=("c", "d1", "d2", "d3"), default="c")
-    build_parser.add_argument("--refactor", choices=("none",), default="none")
+    build_parser.add_argument(
+        "--engine",
+        choices=("c", "d1", "d2", "d3"),
+        default="c",
+        help=translate("Use --engine c until P1-6 is complete"),
+    )
+    build_parser.add_argument(
+        "--refactor",
+        choices=("none",),
+        default="none",
+        help=translate("The only currently supported --refactor value is none"),
+    )
     build_parser.add_argument("--out", default="./out", help="APK/Report Output Directory")
     build_parser.add_argument("--version-code", type=int)
     build_parser.add_argument("--install-to", metavar="SERIAL", help="Build and install on one explicitly selected USB device")

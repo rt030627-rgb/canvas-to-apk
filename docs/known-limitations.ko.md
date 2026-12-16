@@ -1,4 +1,4 @@
-# 알려진 한계 (c2a v0.2)
+# 알려진 한계 (c2a v0.3.0)
 
 아래 내용은 현재 구현의 경계입니다. inspect 경고가 항상 실행 실패를 뜻하거나 원격 서비스의 접속 가능성을 보장하지는 않습니다. 각 항목에 코드·테스트 링크를 붙였습니다. 2026-12-15 Windows + Samsung SM-S942N 결과는 소유자 보고이며, 남은 실기 확인은 9절과 [실기 테스트 로그](device-test-log.md)에 보류 또는 허용 위험으로 명시했습니다.
 
@@ -6,7 +6,7 @@
 
 선택한 프로필은 이 컴퓨터에서 package ID를 고정합니다. 프로필 레지스트리와 내보낸 HTML sidecar는 `schemaVersion: 2`를 사용하며, 버전 1 레지스트리와 sidecar도 계속 읽을 수 있고 다음 쓰기 때 무손실로 마이그레이션합니다. sidecar에는 프로필 ID, package ID, 표시 이름, 허용 목록의 비민감 빌드 옵션만 들어가며, 서명 키·개인 키·비밀번호·토큰·인증서 비밀은 포함되지 않습니다. 같은 컴퓨터에서 같은 프로필을 선택해 HTML 제목을 바꾸고 빌드하면 앱 정체성이 유지됩니다. 유효한 sidecar는 비어 있는 로컬 레지스트리의 시드가 될 수 있지만, 로컬 레지스트리가 있으면 그것이 권위입니다. 기존 로컬 상태를 통한 복구에는 package와 인증서의 정확한 일치 및 사용자의 명시적 확인이 필요합니다. package와 sidecar가 충돌하면 프로필을 조용히 만들거나 덮어쓰지 않고 fail-closed로 멈춥니다([프로필 구현](../cli/c2a/profiles.py), [빌드 구현](../cli/c2a/build.py), [프로필/빌드 테스트](../tests/test_p2_build.py), [스키마/마이그레이션 테스트](../tests/test_p2_profiles.py), [소유자 보고 P2 결과](device-test-log.md)).
 
-sidecar는 서명 키 백업이 아닙니다. 다른 컴퓨터에서 새 키로 빌드하면 원래 키로 서명된 설치본을 업데이트할 수 없어 Android `UPDATE_INCOMPATIBLE` 오류가 발생합니다. c2a는 기존 앱을 자동 삭제하지 않습니다. 앱을 삭제하면 데이터가 사라질 수 있습니다. 레지스트리와 sidecar를 모두 잃고 확인된 정확 일치 로컬 상태/인증서 복구 후보도 없다면 원래 서명 정체성을 재현할 수 없습니다. 키 백업과 PC 간 연속성은 v0.2 범위 밖입니다([키 처리](../cli/c2a/state.py), [ADB 오류 처리](../cli/c2a/adb.py), [프로필 복구](../cli/c2a/profiles.py), [설치 테스트](../tests/test_adb.py)).
+sidecar는 서명 키 백업이 아닙니다. 다른 컴퓨터에서 새 키로 빌드하면 원래 키로 서명된 설치본을 업데이트할 수 없어 Android `UPDATE_INCOMPATIBLE` 오류가 발생합니다. c2a는 기존 앱을 자동 삭제하지 않습니다. 앱을 삭제하면 데이터가 사라질 수 있습니다. 레지스트리와 sidecar를 모두 잃고 확인된 정확 일치 로컬 상태/인증서 복구 후보도 없다면 원래 서명 정체성을 재현할 수 없습니다. 키 백업과 PC 간 연속성은 v0.3.0에서 지원하지 않습니다([키 처리](../cli/c2a/state.py), [ADB 오류 처리](../cli/c2a/adb.py), [프로필 복구](../cli/c2a/profiles.py), [설치 테스트](../tests/test_adb.py)).
 
 ## 2. 앱 삭제와 WebView localStorage
 
@@ -14,7 +14,7 @@ Android는 앱을 삭제할 때 앱별 저장소 파일을 제거합니다([Andr
 
 ## 3. 임시 LAN QR 전달
 
-휴대폰 공유는 사용자가 켠 경우에만 시작되며 완료된 APK만 임시 평문 HTTP 리스너로 제공합니다. bearer token은 **10분** 후 만료되고 완료된 다운로드는 **1회**만 허용됩니다. `HEAD`는 token을 소비하지 않으며, 중간에 끊긴 `GET`은 원래 TTL 안에서 횟수 제한 없이 재시도할 수 있고 전체 응답이 성공하면 token이 소멸합니다. 서버 테스트에서 두 번째 완료 다운로드는 404입니다. 같은 Wi-Fi에서 QR 코드나 링크를 얻은 사람이 먼저 다운로드할 수 있습니다. 개인 네트워크에서 방화벽이 c2a를 허용해야 할 수 있고, 게스트 Wi-Fi나 AP/client isolation 때문에 휴대폰에서 PC에 접속하지 못할 수 있습니다. QR 전달은 암호화나 기기 인증 수단이 아닙니다. 소유자는 2026-12-15 Windows + Samsung SM-S942N에서 같은 Wi-Fi QR 다운로드와 설치가 성공했고 해당 환경에서는 방화벽 차단이 없었다고 보고했습니다([공유 구현](../cli/c2a/web/share.py), [공유/API 테스트](../tests/test_web_share.py), [브라우저 테스트](../tests/test_p3_playwright.py), [소유자 보고 P3 결과](device-test-log.md)). **다음 턴 이월:** 패키징된 Tauri 앱과 휴대폰 사이의 전체 공유 경로는 검증하지 않았습니다. **ACCEPTED_RISK:** 실제 휴대폰에서 QR을 두 번째 스캔해 재사용 거부를 확인하지 않았으며, 서버 테스트는 404 동작을 확인합니다.
+휴대폰 공유는 사용자가 켠 경우에만 시작되며 완료된 APK만 임시 평문 HTTP 리스너로 제공합니다. bearer token은 **10분** 후 만료되고 완료된 다운로드는 **1회**만 허용됩니다. `HEAD`는 token을 소비하지 않으며, 중간에 끊긴 `GET`은 원래 TTL 안에서 횟수 제한 없이 재시도할 수 있고 전체 응답이 성공하면 token이 소멸합니다. 서버 테스트에서 두 번째 완료 다운로드는 404입니다. 같은 Wi-Fi에서 QR 코드나 링크를 얻은 사람이 먼저 다운로드할 수 있습니다. 개인 네트워크에서 방화벽이 c2a를 허용해야 할 수 있고, 게스트 Wi-Fi나 AP/client isolation 때문에 휴대폰에서 PC에 접속하지 못할 수 있습니다. QR 전달은 암호화나 기기 인증 수단이 아닙니다. 소유자는 2026-12-15 Windows + Samsung SM-S942N에서 같은 Wi-Fi QR 다운로드와 설치가 성공했고 해당 환경에서는 방화벽 차단이 없었다고 보고했습니다([공유 구현](../cli/c2a/web/share.py), [공유/API 테스트](../tests/test_web_share.py), [브라우저 테스트](../tests/test_p3_playwright.py), [소유자 보고 P3 결과](device-test-log.md)). 패키징된 Tauri 앱과 휴대폰 사이의 QR 전체 경로는 검증하지 않았으며, 실제 휴대폰에서 QR 두 번째 스캔/재사용 시도도 실행하지 않았습니다. 서버 테스트는 두 번째 완료 다운로드가 404가 되는 동작을 확인합니다.
 
 ## 4. ADB 설치와 호스트 설정
 
@@ -22,9 +22,9 @@ ADB 탐지와 설치는 USB만 지원합니다. 무선 ADB와 logcat 수집/스�
 
 ## 5. 입력 파일과 네트워크 의존 리소스
 
-현재 v0.2 빌드는 **독립 HTML 파일 1개**를 입력으로 받으며, 승인된 v0.3 입력 계약에서는 폴더/ZIP 프로젝트 입력을 추가합니다. v0.3에서는 프로젝트 내부의 상대 경로 구조를 보존하고 HTML 원본을 수정하지 않습니다. 프로젝트 루트에 `index.html`만 있으면 진입 파일로 기본 제안하며, `.html` 파일이 여러 개이면 사용자가 명시적으로 선택해야 하고 그 밖의 경우에도 진입 파일을 명시적으로 선택해야 합니다. 다음 한도 중 하나라도 초과하면 입력을 거부합니다: ZIP 압축 파일 크기 **50MB**, 총 해제 크기 **100MB**, 단일 파일 크기 **30MB**, 총 파일 수 **1,000개**, 디렉터리 중첩 깊이 **10단계**, 프로젝트 내부 상대 경로 길이 **240자**. 해제 크기가 **1MB 초과**인 파일 또는 아카이브의 압축비가 **100:1 초과**이면 거부하며, 더 작은 파일 또는 아카이브에는 압축비 검사를 적용하지 않습니다. ZIP 절대 경로, `..` 경로 탈출, 심볼릭 링크, 정규화 후 중복 경로, 암호화 ZIP, 손상 ZIP은 거부합니다. 프로젝트 루트 밖을 가리키는 참조는 따라가지 않고, 원격 URL을 프로젝트 파일로 가져오지 않으며, 한도 초과나 입력 오류는 일부만 가져오거나 경고 후 계속하지 않고 fail-closed로 거부합니다. 이는 승인된 v0.3 제약이며 구현이 이미 배포되었다는 뜻은 아닙니다. [v0.3 규격](v0.3-spec.md)을 참조하세요.
+v0.3.0은 독립 HTML 파일, 프로젝트 폴더 또는 ZIP 아카이브를 입력으로 받습니다. 프로젝트 내부의 상대 경로 구조를 보존하고 HTML 원본은 수정하지 않습니다. 프로젝트 루트에 `index.html`만 있으면 진입 파일로 제안할 수 있으며, HTML 파일이 여러 개이거나 다른 조건에서는 사용자가 진입 파일을 명시적으로 선택해야 합니다. 다음 한도 중 하나라도 초과하면 입력을 거부합니다: ZIP 압축 파일 크기 **50MB**, 총 해제 크기 **100MB**, 단일 파일 크기 **30MB**, 총 파일 수 **1,000개**, 디렉터리 중첩 깊이 **10단계**, 프로젝트 내부 상대 경로 길이 **240자**. 해제 크기가 **1MB 초과**인 파일 또는 아카이브의 압축비가 **100:1 초과**이면 거부하며, 더 작은 파일 또는 아카이브에는 압축비 검사를 적용하지 않습니다. ZIP 절대 경로, `..` 경로 탈출, 심볼릭 링크, 정규화 후 중복 경로, 암호화 ZIP, 손상 ZIP은 거부합니다. 프로젝트 루트 밖을 가리키는 참조는 따라가지 않고, 원격 URL을 프로젝트 파일로 가져오지 않으며, 한도 초과나 입력 오류는 부분 입력을 가져오거나 경고 후 계속하지 않고 fail-closed로 거부합니다([프로젝트 로더](../cli/c2a/project.py), [프로젝트 테스트](../tests/test_project.py), [폴더 업로드 테스트](../tests/test_folder_upload_playwright.py)).
 
-외부 CDN 리소스는 계속 원격에 남으므로 CDN에 의존하는 앱은 오프라인에서 해당 리소스를 불러올 수 없습니다. `CDN_DEPENDENCE`는 알려진 CDN 호스트 일부를 인식하는 검사 경고이지 오프라인 캐시나 접속 가능성 확인이 아닙니다. CDN 오프라인 번들링 포함 여부는 스파이크 결과를 찾지 못해 미결정이며, 이번 구현 범위에서는 제외하고 별도 스파이크 및 이후 마일스톤 결정으로 미룹니다. 클라이언트 HTML/JavaScript에 넣은 키는 앱이나 소스를 볼 수 있는 사람이 추출할 수 있습니다. inspect는 키 필드의 제공자 형태 키에 일치하는 제공자/API 문맥 또는 명시적 API 헤더/query 사용이 있으면 `warn`, 맥락 없는 단독 하드코딩 할당이면 `info`를 표시합니다. 같은 공급자에서 두 형태가 함께 탐지되면 `warn` 한 건만 남으며, 키 값은 출력하지 않습니다. 클라이언트 자격 증명을 비밀로 만들어 주지는 않습니다([빌드 경로](../cli/c2a/build.py), [inspect 구현](../cli/c2a/analyze.py), [inspect 테스트](../tests/test_analyze.py)). v0.2 가상 D패드는 감지·제안만 하며, 승인된 v0.3 P0 범위에는 키보드 전용 HTML 조작 가상 D패드가 포함됩니다.
+외부 CDN 리소스는 계속 원격에 남으므로 CDN에 의존하는 앱은 오프라인에서 해당 리소스를 불러올 수 없습니다. `CDN_DEPENDENCE`는 알려진 CDN 호스트 일부를 인식하는 검사 경고이지 오프라인 캐시나 접속 가능성 확인이 아닙니다. CDN 오프라인 번들링은 v0.3.0에 포함되지 않았으며 별도 스파이크로 남아 있고, 이후 마일스톤 채택 여부를 그 결과를 바탕으로 결정합니다. v0.3.0은 CDN 파일을 내려받거나 번들링하지 않습니다. 클라이언트 HTML/JavaScript에 넣은 키는 앱이나 소스를 볼 수 있는 사람이 추출할 수 있습니다. inspect는 키 필드의 제공자 형태 키에 일치하는 제공자/API 문맥 또는 명시적 API 헤더/query 사용이 있으면 `warn`, 맥락 없는 단독 하드코딩 할당이면 `info`를 표시합니다. 같은 공급자에서 두 형태가 함께 탐지되면 `warn` 한 건만 남으며, 키 값은 출력하지 않습니다. 클라이언트 자격 증명을 비밀로 만들어 주지는 않습니다([빌드 경로](../cli/c2a/build.py), [inspect 구현](../cli/c2a/analyze.py), [inspect 테스트](../tests/test_analyze.py)). 가상 D패드 오버레이는 선택 기능으로 사용할 수 있으며, 키보드 전용 앱을 감지한 `KEYBOARD_ONLY` 경고가 이를 제안해도 자동으로 켜지지 않습니다([오버레이 구현](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/VirtualDpad.kt), [D패드 테스트](../tests/test_virtual_dpad.py), [브라우저 테스트](../tests/test_virtual_dpad_playwright.py)).
 
 ## 6. Inspect 경고 코드와 근거
 
@@ -55,8 +55,8 @@ ADB 탐지와 설치는 USB만 지원합니다. 무선 ADB와 logcat 수집/스�
 
 ## 8. 의도적으로 열지 않은 설정
 
-v0.2에서는 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 제공하지 않습니다. 빌드 옵션으로 cleartext 예외, mixed content, file/universal access, WebView debugging, JavaScript bridge 노출 확대도 열지 않습니다. P4 정본은 `keepScreenOn`과 `mediaAutoplay` 두 플래그만 허용합니다([P4 정본](v0.2-spec.md), [빌드 옵션](../cli/c2a/build.py), [WebView 셸](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
+v0.3.0은 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 제공하지 않습니다. 빌드 옵션으로 cleartext 예외, mixed content, file/universal access, WebView debugging, JavaScript bridge 노출 확대도 열지 않습니다. 지원되는 선택형 셸 설정은 `keepScreenOn`, `mediaAutoplay`, `virtualDpad`입니다. `virtualDpad`는 화면 키보드 조작 기능이지 일반 WebView 입력이나 보안 설정이 아닙니다([v0.3 규격](v0.3-spec.md), [빌드 옵션](../cli/c2a/build.py), [WebView 셸](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
 
 ## 9. 검증 기록
 
-소유자는 2026-12-15 Samsung SM-S942N에서 P2 프로필 업데이트, P3 같은 Wi-Fi QR 흐름, P4 `keepScreenOn`, P5 Windows ADB 빌드/설치/실행 게이트가 통과했다고 보고했습니다. 이 통과 게이트는 이번 패치에서 다시 열지 않았습니다. 브라우저 회귀 테스트는 한국어 SSE 실패가 기계 판독 상태 `error`를 유지하면서 실제 DOM에 현지화된 실패 메시지를 표시하는지 확인합니다([Playwright 회귀 테스트](../tests/test_p5_playwright.py)). 소유자 보고는 독립 캡처나 로그로 확인한 결과가 아닙니다. **다음 턴 이월:** 패키징된 Tauri 앱+휴대폰 공유, 앱 삭제·재설치 `localStorage` 동작, 출처를 찾지 못한 P1~P5 기존 Low 목록(항목을 지어내지 않음). **ACCEPTED_RISK:** 제스처 없는 media autoplay, 기본값 false 런타임 동등성, QR 두 번째 스캔 차단, 실제 unauthorized 기기 표시, 다른 서명 키의 실제 `UPDATE_INCOMPATIBLE` 설치 확인은 이 감사에서 실행하지 않았습니다. 가능한 비실기 코드 경로는 자동 테스트로 확인합니다. P0 실기 확인은 계속 `PENDING`입니다([실기 테스트 로그](device-test-log.md)).
+소유자는 2026-12-15 Windows + Samsung SM-S942N에서 P2 프로필 제목 변경 업데이트와 데이터 유지, P3 같은 Wi-Fi QR 다운로드·설치, P4 `keepScreenOn`(화면 꺼짐 15초), P5 관리형 ADB 동의/다운로드·기기 선택·빌드/설치/실행 통과를 보고했습니다. 이는 소유자 보고이며 별도 캡처나 로그로 독립 검증한 결과가 아닙니다([실기 테스트 로그](device-test-log.md)). 자동 테스트는 폴더/ZIP 검증·업로드, 가상 D패드, P5 SSE 오류 경로를 다루지만 실기 확인을 대체하지 않습니다([프로젝트 테스트](../tests/test_project.py), [폴더 업로드 Playwright 테스트](../tests/test_folder_upload_playwright.py), [D패드 테스트](../tests/test_virtual_dpad.py), [D패드 브라우저 테스트](../tests/test_virtual_dpad_playwright.py), [P5 Playwright 회귀](../tests/test_p5_playwright.py)). 실기 미실행: Windows 릴리스 인스톨러 설치·실행·삭제 스모크, WebView `localStorage` 삭제·재설치 동작, 패키징된 Tauri에서 휴대폰으로 QR 다운로드·설치 E2E, Android 가상 D패드 실제 터치 확인. P0 실기 항목은 계속 `PENDING`입니다. **ACCEPTED_RISK:** 제스처 없는 media autoplay, 기본값 false 런타임 동등성, QR 두 번째 스캔/재사용 거부, 실제 unauthorized 기기 표시, 다른 서명 키의 실제 `UPDATE_INCOMPATIBLE` 설치는 남아 있습니다. 원본 P1–P5 Low 목록은 프로젝트 소스에서 찾지 못했으므로 과거 항목을 임의로 추가하지 않았습니다([실기 테스트 로그](device-test-log.md)).

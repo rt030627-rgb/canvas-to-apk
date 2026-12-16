@@ -1,4 +1,4 @@
-"""P1 build orchestration for c2a's single-file HTML to APK pipeline."""
+"""Project-aware build orchestration for c2a's HTML-to-APK pipeline."""
 
 from __future__ import annotations
 
@@ -587,16 +587,6 @@ def _ensure_valid_warnings(warnings: list[dict[str, Any]], *, strict: bool) -> N
             raise C2AError("E0201", warning.get("detail", "There is an error-level warning."), f"Warning {warning.get('code', '')}: resolve this warning.")
         if strict and warning.get("severity") == "warn":
             raise C2AError("E0201", warning.get("detail", "The warning was promoted to an error in strict mode."), f"Warning {warning.get('code', '')}: resolve this warning.")
-
-
-def _read_input_bytes(input_path_text: str) -> tuple[Path, bytes]:
-    input_path = Path(input_path_text).expanduser()
-    try:
-        return input_path, input_path.read_bytes()
-    except FileNotFoundError as exc:
-        raise C2AError("E0101", f"Input file not found: {input_path_text}", "Check the path and filename") from exc
-    except OSError as exc:
-        raise C2AError("E0101", f"Cannot read input file: {input_path_text}: {exc}", "Check file access permissions and the path") from exc
 
 
 def _project_bootstrap(entry_path: str) -> bytes:
