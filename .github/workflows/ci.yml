@@ -39,6 +39,25 @@ jobs:
       - name: Verify Rust lockfile
         run: cargo metadata --manifest-path desktop/src-tauri/Cargo.toml --locked --format-version 1 --no-deps >/dev/null
 
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install Tauri Linux prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev xvfb
+
+      - name: Test isolated P2 Tauri spike
+        run: |
+          cargo fmt --manifest-path spikes/p2-tauri-template/Cargo.toml -- --check
+          cargo test --locked --manifest-path spikes/p2-tauri-template/Cargo.toml
+          cargo clippy --locked --manifest-path spikes/p2-tauri-template/Cargo.toml --all-targets -- -D warnings
+          cargo build --locked --manifest-path spikes/p2-tauri-template/Cargo.toml
+          xvfb-run -a python3 spikes/p2-tauri-template/scripts/run_linux_smoke.py
+
       - name: Set up Java 17
         uses: actions/setup-java@v6
         with:
