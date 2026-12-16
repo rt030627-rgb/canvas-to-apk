@@ -273,6 +273,8 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Choose only one icon input: a file, emoji, or glyph.': 'Choose only one icon input: a file, '
                                                          'emoji, or glyph.',
  'Choose or drop an HTML file': 'Choose or drop an HTML file',
+ 'Choose project folder': 'Choose project folder',
+ 'Choose project ZIP': 'Choose project ZIP',
  'Circle/Squarecl/Squiggle Preview PNG Path': 'Circle/Squarecl/Squiggle Preview PNG Path',
  'Compare the key store with the package-specific status file.': 'Compare the key store with the '
                                                                  'package-specific status file.',
@@ -1585,6 +1587,8 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Choose icon file': '아이콘 파일 선택',
  'Choose only one icon input: a file, emoji, or glyph.': '아이콘 입력은 파일, 이모지, 글리프 중 하나만 선택할 수 있습니다',
  'Choose or drop an HTML file': 'HTML 파일 선택 또는 드롭',
+ 'Choose project folder': '프로젝트 폴더 선택',
+ 'Choose project ZIP': '프로젝트 ZIP 선택',
  'Circle/Squarecl/Squiggle Preview PNG Path': '원형/스퀘어클/스퀴클 미리보기 PNG 경로',
  'Compare the key store with the package-specific status file.': '키 저장소와 패키지별 상태 파일을 대조하세요',
  'Complete the key rotation again or recover the key vault.': '키 회전을 다시 완료하거나 키 저장소를 복구하세요',

@@ -170,6 +170,18 @@ def test_catalog_keys_and_format_placeholders_match() -> None:
     assert all(_placeholders(i18n.EN[key]) == _placeholders(i18n.KO[key]) for key in i18n.EN)
 
 
+def test_project_file_picker_labels_match_python_and_web_korean_catalogs() -> None:
+    catalog = _web_korean_dictionary()
+    labels = {
+        "Choose project folder": "프로젝트 폴더 선택",
+        "Choose project ZIP": "프로젝트 ZIP 선택",
+    }
+    for source, translated in labels.items():
+        assert i18n.EN[source] == source
+        assert i18n.KO[source] == translated
+        assert catalog[source] == translated
+
+
 def test_obsolete_web_catalog_keys_are_removed_and_https_text_is_clean() -> None:
     catalog = _web_korean_dictionary()
     obsolete = (

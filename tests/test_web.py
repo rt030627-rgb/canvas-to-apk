@@ -803,8 +803,10 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         html = ui.text
         assert 'sandbox="allow-scripts allow-forms allow-popups"' in html
         assert "allow-same-origin" not in html
-        assert 'id="projectFolder"' in html and "webkitdirectory directory multiple" in html
-        assert 'id="projectZip"' in html and 'accept=".zip,application/zip"' in html
+        assert 'id="projectFolder" class="file-input visually-hidden"' in html
+        assert "webkitdirectory directory multiple" in html
+        assert 'id="projectZip" class="file-input visually-hidden"' in html
+        assert 'accept=".zip,application/zip"' in html
         assert 'id="entrySelect"' in html and "Choose an HTML entry file before building." in html
         assert "form.append('project_file'" in html and "form.append('project_zip'" in html
         assert "payload.selectedEntry??payload.suggestedEntry??null" in html
@@ -843,6 +845,11 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert 'id="mediaAutoplaySuggestion"' in html
         assert "panel.hidden=!(status||warnings.length||mediaAutoplayDetected||virtualDpadSuggested)" in html
         assert 'id="htmlBrowseButton"' in html and 'id="iconBrowseButton"' in html
+        assert 'id="projectFolderBrowseButton"' in html and 'id="projectZipBrowseButton"' in html
+        assert '"Choose project folder":"프로젝트 폴더 선택"' in html
+        assert '"Choose project ZIP":"프로젝트 ZIP 선택"' in html
+        assert "$('projectFolderBrowseButton').addEventListener('click',()=>projectFolderInput.click())" in html
+        assert "$('projectZipBrowseButton').addEventListener('click',()=>projectZipInput.click())" in html
         assert "apk.versionCode" in html and "apk.versionName" in html
         assert "for(const warning of report.warnings||[])" in html
         assert "Browse…" not in html and "No file selected." not in html

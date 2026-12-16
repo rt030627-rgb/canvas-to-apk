@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -67,6 +68,8 @@ class PatchOptions:
     built_at: str | None = None
     encoding: str | None = None
     allow_multifile: bool = False
+    project_files: Mapping[str, bytes] | None = None
+    entry_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -383,6 +386,8 @@ def _analysis_or_raise(raw: bytes, options: PatchOptions, input_path: str) -> An
         input_path=input_path,
         encoding=options.encoding,
         allow_multifile=options.allow_multifile,
+        project_files=options.project_files,
+        entry_path=options.entry_path,
     )
 
 

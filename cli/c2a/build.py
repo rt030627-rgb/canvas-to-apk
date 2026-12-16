@@ -1002,6 +1002,8 @@ def _build_apk_unlocked(
         built_at=started_at,
         encoding=options.encoding,
         allow_multifile=options.allow_multifile,
+        project_files=project_data.files if is_project_input else None,
+        entry_path=entry_path if is_project_input else None,
     )
     jsx_timing: dict[str, int] = {}
     patch_started = time.perf_counter()

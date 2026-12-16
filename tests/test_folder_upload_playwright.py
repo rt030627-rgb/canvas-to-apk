@@ -22,6 +22,7 @@ def test_folder_upload_strips_a_shared_root_for_entry_preview_and_preflight() ->
             page.evaluate(
                 """() => {
                     window.__preflightFiles = null;
+                    window.__openedFilePickers = [];
                     window.langFetch = async (input, options = {}) => {
                         if (String(input).includes('/api/inspect')) {
                             window.__preflightFiles = [...options.body.entries()].map(([key, value]) => [
@@ -34,6 +35,14 @@ def test_folder_upload_strips_a_shared_root_for_entry_preview_and_preflight() ->
                         }
                         return new Response('{}', {status: 200, headers: {'Content-Type': 'application/json'}});
                     };
+                    for (const [buttonId, inputId] of [
+                        ['projectFolderBrowseButton', 'projectFolder'],
+                        ['projectZipBrowseButton', 'projectZip']
+                    ]) {
+                        const input = document.querySelector(`#${inputId}`);
+                        input.click = () => window.__openedFilePickers.push(inputId);
+                        document.querySelector(`#${buttonId}`).click();
+                    }
                     const input = document.querySelector('#projectFolder');
                     const transfer = new DataTransfer();
                     const add = (name, path, contents) => {
@@ -48,6 +57,7 @@ def test_folder_upload_strips_a_shared_root_for_entry_preview_and_preflight() ->
                 }"""
             )
             page.wait_for_function("window.__preflightFiles !== null", timeout=5000)
+            assert page.evaluate("window.__openedFilePickers") == ["projectFolder", "projectZip"]
             page.wait_for_function("document.querySelector('#entrySelect').value === 'index.html'", timeout=5000)
             result = page.evaluate(
                 """async () => {

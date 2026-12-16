@@ -262,6 +262,164 @@ def test_nested_folder_and_zip_projects_keep_identical_apk_asset_paths(tmp_path:
             assert b"url=/assets/app/sub/game.html" in apk.read("assets/index.html")
 
 
+def _local_asset_project_files(*, missing_style: bool = False) -> dict[str, bytes]:
+    style_path = "assets/missing.css" if missing_style else "assets/style.css"
+    return {
+        "index.html": (
+            "<!doctype html><html><head><title>Local assets</title>"
+            f'<link rel="stylesheet" href="{style_path}"></head><body>'
+            '<img src="assets/logo.svg"><script src="assets/app.js"></script>'
+            "</body></html>"
+        ).encode(),
+        "assets/style.css": b"body{color:#123456}",
+        "assets/app.js": b"window.assetReady = true;",
+        "assets/logo.svg": b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>',
+    }
+
+
+def _write_project_input(tmp_path: Path, kind: str, contents: dict[str, bytes]) -> Path:
+    if kind == "folder":
+        project_path = tmp_path / "project"
+        for relative, payload in contents.items():
+            path = project_path / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(payload)
+        return project_path
+    project_path = tmp_path / "project.zip"
+    with zipfile.ZipFile(project_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for relative, payload in contents.items():
+            archive.writestr(relative, payload)
+    return project_path
+
+
+@pytest.mark.parametrize("project_kind", ["folder", "zip"])
+def test_cli_dry_run_accepts_bundled_project_assets_with_default_multifile_setting(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    project_kind: str,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    project_path = _write_project_input(tmp_path, project_kind, _local_asset_project_files())
+    out = tmp_path / "out"
+
+    code = main(
+        [
+            "build",
+            str(project_path),
+            "--name",
+            f"Local Assets {project_kind}",
+            "--fresh-package",
+            "--package-salt",
+            "1a2b",
+            "--dry-run",
+            "--out",
+            str(out),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert code == 0, captured.out + captured.err
+    report = json.loads(next(out.glob("*.report.json")).read_text(encoding="utf-8"))
+    assert not any(warning["code"] == "MULTI_FILE" for warning in report["warnings"])
+
+
+@pytest.mark.parametrize("project_kind", ["folder", "zip"])
+def test_cli_builds_project_assets_with_default_multifile_setting(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    project_kind: str,
+) -> None:
+    for tool in ("zipalign", "apksigner", "aapt2"):
+        try:
+            find_tool(tool)
+        except C2AError as exc:
+            pytest.skip(str(exc))
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    contents = _local_asset_project_files()
+    project_path = _write_project_input(tmp_path, project_kind, contents)
+    name = f"Local Assets {project_kind}"
+    package = package_for_name(name, salt="1a2b")
+    out = tmp_path / "out"
+
+    code = main(
+        [
+            "build",
+            str(project_path),
+            "--name",
+            name,
+            "--fresh-package",
+            "--package-salt",
+            "1a2b",
+            "--out",
+            str(out),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert code == 0, captured.out + captured.err
+    apk_path = out / f"{package}-v1.apk"
+    assert apk_path.is_file()
+    report = json.loads((out / f"{package}-v1.report.json").read_text(encoding="utf-8"))
+    assert not any(warning["code"] == "MULTI_FILE" for warning in report["warnings"])
+    with zipfile.ZipFile(apk_path) as apk:
+        entry = apk.read("assets/app/index.html")
+        assert b'href="assets/style.css"' in entry
+        assert b'src="assets/app.js"' in entry
+        assert b'src="assets/logo.svg"' in entry
+        for relative in ("assets/style.css", "assets/app.js", "assets/logo.svg"):
+            assert apk.read(f"assets/app/{relative}") == contents[relative]
+
+
+@pytest.mark.parametrize("project_kind", ["folder", "zip"])
+@pytest.mark.parametrize("strict", [False, True])
+def test_missing_project_asset_keeps_warning_and_strict_blocking(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    project_kind: str,
+    strict: bool,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    project_path = _write_project_input(
+        tmp_path,
+        project_kind,
+        _local_asset_project_files(missing_style=True),
+    )
+    name = f"Missing Project Asset {project_kind}"
+    out = tmp_path / "out"
+    command = [
+        "build",
+        str(project_path),
+        "--name",
+        name,
+        "--fresh-package",
+        "--package-salt",
+        "1a2b",
+        "--dry-run",
+        "--out",
+        str(out),
+    ]
+    if strict:
+        command.append("--strict")
+
+    code = main(command)
+    captured = capsys.readouterr()
+    if strict:
+        assert code != 0
+        assert "E0201" in captured.out + captured.err
+        assert "MULTI_FILE" in captured.out + captured.err
+        return
+
+    assert code == 0, captured.out + captured.err
+    report = json.loads(next(out.glob("*.report.json")).read_text(encoding="utf-8"))
+    warning = next(item for item in report["warnings"] if item["code"] == "MULTI_FILE")
+    assert warning["severity"] == "warn"
+    assert warning["detail"] == "The page references a project resource that is missing or outside the project root."
+
+
 def test_dry_run_writes_schema_two_report_without_apk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
     out = tmp_path / "out"
