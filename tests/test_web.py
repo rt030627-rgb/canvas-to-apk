@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import re
 import socket
@@ -686,6 +687,155 @@ def test_device_build_plan_requires_confirmation_and_is_consumed_once(
         assert replay.status_code == 422
         assert replay.json()["error"] == "E0618"
     manager.close()
+
+
+@pytest.mark.parametrize("project_kind", ["folder", "zip"])
+def test_project_device_plan_upload_then_confirmed_job(
+    project_kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry_html = b"<html><title>Project install</title></html>"
+    observed: dict[str, object] = {}
+
+    def fake_plan(options, serial, *, allow_downgrade=False):
+        observed["html"] = Path(options.input_path).read_bytes()
+        observed["name"] = options.name
+        observed["version_code"] = options.version_code
+        observed["safe"] = options.safe
+        observed["serial"] = serial
+        observed["allow_downgrade"] = allow_downgrade
+        return {
+            "serial": serial,
+            "model": "Pixel_8",
+            "package": "app.c2a.webtest123",
+            "deviceVersionCode": 10,
+            "localNextVersionCode": 8,
+            "versionCode": options.version_code,
+            "versionCodeSource": "explicit versionCode",
+            "requiresDowngrade": False,
+            "allowDowngrade": allow_downgrade,
+            "packageSalt": None,
+            "createdAt": time.time(),
+        }
+
+    monkeypatch.setattr(server_module.adb_module, "plan_build", fake_plan)
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "web", job_manager=manager)
+    if project_kind == "folder":
+        project_uploads = [
+            ("project_file", ("index.html", entry_html, "text/html")),
+            ("project_file", ("assets/app.js", b"window.ready=true", "text/javascript")),
+        ]
+        expected_directory_input = True
+    else:
+        archive_buffer = io.BytesIO()
+        with zipfile.ZipFile(archive_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("index.html", entry_html)
+            archive.writestr("assets/app.js", "window.ready=true")
+        project_uploads = {"project_zip": ("project.zip", archive_buffer.getvalue(), "application/zip")}
+        expected_directory_input = False
+
+    try:
+        with TestClient(app, base_url=BASE) as client:
+            client.get("/?t=" + TOKEN, headers=_headers(), follow_redirects=False)
+            headers = _headers()
+            plan_response = client.post(
+                "/api/device/plan",
+                headers=headers,
+                data={
+                    "entry": "index.html",
+                    "serial": "USB-1",
+                    "name": "Project install",
+                    "options": json.dumps({"safe": "pad"}),
+                    "versionCode": "11",
+                    "allowDowngrade": "false",
+                    "runAfterInstall": "true",
+                },
+                files=project_uploads,
+            )
+            assert plan_response.status_code == 200, plan_response.text
+            planned = plan_response.json()
+            assert planned["requiresConfirmation"] is True
+            assert planned["plan"]["runAfterInstall"] is True
+            assert observed == {
+                "html": entry_html,
+                "name": "Project install",
+                "version_code": 11,
+                "safe": "pad",
+                "serial": "USB-1",
+                "allow_downgrade": False,
+            }
+
+            submitted = client.post(
+                "/api/jobs",
+                headers=headers,
+                data={
+                    "entry": "index.html",
+                    "name": "Project install",
+                    "options": json.dumps({"safe": "pad"}),
+                    "devicePlanId": planned["planId"],
+                    "deviceConfirm": "true",
+                },
+                files=project_uploads,
+            )
+            assert submitted.status_code == 202, submitted.text
+            finished = _wait_done(client, submitted.json()["id"])
+            assert finished["status"] == "done"
+            job = manager.get(submitted.json()["id"])
+            assert job is not None and job.device_plan is not None
+            assert job.device_plan["confirmed"] is True
+            assert job.device_plan["runAfterInstall"] is True
+            assert job.options["version_code"] == 11
+            captured = json.loads((tmp_path / "jobs" / submitted.json()["id"] / "out" / "captured.json").read_text())
+            assert captured["input_is_dir"] is expected_directory_input
+            assert captured["entry"] == "index.html"
+    finally:
+        manager.close()
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("serial", ""),
+        ("name", "upload"),
+        ("options", "not-json"),
+        ("versionCode", "0"),
+        ("allowDowngrade", "yes"),
+        ("runAfterInstall", "1"),
+    ],
+)
+def test_multipart_device_plan_rejects_invalid_fields(
+    field: str, value: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        server_module.adb_module,
+        "plan_build",
+        lambda *_args, **_kwargs: pytest.fail("invalid device-plan fields must be rejected before planning"),
+    )
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "web", job_manager=manager)
+    data = {
+        "entry": "index.html",
+        "serial": "USB-1",
+        "name": "Project install",
+        "options": json.dumps({"safe": "pad"}),
+        "versionCode": "11",
+        "allowDowngrade": "false",
+        "runAfterInstall": "false",
+    }
+    project_uploads = [("project_file", ("index.html", b"<html></html>", "text/html"))]
+    if field == "name":
+        data.pop("name")
+        project_uploads.append(("name", ("app-name.txt", b"not a text field", "text/plain")))
+    else:
+        data[field] = value
+
+    try:
+        with TestClient(app, base_url=BASE) as client:
+            client.get("/?t=" + TOKEN, headers=_headers(), follow_redirects=False)
+            response = client.post("/api/device/plan", headers=_headers(), data=data, files=project_uploads)
+        assert response.status_code == 422, response.text
+    finally:
+        manager.close()
 
 
 def test_device_plan_adb_work_does_not_block_adb_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

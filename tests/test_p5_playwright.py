@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import socket
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -31,6 +33,112 @@ def _serve(app, port: int):
     server.should_exit = True
     thread.join(timeout=5)
     pytest.fail("c2a UI server did not start")
+
+
+def test_p5_project_upload_reaches_device_plan_confirmation_without_silent_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    playwright_api = pytest.importorskip("playwright.sync_api")
+    browser_path = shutil.which("chromium") or shutil.which("google-chrome")
+    if browser_path is None:
+        pytest.skip("Chromium is not installed")
+
+    entry_html = b"<html><title>Project build install</title></html>"
+    observed_html: list[bytes] = []
+
+    def fake_plan(options, serial, *, allow_downgrade=False):
+        observed_html.append(Path(options.input_path).read_bytes())
+        return {
+            "serial": serial,
+            "model": "Pixel_8",
+            "package": "app.c2a.playwrighttest",
+            "deviceVersionCode": None,
+            "localNextVersionCode": 1,
+            "versionCode": options.version_code or 1,
+            "versionCodeSource": "local next versionCode",
+            "requiresDowngrade": False,
+            "allowDowngrade": allow_downgrade,
+            "packageSalt": None,
+            "createdAt": time.time(),
+        }
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.setenv("C2A_LANG", "en")
+    monkeypatch.setattr("c2a.web.server.toolchain_module.toolchain_status", lambda: {"ready": True, "missing": [], "tools": {}, "metadata": None})
+    monkeypatch.setattr(
+        "c2a.web.server.adb_module.status",
+        lambda: {
+            "available": True,
+            "path": "/opt/android/platform-tools/adb",
+            "source": "system",
+            "devices": [{"serial": "USB-P5", "status": "device", "model": "Pixel_8"}],
+        },
+    )
+    monkeypatch.setattr("c2a.web.server.adb_module.plan_build", fake_plan)
+    port = _free_port()
+    token = "p5-project-device-plan-token"
+    app = create_app(host="127.0.0.1", port=port, token=token, storage_root=tmp_path / "web")
+    server, thread = _serve(app, port)
+    archive_buffer = io.BytesIO()
+    with zipfile.ZipFile(archive_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("index.html", entry_html)
+        archive.writestr("assets/app.js", "window.ready=true")
+
+    try:
+        with playwright_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, executable_path=browser_path, args=["--no-sandbox"])
+            try:
+                page = browser.new_page()
+                page_errors: list[str] = []
+                plan_requests: list[str] = []
+                dialogs: list[str] = []
+                page.on("pageerror", lambda error: page_errors.append(str(error)))
+
+                def record_request(request) -> None:
+                    if request.method == "POST" and request.url.split("?", 1)[0].endswith("/api/device/plan"):
+                        plan_requests.append(request.headers.get("content-type", ""))
+
+                page.on("request", record_request)
+                def dismiss_confirmation(dialog) -> None:
+                    dialogs.append(dialog.message)
+                    dialog.dismiss()
+
+                page.on("dialog", dismiss_confirmation)
+                page.goto(f"http://127.0.0.1:{port}/?t={token}", wait_until="networkidle")
+                page.locator('#adbDeviceSelect option[value="USB-P5"]').wait_for(state="attached")
+                page.locator("#newAppButton").click()
+                page.locator("#adbDeviceSelect").select_option("USB-P5")
+                page.locator("#projectZip").set_input_files(
+                    {"name": "project.zip", "mimeType": "application/zip", "buffer": archive_buffer.getvalue()}
+                )
+                page.wait_for_function("document.querySelector('#entrySelect').value === 'index.html'", timeout=8000)
+                page.wait_for_function("document.querySelector('#buildInstallButton').disabled === false", timeout=5000)
+                page.evaluate("projectEntry=''; document.querySelector('#entrySelect').value=''")
+                page.locator("#buildInstallButton").click()
+                assert page.locator("#adbStatusMessage").inner_text() == "Choose an HTML entry file before building."
+                assert "Choose an HTML entry file before building." in page.locator("#log .error").inner_text()
+                page.evaluate("projectEntry='index.html'; document.querySelector('#entrySelect').value='index.html'")
+
+                with (
+                    page.expect_event("dialog", timeout=10000),
+                    page.expect_response(
+                        lambda response: response.request.method == "POST" and "/api/device/plan" in response.url,
+                        timeout=10000,
+                    ) as response_info,
+                ):
+                    page.locator("#buildInstallButton").click()
+                assert response_info.value.status == 200
+                assert dialogs and "app.c2a.playwrighttest" in dialogs[0]
+                assert "USB-P5" in dialogs[0]
+                assert plan_requests and plan_requests[0].startswith("multipart/form-data;")
+                assert observed_html == [entry_html]
+                assert page_errors == []
+                assert page.locator("#log .error").count() == 1
+            finally:
+                browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
 
 
 def test_p5_korean_sse_keeps_machine_status_and_localizes_message(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

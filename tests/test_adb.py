@@ -320,6 +320,58 @@ def test_confirmed_device_downgrade_is_forwarded_to_internal_build_flag(
     assert result.version_code == 6
 
 
+def test_build_and_install_uses_selected_project_entry_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry_html = b"<html><title>Selected project entry</title></html>"
+    entry = tmp_path / "project" / "src" / "game.html"
+    entry.parent.mkdir(parents=True)
+    entry.write_bytes(entry_html)
+    options = build.BuildOptions(input_path=str(entry), out=str(tmp_path / "out"), version_code=7)
+    plan = {
+        "createdAt": __import__("time").time(),
+        "serial": "USB-1",
+        "model": "Pixel_8",
+        "package": PACKAGE,
+        "deviceVersionCode": None,
+        "versionCode": 7,
+        "versionCodeSource": "explicit versionCode",
+        "requiresDowngrade": False,
+        "allowDowngrade": False,
+    }
+    observed: dict[str, object] = {}
+    apk_path = tmp_path / "out" / "built.apk"
+    apk_path.parent.mkdir()
+    adb_path = tmp_path / "platform-tools" / "adb"
+    adb_path.parent.mkdir()
+    adb_path.write_text("adb", encoding="utf-8")
+
+    def fake_build(build_options, **_kwargs):
+        observed["entry_bytes"] = Path(build_options.input_path).read_bytes()
+        apk_path.write_bytes(b"apk")
+        return SimpleNamespace(
+            package=PACKAGE,
+            version_code=7,
+            apk_path=apk_path,
+            report={},
+            report_path=tmp_path / "report.json",
+        )
+
+    monkeypatch.setattr(adb, "select_device", lambda serial: {"serial": serial, "status": "device", "model": "Pixel_8"})
+    monkeypatch.setattr(adb, "installed_version_code", lambda _serial, _package: None)
+    monkeypatch.setattr(build, "build_apk", fake_build)
+    monkeypatch.setattr(adb, "install_apk", lambda serial, package, _path, **_kwargs: {"status": "installed", "serial": serial, "package": package})
+    monkeypatch.setattr(adb, "launch_app", lambda serial, package: {"status": "launched", "serial": serial, "package": package})
+    monkeypatch.setattr(adb, "find_adb", lambda: adb_path)
+    monkeypatch.setattr(build, "_write_report", lambda *_args, **_kwargs: None)
+
+    result = adb.build_and_install(options, plan, run_after_install=True)
+
+    assert observed["entry_bytes"] == entry_html
+    assert result.report["device"]["install"]["status"] == "installed"
+    assert result.report["device"]["launch"]["status"] == "launched"
+
+
 def test_plan_aborts_when_auto_version_code_exceeds_android_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_plan_inputs(monkeypatch, local_next=1, device_code=adb.MAX_ANDROID_VERSION_CODE)
     with pytest.raises(C2AError, match="exceed Android's limit"):
