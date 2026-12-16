@@ -21,7 +21,7 @@ class PatchMetaTest {
     @Test
     fun schemaOneConfigKeepsNewFlagsAtFalse() {
         val config = PatchMeta.parse(
-            """{"schema":1,"theme":{"color":"#123456"},"safe":"immersive","dark":"off","zoom":"lock"}"""
+            """{"schema":1,"theme":{"color":"#123456"},"safe":"immersive","dark":"off","zoom":"lock","virtualDpad":true}"""
         )
 
         assertEquals(PatchMeta.Config().copy(
@@ -33,28 +33,31 @@ class PatchMetaTest {
     }
 
     @Test
-    fun parsesSchemaTwoAutoplayAndScreenOnValues() {
+    fun parsesSchemaTwoRuntimeFlags() {
         val config = PatchMeta.parse(
-            """{"schema":2,"keepScreenOn":true,"mediaAutoplay":true}"""
+            """{"schema":2,"keepScreenOn":true,"mediaAutoplay":true,"virtualDpad":true}"""
         )
         val disabled = PatchMeta.parse(
-            """{"schema":2,"keepScreenOn":false,"mediaAutoplay":false}"""
+            """{"schema":2,"keepScreenOn":false,"mediaAutoplay":false,"virtualDpad":false}"""
         )
 
         assertTrue(config.keepScreenOn)
         assertTrue(config.mediaAutoplay)
+        assertTrue(config.virtualDpad)
         assertFalse(disabled.keepScreenOn)
         assertFalse(disabled.mediaAutoplay)
+        assertFalse(disabled.virtualDpad)
     }
 
     @Test
     fun wrongTypedNewFlagsUseFalseAndUnknownKeysAreIgnored() {
         val config = PatchMeta.parse(
-            """{"keepScreenOn":"true","mediaAutoplay":1,"unknown":true,"safe":"immersive"}"""
+            """{"keepScreenOn":"true","mediaAutoplay":1,"virtualDpad":"true","unknown":true,"safe":"immersive"}"""
         )
 
         assertFalse(config.keepScreenOn)
         assertFalse(config.mediaAutoplay)
+        assertFalse(config.virtualDpad)
         assertTrue(config.immersive)
     }
 
@@ -78,6 +81,7 @@ class PatchMetaTest {
         assertTrue(config.zoomLocked)
         assertFalse(config.keepScreenOn)
         assertFalse(config.mediaAutoplay)
+        assertFalse(config.virtualDpad)
     }
 
     @Test

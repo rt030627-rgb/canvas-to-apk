@@ -48,6 +48,7 @@ internal class AssetClient(
         }
         act.applyInsetsNow(view) // Reinject immersive CSS insets after each page load.
         bridge.initializeTrustedWrapper(view)
+        act.injectVirtualDpadIfEnabled(view, url)
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

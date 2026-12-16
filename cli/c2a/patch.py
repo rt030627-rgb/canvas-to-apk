@@ -55,6 +55,7 @@ class PatchOptions:
     select_scope: tuple[str, ...] = field(default_factory=tuple)
     keep_screen_on: bool = False
     media_autoplay: bool = False
+    virtual_dpad: bool = False
     orientation: str = "portrait"
     dark: str = "auto"
     name: str = ""
@@ -489,6 +490,7 @@ def patch_html(
         selectable=options.selectable,
         keep_screen_on=options.keep_screen_on,
         media_autoplay=options.media_autoplay,
+        virtual_dpad=options.virtual_dpad,
         theme=theme,
         build_id=build_id,
         built_at=built_at,

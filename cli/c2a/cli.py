@@ -177,6 +177,12 @@ def _parser() -> argparse.ArgumentParser:
         default=False,
         help=translate("Allow media autoplay without a user gesture (media may play sound)."),
     )
+    build_parser.add_argument(
+        "--virtual-dpad",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=translate("Enable the optional on-screen keyboard controls."),
+    )
 
     state_parser = commands.add_parser("state", parents=[language_parent], help="Manage the status and keys for each package")
     actions = state_parser.add_mutually_exclusive_group()
@@ -349,6 +355,7 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
         strict_imports=args.strict_imports,
         keep_screen_on=args.keep_screen_on,
         media_autoplay=args.media_autoplay,
+        virtual_dpad=args.virtual_dpad,
     )
     preflight = analyze_module.analyze_file(
         args.input,

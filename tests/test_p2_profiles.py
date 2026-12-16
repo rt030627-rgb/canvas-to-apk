@@ -39,6 +39,61 @@ def test_registry_is_versioned_atomic_and_strict(tmp_path: Path, monkeypatch: py
     assert registry.read_text(encoding="utf-8") == '{"schemaVersion": 1, "profiles": ['
 
 
+def test_profile_directory_and_files_are_private(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    profiles.save_profile(_profile())
+    sidecar = profiles.write_sidecar(tmp_path / "page.html", _profile())
+
+    assert (profiles.profiles_dir().stat().st_mode & 0o777) == 0o700
+    assert (profiles.registry_path().stat().st_mode & 0o777) == 0o600
+    assert (sidecar.stat().st_mode & 0o777) == 0o600
+
+
+def test_registry_atomic_write_orders_file_fsync_replace_and_directory_fsync(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    events: list[str] = []
+    original_replace = profiles.os.replace
+    original_fsync = profiles.os.fsync
+
+    def record_fsync(fd: int) -> None:
+        events.append("directory-fsync" if os.fstat(fd).st_mode & 0o170000 == 0o040000 else "file-fsync")
+        original_fsync(fd)
+
+    def record_replace(source: Path, destination: Path) -> None:
+        events.append("replace")
+        original_replace(source, destination)
+
+    monkeypatch.setattr(profiles.os, "fsync", record_fsync)
+    monkeypatch.setattr(profiles.os, "replace", record_replace)
+    profiles._write_registry([_profile()])
+
+    assert events == ["file-fsync", "replace", "directory-fsync"]
+
+
+def test_sidecar_atomic_write_orders_file_fsync_replace_and_directory_fsync(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    events: list[str] = []
+    original_replace = profiles.os.replace
+    original_fsync = profiles.os.fsync
+
+    def record_fsync(fd: int) -> None:
+        events.append("directory-fsync" if os.fstat(fd).st_mode & 0o170000 == 0o040000 else "file-fsync")
+        original_fsync(fd)
+
+    def record_replace(source: Path, destination: Path) -> None:
+        events.append("replace")
+        original_replace(source, destination)
+
+    monkeypatch.setattr(profiles.os, "fsync", record_fsync)
+    monkeypatch.setattr(profiles.os, "replace", record_replace)
+    profiles.write_sidecar(tmp_path / "page.html", _profile())
+
+    assert events == ["file-fsync", "replace", "directory-fsync"]
+
+
 def test_registry_rejects_unknown_or_invalid_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
 

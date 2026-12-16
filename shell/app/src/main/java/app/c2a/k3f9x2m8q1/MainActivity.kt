@@ -40,6 +40,7 @@ internal const val BACK_HANDLER_SCRIPT = """(function() {
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private var virtualDpadEnabled = false
     internal lateinit var downloads: Downloads
         private set
     private var chromeClient: ShellChromeClient? = null
@@ -99,6 +100,7 @@ class MainActivity : ComponentActivity() {
         if (PatchMeta.keepScreenOn(this)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+        virtualDpadEnabled = PatchMeta.virtualDpad(this)
 
         CaptureFileLease.sweepStale(File(cacheDir, "capture"))
         val themeColor = PatchMeta.themeColor(this)
@@ -343,7 +345,32 @@ class MainActivity : ComponentActivity() {
     internal fun isTrustedTopLevelPage(): Boolean =
         ::web.isInitialized && C2ABridge.isTrustedAssetUrl(Uri.parse(web.url ?: ""))
 
+    internal fun injectVirtualDpadIfEnabled(view: WebView, url: String?) {
+        if (!virtualDpadEnabled) return
+        val trusted = url?.let {
+            runCatching { C2ABridge.isTrustedAssetUrl(Uri.parse(it)) }.getOrDefault(false)
+        } == true
+        if (trusted) view.evaluateJavascript(VIRTUAL_DPAD_SCRIPT, null)
+    }
+
+    private fun releaseVirtualDpadKeys() {
+        if (virtualDpadEnabled && ::web.isInitialized) {
+            web.evaluateJavascript(VIRTUAL_DPAD_RELEASE_SCRIPT, null)
+        }
+    }
+
+    override fun onPause() {
+        releaseVirtualDpadKeys()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        releaseVirtualDpadKeys()
+    }
+
     override fun onDestroy() {
+        releaseVirtualDpadKeys()
         chromeClient?.dispose()
         if (::downloads.isInitialized) downloads.close()
         val pending = synchronized(safLock) {

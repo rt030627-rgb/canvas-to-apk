@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import codecs
 import ctypes
+import errno
 import json
 import locale
 import os
@@ -53,6 +54,9 @@ _SE_FILE_OBJECT = 1
 _OWNER_SECURITY_INFORMATION = 0x00000001
 _DACL_SECURITY_INFORMATION = 0x00000004
 _ACL_SIZE_INFORMATION_CLASS = 2
+_UNSUPPORTED_DIRECTORY_FSYNC_ERRNOS = frozenset(
+    error for error in (errno.EINVAL, errno.ENOTSUP, getattr(errno, "EOPNOTSUPP", errno.ENOTSUP))
+)
 
 
 class _ACL_SIZE_INFORMATION(ctypes.Structure):
@@ -125,12 +129,36 @@ def _state_path(pkg: str) -> Path:
     return state_dir() / f"{_safe_pkg(pkg)}.json"
 
 
+def _ensure_private_dir(path: Path) -> None:
+    """Create a C2A directory and enforce owner-only POSIX access."""
+    path.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt":
+        os.chmod(path, 0o700)
+
+
+def _fsync_directory(path: Path) -> bool:
+    """Fsync a directory; return False only where the platform explicitly lacks support."""
+    if os.name == "nt":
+        return False
+    try:
+        directory_fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    except OSError as exc:
+        if exc.errno in _UNSUPPORTED_DIRECTORY_FSYNC_ERRNOS:
+            return False
+        raise
+    return True
+
+
 @contextmanager
 def package_lock(pkg: str) -> Iterator[None]:
     """Serialize the complete build transaction for one package (B12)."""
     package = _safe_pkg(pkg)
     lock_path = home_dir() / "locks" / f"{package}.lock"
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    _ensure_private_dir(lock_path.parent)
     fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
     try:
         with os.fdopen(fd, "r+b", buffering=0) as stream:
@@ -169,7 +197,7 @@ def package_lock(pkg: str) -> Iterator[None]:
 
 
 def _atomic_bytes(path: Path, contents: bytes, *, mode: int = 0o600) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _ensure_private_dir(path.parent)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     tmp = Path(tmp_name)
     try:
@@ -181,14 +209,7 @@ def _atomic_bytes(path: Path, contents: bytes, *, mode: int = 0o600) -> None:
             os.fsync(stream.fileno())
         os.replace(tmp, path)
         if os.name != "nt":
-            try:
-                dir_fd = os.open(path.parent, os.O_RDONLY)
-                try:
-                    os.fsync(dir_fd)
-                finally:
-                    os.close(dir_fd)
-            except OSError:
-                pass
+            _fsync_directory(path.parent)
     except BaseException:
         try:
             os.close(fd)
@@ -279,10 +300,10 @@ def _migrate_legacy() -> None:
 
 def _ensure_layout(*, migrate: bool = True) -> None:
     root = home_dir()
-    root.mkdir(parents=True, exist_ok=True)
+    _ensure_private_dir(root)
     state_path = root / "state"
-    state_path.mkdir(parents=True, exist_ok=True)
-    (root / "keys").mkdir(parents=True, exist_ok=True)
+    _ensure_private_dir(state_path)
+    _ensure_private_dir(root / "keys")
     meta = state_path / "_meta.json"
     if not meta.exists():
         _atomic_json(

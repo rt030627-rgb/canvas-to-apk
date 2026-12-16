@@ -108,13 +108,45 @@ def _notify(progress: _PROGRESS | None, stage: str, message: str, percent: int) 
         progress({"stage": stage, "message": message, "progress": max(0, min(100, int(percent)))})
 
 
-def _open_url(url: str, *, method: str = "GET", timeout: int = 60):
+def _is_allowed_download_url(url: str, allowed_hosts: set[str]) -> bool:
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return parsed.scheme == "https" and any(host == allowed or host.endswith("." + allowed) for allowed in allowed_hosts)
+
+
+class _DownloadRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def __init__(self, allowed_hosts: set[str]) -> None:
+        self.allowed_hosts = {host.lower() for host in allowed_hosts}
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        redirect_url = urllib.parse.urljoin(req.full_url, newurl)
+        if not _is_allowed_download_url(redirect_url, self.allowed_hosts):
+            raise C2AError(
+                "E0001",
+                f"The download redirect is not an official HTTPS source: {redirect_url}",
+                req.full_url,
+            )
+        return super().redirect_request(req, fp, code, msg, headers, redirect_url)
+
+
+def _open_url(
+    url: str,
+    *,
+    method: str = "GET",
+    timeout: int = 60,
+    allowed_hosts: set[str] | None = None,
+):
     request = urllib.request.Request(
         url,
         method=method,
         headers={"User-Agent": _USER_AGENT, "Accept": "application/json, application/octet-stream, */*"},
     )
     try:
+        if allowed_hosts is not None:
+            if not _is_allowed_download_url(url, allowed_hosts):
+                raise C2AError("E0001", f"The download address is not an official HTTPS source: {url}", url)
+            opener = urllib.request.build_opener(_DownloadRedirectHandler(allowed_hosts))
+            return opener.open(request, timeout=timeout)
         return urllib.request.urlopen(request, timeout=timeout)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise C2AError("E0001", f"Failed to connect to the official download: {url} ({exc})", "Check your network connection and try again.") from exc
@@ -125,9 +157,9 @@ def _asset_metadata(spec: PlatformSpec) -> dict[str, Any]:
         {"architecture": spec.arch, "image_type": "jre", "os": spec.adoptium_os, "vendor": "eclipse"}
     )
     metadata_url = f"https://api.adoptium.net/v3/assets/latest/17/hotspot?{query}"
-    with _open_url(metadata_url) as response:
-        final_host = urllib.parse.urlparse(response.geturl()).hostname or ""
-        if response.status != 200 or final_host != "api.adoptium.net":
+    allowed_hosts = {"api.adoptium.net"}
+    with _open_url(metadata_url, allowed_hosts=allowed_hosts) as response:
+        if response.status != 200 or not _is_allowed_download_url(response.geturl(), allowed_hosts):
             raise C2AError("E0001", "The official Adoptium metadata response could not be verified.", ADOPTIUM_DOCS_URL)
         try:
             assets = json.loads(response.read().decode("utf-8"))
@@ -192,7 +224,7 @@ def _download(
     written = 0
     last_report = time.monotonic()
     try:
-        with _open_url(url) as response:
+        with _open_url(url, allowed_hosts=allowed_hosts) as response:
             final_url = response.geturl()
             host = (urllib.parse.urlparse(final_url).hostname or "").lower()
             if response.status != 200 or not any(host == allowed or host.endswith("." + allowed) for allowed in allowed_hosts):

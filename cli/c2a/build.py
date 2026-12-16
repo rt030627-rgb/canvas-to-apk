@@ -54,7 +54,7 @@ PROFILE_OPTION_NAMES = (
     "orientation", "safe", "zoom", "dark", "selectable", "select_scope", "jsx",
     "transpiler", "react", "react_version", "icon_fit", "bg", "fg", "emoji",
     "glyph", "no_backup", "strict_runtime", "strict_imports", "allow_multifile",
-    "keep_screen_on", "media_autoplay",
+    "keep_screen_on", "media_autoplay", "virtual_dpad",
 )
 PROFILE_OPTION_KEYS = frozenset(PROFILE_OPTION_NAMES)
 _ICON_PATH_RE = re.compile(
@@ -94,6 +94,7 @@ class BuildOptions:
     select_scope: tuple[str, ...] = ()
     keep_screen_on: bool = False
     media_autoplay: bool = False
+    virtual_dpad: bool = False
     jsx: str = "auto"
     transpiler: str = "esbuild"
     strict_jsx: bool = False
@@ -432,6 +433,22 @@ def _merge_warnings(*collections: list[dict[str, Any]] | tuple[Any, ...]) -> lis
                 seen.add(key)
                 output.append(item)
     return output
+
+
+def _validate_final_apk_package(expected: str, actual: Any, *, source: str) -> None:
+    if actual == expected:
+        return
+    if source == "badging":
+        raise C2AError(
+            "E0506",
+            "The package/versionCode/versionName of the APK after signing differs from the request.",
+            "Check the AXML patch results and aapt2 dump badging.",
+        )
+    raise C2AError(
+        "E0506",
+        "Failed to validate the final APK manifest value",
+        "Check the AXML value patch results",
+    )
 
 
 def _icon_foreground(background: str, foreground: str | None) -> str:
@@ -930,6 +947,7 @@ def _build_apk_unlocked(
         select_scope=options.select_scope,
         keep_screen_on=options.keep_screen_on,
         media_autoplay=options.media_autoplay,
+        virtual_dpad=options.virtual_dpad,
         orientation=options.orientation,
         dark=options.dark,
         name=app_name,
@@ -1109,9 +1127,9 @@ def _build_apk_unlocked(
         final_alignment = verify_alignment(signed_apk, align=4)
         del final_alignment
         timings["sign"] = round((time.perf_counter() - sign_started) * 1000)
+        _validate_final_apk_package(package, verification.package, source="badging")
         if (
-            verification.package != package
-            or verification.version_code != str(version_code)
+            verification.version_code != str(version_code)
             or verification.version_name != options.version_name
             or badging_metadata["package"] != package
             or badging_metadata["versionCode"] != version_code
@@ -1134,9 +1152,9 @@ def _build_apk_unlocked(
         allow_backup = patched_manifest_values.get("allowBackup")
         if not isinstance(allow_backup, bool):
             raise C2AError("E0506", "Failed to read the allowBackup value of the final APK.", "Check the binary AndroidManifest.xml.")
+        _validate_final_apk_package(package, patched_manifest_values.get("package"), source="manifest")
         if (
-            patched_manifest_values.get("package") != package
-            or patched_manifest_values.get("label") != app_name
+            patched_manifest_values.get("label") != app_name
             or patched_manifest_values.get("versionCode") != version_code
             or patched_manifest_values.get("versionName") != options.version_name
         ):

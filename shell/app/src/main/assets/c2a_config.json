@@ -6,5 +6,6 @@
   "versionName": "1.0",
   "placeholder": true,
   "keepScreenOn": false,
-  "mediaAutoplay": false
+  "mediaAutoplay": false,
+  "virtualDpad": false
 }

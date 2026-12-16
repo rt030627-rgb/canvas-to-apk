@@ -49,6 +49,8 @@ Warnings are heuristics over the supplied HTML and scripts. Detection does not p
 
 `keepScreenOn` and `mediaAutoplay` are opt-in and default to `false`. Keeping the display awake can use more battery. Allowing media autoplay can start playback, including sound. The owner reported the screen staying on with `keepScreenOn` enabled and a 15-second screen timeout on 2026-12-15; that report does not test no-gesture autoplay or runtime equivalence of a default-false build ([shell implementation](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt), [P4 tests](../tests/test_p4_playwright.py), [owner-reported result](device-test-log.md)). **ACCEPTED_RISK:** Android real-device verification of `mediaAutoplay` and the default-false runtime comparison remains outstanding.
 
+The virtual D-pad is opt-in and defaults to `false`. It dispatches JavaScript-created `KeyboardEvent`s, whose `isTrusted` value is `false`; apps that require trusted hardware keyboard input may ignore them. It emits no pointer or mouse events ([overlay](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/VirtualDpad.kt), [browser regression](../tests/test_virtual_dpad_playwright.py)).
+
 ## 8. Settings intentionally not opened
 
 v0.2 does not expose `overscroll`, `longPress`, `backExitMode`, or `externalLinks` controls. It also does not open cleartext exceptions, mixed content, file/universal access, WebView debugging, or expanded JavaScript-bridge exposure as build options. The P4 specification explicitly limits the opened flags to `keepScreenOn` and `mediaAutoplay` ([P4 specification](v0.2-spec.md), [build options](../cli/c2a/build.py), [WebView shell](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).

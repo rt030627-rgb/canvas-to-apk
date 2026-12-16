@@ -49,6 +49,8 @@ ADB 탐지와 설치는 USB만 지원합니다. 무선 ADB와 logcat 수집/스�
 
 `keepScreenOn`과 `mediaAutoplay`는 선택 기능이며 기본값은 `false`입니다. 화면을 계속 켜 두면 배터리 소모가 늘 수 있습니다. 미디어 자동 재생을 허용하면 소리를 포함해 재생이 시작될 수 있습니다. 소유자는 2026-12-15 `keepScreenOn`을 켠 빌드가 화면 꺼짐 **15초** 설정에서도 화면을 유지했다고 보고했습니다. 이 보고는 제스처 없는 자동 재생이나 기본값이 꺼진 빌드의 런타임 동등성을 검증한 것은 아닙니다([셸 구현](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt), [P4 테스트](../tests/test_p4_playwright.py), [소유자 보고 결과](device-test-log.md)). **ACCEPTED_RISK:** `mediaAutoplay`와 기본값 false의 Android 실기 검증이 남아 있습니다.
 
+가상 D패드는 선택 기능이며 기본값은 `false`입니다. JavaScript가 만든 `KeyboardEvent`를 디스패치하므로 `isTrusted` 값은 `false`이며, 하드웨어 키보드에서 발생한 신뢰 이벤트를 요구하는 앱은 이 입력을 무시할 수 있습니다. 포인터나 마우스 이벤트는 발생시키지 않습니다([오버레이 구현](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/VirtualDpad.kt), [브라우저 회귀 테스트](../tests/test_virtual_dpad_playwright.py)).
+
 ## 8. 의도적으로 열지 않은 설정
 
 v0.2에서는 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 제공하지 않습니다. 빌드 옵션으로 cleartext 예외, mixed content, file/universal access, WebView debugging, JavaScript bridge 노출 확대도 열지 않습니다. P4 정본은 `keepScreenOn`과 `mediaAutoplay` 두 플래그만 허용합니다([P4 정본](v0.2-spec.md), [빌드 옵션](../cli/c2a/build.py), [WebView 셸](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).

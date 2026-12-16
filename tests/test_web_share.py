@@ -145,6 +145,65 @@ def test_forged_other_path_expired_and_rate_limited_requests_return_404(tmp_path
         session.close()
 
 
+def test_failure_tracker_allows_exactly_ten_failures_per_minute(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    try:
+        now = time.monotonic()
+        with session._lock:
+            for _ in range(10):
+                assert session._record_failure_locked("192.0.2.1", now)
+            assert session._is_rate_limited_locked("192.0.2.1", now)
+            assert not session._record_failure_locked("192.0.2.1", now)
+            assert not session._is_rate_limited_locked("192.0.2.1", now + 60.0)
+            assert session._record_failure_locked("192.0.2.1", now + 60.0)
+    finally:
+        session.close()
+
+
+def test_failure_tracker_expires_stale_ip_entries_during_cleanup(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    try:
+        now = time.monotonic()
+        with session._lock:
+            session._record_failure_locked("192.0.2.1", now - share_module.FAILURE_WINDOW_SECONDS - 1)
+            session._record_failure_locked("192.0.2.2", now)
+            session._is_rate_limited_locked("192.0.2.2", now)
+            assert set(session._failures) == {"192.0.2.2"}
+    finally:
+        session.close()
+
+
+def test_failure_tracker_capacity_is_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(share_module, "MAX_FAILURE_TRACKED_IPS", 2)
+    session = _session(tmp_path)
+    try:
+        now = time.monotonic()
+        with session._lock:
+            for client_ip in ("192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4"):
+                session._record_failure_locked(client_ip, now)
+                assert len(session._failures) <= 2
+            assert len(session._failures) == 2
+    finally:
+        session.close()
+
+
+def test_failure_tracker_evicts_least_recently_used_ip_when_full(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(share_module, "MAX_FAILURE_TRACKED_IPS", 2)
+    session = _session(tmp_path)
+    try:
+        now = time.monotonic()
+        with session._lock:
+            session._record_failure_locked("192.0.2.1", now)
+            session._record_failure_locked("192.0.2.2", now)
+            session._is_rate_limited_locked("192.0.2.1", now)
+            session._record_failure_locked("192.0.2.3", now)
+            assert list(session._failures) == ["192.0.2.1", "192.0.2.3"]
+    finally:
+        session.close()
+
+
 def test_expired_token_is_404_while_listener_is_open(tmp_path: Path) -> None:
     session = _session(tmp_path)
     try:

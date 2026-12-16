@@ -115,11 +115,13 @@ textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce2ec;bo
 <div class="options">
 <div class="field"><label for="keepScreenOn"><input id="keepScreenOn" type="checkbox"> <span>Keep screen on</span></label><div class="hint" data-i18n-source="Keeping the screen on may use more battery.">Keeping the screen on may use more battery.</div></div>
 <div class="field"><label for="mediaAutoplay"><input id="mediaAutoplay" type="checkbox"> <span>Allow media autoplay</span></label><div class="hint" data-i18n-source="Media may play automatically, including sound.">Media may play automatically, including sound.</div></div>
+<div class="field"><label for="virtualDpad"><input id="virtualDpad" type="checkbox"> <span>Virtual D-pad</span></label><div class="hint" data-i18n-source="Show optional on-screen keyboard controls for keyboard-only apps.">Show optional on-screen keyboard controls for keyboard-only apps.</div></div>
 </div></details>
 <div class="inspect-card" id="inspectCard" hidden aria-live="polite">
 <div class="inspect-title" id="inspectTitle">Pre-build inspection</div>
 <p class="inspect-status" id="inspectStatus"></p>
 <div class="hint" id="mediaAutoplaySuggestion" hidden><span data-i18n-source="Autoplay was detected. You can enable media autoplay for this app.">Autoplay was detected. You can enable media autoplay for this app.</span> <button type="button" class="secondary" id="enableMediaAutoplay" data-i18n-source="Enable media autoplay">Enable media autoplay</button></div>
+<div class="hint" id="virtualDpadSuggestion" hidden><span data-i18n-source="Keyboard-only controls were detected. You can enable the virtual D-pad for this app.">Keyboard-only controls were detected. You can enable the virtual D-pad for this app.</span> <button type="button" class="secondary" id="enableVirtualDpad" data-i18n-source="Enable virtual D-pad">Enable virtual D-pad</button></div>
 <ul class="inspect-warnings" id="inspectWarnings"></ul>
 <details class="inspect-info" id="inspectInfoDetails" hidden><summary id="inspectInfoSummary"></summary><ul class="inspect-warnings" id="inspectInfoWarnings"></ul></details>
 </div>
@@ -283,17 +285,18 @@ function previewUrl(id){const url=new URL(window.location.href);url.port=String(
 function previewSubmitUrl(){const url=new URL(window.location.href);url.port=String(previewPort);url.pathname='/preview-live';url.search='';url.searchParams.set('lang',currentLang);url.hash='';return url.toString()}
 function showPreviewNotice(message){previewFrame.onload=null;previewFrame.removeAttribute('src');previewEmpty.textContent=localize(message);previewEmpty.hidden=false}
 function showPreviewFrame(url,revision){previewEmpty.textContent=localize('Loading preview…');previewEmpty.hidden=false;previewFrame.onload=()=>{if(revision===previewRevision)previewEmpty.hidden=true};previewFrame.src=url}
-async function renderPreflight(warnings=[],status='',mediaAutoplayDetected=false){
+async function renderPreflight(warnings=[],status='',mediaAutoplayDetected=false,virtualDpadSuggested=false){
  const panel=$('inspectCard'),mainList=$('inspectWarnings'),infoList=$('inspectInfoWarnings'),infoDetails=$('inspectInfoDetails');
  const visible=[],informational=[];
  for(const warning of warnings){const severity=warning.severity||'warn';(severity==='info'?informational:visible).push(warning)}
- $('mediaAutoplaySuggestion').hidden=!mediaAutoplayDetected;
+  $('mediaAutoplaySuggestion').hidden=!mediaAutoplayDetected;
+  $('virtualDpadSuggestion').hidden=!virtualDpadSuggested;
  const add=(list,warning)=>{const li=document.createElement('li');const severity=warning.severity||'warn';const confidence=warning.confidence||'medium';li.className='inspect-warning';li.dataset.severity=severity;const label=document.createElement('strong');label.dataset.warningSeverity=severity;label.dataset.warningConfidence=confidence;label.dataset.warningCode=warning.code||'WARN';label.textContent=`${localize(severity==='error'?'Error ({confidence})':severity==='info'?'Info ({confidence})':'Warning ({confidence})').replace('{confidence}',localize(confidence))} · ${warning.code||'WARN'}`;li.append(label,document.createTextNode(localize(warning.detail||warning.message||'')));list.append(li)};
  mainList.replaceChildren();infoList.replaceChildren();for(const warning of visible)add(mainList,warning);for(const warning of informational)add(infoList,warning);
  $('inspectStatus').textContent=status?localize(status):(warnings.length?'':localize('No blocking warnings were detected.'));
  $('inspectTitle').textContent=localize('Pre-build inspection');
  infoDetails.open=false;infoDetails.hidden=informational.length===0;$('inspectInfoSummary').textContent=localize('Informational notes ({count})').replace('{count}',String(informational.length));
- panel.hidden=!(status||warnings.length||mediaAutoplayDetected);applyLanguage();
+  panel.hidden=!(status||warnings.length||mediaAutoplayDetected||virtualDpadSuggested);applyLanguage();
 }
 let inspectRevision=0,inspectTimer=null;
 async function updateInspectionFromActive(revision){
@@ -304,7 +307,7 @@ async function updateInspectionFromActive(revision){
  if(!html.trim()){renderPreflight([]);return}
  if(new TextEncoder().encode(html).byteLength>MAX_HTML_BYTES){renderPreflight([],'E0703: HTML input exceeds 30 MB.');return}
  renderPreflight([],'Checking page before build…');
- try{const response=await langFetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html})});const payload=await response.json();if(revision!==inspectRevision)return;if(!response.ok)throw new Error(payload.detail||'Inspection failed');renderPreflight(payload.warnings||[],'',payload.mediaAutoplay===true)}catch{if(revision===inspectRevision)renderPreflight([],'Could not complete pre-build inspection; the build button remains available.')}
+  try{const response=await langFetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({html})});const payload=await response.json();if(revision!==inspectRevision)return;if(!response.ok)throw new Error(payload.detail||'Inspection failed');renderPreflight(payload.warnings||[],'',payload.mediaAutoplay===true,payload.virtualDpadSuggestion===true)}catch{if(revision===inspectRevision)renderPreflight([],'Could not complete pre-build inspection; the build button remains available.')}
 }
 function scheduleInspection(delay=120){clearTimeout(inspectTimer);const revision=++inspectRevision;if(delay>0)inspectTimer=window.setTimeout(()=>void updateInspectionFromActive(revision),delay);else void updateInspectionFromActive(revision)}
 async function updatePreviewFromActive(revision){
@@ -486,14 +489,15 @@ async function restorePhoneShare(){try{const response=await langFetch('/api/shar
 $('buildButton').addEventListener('click',()=>{if(phoneShareId){shareStartButton.disabled=true;void stopPhoneShare(true)}},true);
 const originalReportCardForPhoneShare=reportCard;
 reportCard=function(report){originalReportCardForPhoneShare(report);shareStartButton.disabled=false};
-const p4KeepScreenOn=$('keepScreenOn'),p4MediaAutoplay=$('mediaAutoplay');
+const p4KeepScreenOn=$('keepScreenOn'),p4MediaAutoplay=$('mediaAutoplay'),p4VirtualDpad=$('virtualDpad');
 const p4OriginalMakeOptions=makeOptions;
-makeOptions=function(hasIconFile=false){const options=p4OriginalMakeOptions(hasIconFile);options.keep_screen_on=p4KeepScreenOn.checked;options.media_autoplay=p4MediaAutoplay.checked;return options};
+makeOptions=function(hasIconFile=false){const options=p4OriginalMakeOptions(hasIconFile);options.keep_screen_on=p4KeepScreenOn.checked;options.media_autoplay=p4MediaAutoplay.checked;options.virtual_dpad=p4VirtualDpad.checked;return options};
 const p4OriginalResetProfileOptions=resetProfileOptions;
-resetProfileOptions=function(saved={}){p4OriginalResetProfileOptions(saved);p4KeepScreenOn.checked=Boolean(saved.keep_screen_on);p4MediaAutoplay.checked=Boolean(saved.media_autoplay)};
-for(const [field,key] of [[p4KeepScreenOn,'keep_screen_on'],[p4MediaAutoplay,'media_autoplay']])field.addEventListener('change',()=>explicitOptionKeys.add(key));
+resetProfileOptions=function(saved={}){p4OriginalResetProfileOptions(saved);p4KeepScreenOn.checked=Boolean(saved.keep_screen_on);p4MediaAutoplay.checked=Boolean(saved.media_autoplay);p4VirtualDpad.checked=Boolean(saved.virtual_dpad)};
+for(const [field,key] of [[p4KeepScreenOn,'keep_screen_on'],[p4MediaAutoplay,'media_autoplay'],[p4VirtualDpad,'virtual_dpad']])field.addEventListener('change',()=>explicitOptionKeys.add(key));
 $('enableMediaAutoplay').addEventListener('click',()=>{p4MediaAutoplay.checked=true;explicitOptionKeys.add('media_autoplay')});
-Object.assign(KO,{"Advanced options":"고급 옵션","Keep screen on":"화면 켜짐 유지","Keeping the screen on may use more battery.":"화면을 계속 켜 두면 배터리 소모가 늘 수 있습니다.","Allow media autoplay":"미디어 자동 재생 허용","Media may play automatically, including sound.":"소리를 포함한 미디어가 자동 재생될 수 있습니다.","Autoplay was detected. You can enable media autoplay for this app.":"자동 재생 시도가 감지되었습니다. 이 앱에서 미디어 자동 재생을 허용할 수 있습니다.","Enable media autoplay":"미디어 자동 재생 허용"});
+$('enableVirtualDpad').addEventListener('click',()=>{p4VirtualDpad.checked=true;explicitOptionKeys.add('virtual_dpad')});
+Object.assign(KO,{"Advanced options":"고급 옵션","Keep screen on":"화면 켜짐 유지","Keeping the screen on may use more battery.":"화면을 계속 켜 두면 배터리 소모가 늘 수 있습니다.","Allow media autoplay":"미디어 자동 재생 허용","Media may play automatically, including sound.":"소리를 포함한 미디어가 자동 재생될 수 있습니다.","Autoplay was detected. You can enable media autoplay for this app.":"자동 재생 시도가 감지되었습니다. 이 앱에서 미디어 자동 재생을 허용할 수 있습니다.","Enable media autoplay":"미디어 자동 재생 허용","Virtual D-pad":"가상 D패드","Show optional on-screen keyboard controls for keyboard-only apps.":"키보드 전용 앱에 선택적으로 표시할 화면 키보드 조작입니다.","Keyboard-only controls were detected. You can enable the virtual D-pad for this app.":"키보드 전용 조작이 감지되었습니다. 이 앱에서 가상 D패드를 켤 수 있습니다.","Enable virtual D-pad":"가상 D패드 켜기"});
 applyLanguage();
 void restorePhoneShare();
 </script>

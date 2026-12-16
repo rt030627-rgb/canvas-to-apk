@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import urllib.request
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -157,6 +158,116 @@ class _FakeResponse:
     def read(self, _size: int = -1) -> bytes:
         payload, self.payload = self.payload, b""
         return payload
+
+
+@pytest.mark.parametrize("redirect_target", [
+    "http://dl.google.com/android/repository/test.zip",
+    "https://evil.example/android/repository/test.zip",
+])
+def test_download_redirect_rejects_insecure_or_outside_host(redirect_target: str) -> None:
+    handler = toolchain._DownloadRedirectHandler({"dl.google.com"})
+
+    with pytest.raises(C2AError, match="not an official HTTPS source"):
+        handler.redirect_request(
+            urllib.request.Request("https://dl.google.com/android/repository/test.zip"),
+            None,
+            302,
+            "Found",
+            {},
+            redirect_target,
+        )
+
+
+def test_download_redirect_validates_all_hops_and_allows_exact_or_subdomain_hosts() -> None:
+    handler = toolchain._DownloadRedirectHandler({"github.com"})
+    first = handler.redirect_request(
+        urllib.request.Request("https://github.com/adoptium/jre.tar.gz"),
+        None,
+        302,
+        "Found",
+        {},
+        "https://objects.github.com/jre.tar.gz",
+    )
+    second = handler.redirect_request(
+        first,
+        None,
+        302,
+        "Found",
+        {},
+        "https://github.com/adoptium/jre-final.tar.gz",
+    )
+    assert first.full_url == "https://objects.github.com/jre.tar.gz"
+    assert second.full_url == "https://github.com/adoptium/jre-final.tar.gz"
+
+    with pytest.raises(C2AError, match="not an official HTTPS source"):
+        handler.redirect_request(
+            second,
+            None,
+            302,
+            "Found",
+            {},
+            "https://evil.example/jre.tar.gz",
+        )
+
+
+def test_download_passes_allowlist_to_url_open_for_redirect_validation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_open(_url: str, **kwargs):
+        captured.update(kwargs)
+        return _FakeResponse()
+
+    monkeypatch.setattr(toolchain, "_open_url", fake_open)
+    with pytest.raises(C2AError, match="verification failed"):
+        toolchain._download(
+            "https://dl.google.com/android/repository/test.zip",
+            tmp_path / "tools.zip",
+            allowed_hosts={"dl.google.com"},
+            algorithm="sha1",
+            expected="0" * 40,
+            progress=None,
+            stage="test",
+            start=0,
+            end=100,
+            description="test archive",
+        )
+    assert captured["allowed_hosts"] == {"dl.google.com"}
+
+
+@pytest.mark.parametrize(
+    "final_url",
+    ["http://api.adoptium.net/v3/assets/latest/17/hotspot", "https://evil.example/v3/assets/latest/17/hotspot"],
+)
+def test_adoptium_metadata_redirect_requires_allowed_https_url(
+    final_url: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    class _MetadataResponse:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def geturl(self) -> str:
+            return final_url
+
+    def fake_open(_url: str, *, allowed_hosts: set[str]):
+        captured["allowed_hosts"] = allowed_hosts
+        return _MetadataResponse()
+
+    monkeypatch.setattr(toolchain, "_open_url", fake_open)
+    with pytest.raises(C2AError, match="official Adoptium metadata response could not be verified"):
+        toolchain._asset_metadata(toolchain.platform_spec(system="linux", machine="x86_64"))
+
+    assert captured["allowed_hosts"] == {"api.adoptium.net"}
 
 
 def test_failed_download_removes_partial_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

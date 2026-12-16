@@ -15,7 +15,12 @@ from c2a.apk import verify_alignment, verify_apk
 from c2a.apk.metadata import parse_badging
 from c2a.apk.tools import find_tool
 from c2a.apk.verify import _PACKAGE_RE as VERIFY_PACKAGE_RE
-from c2a.build import _saved_version_code, _version_code, package_for_name
+from c2a.build import (
+    _saved_version_code,
+    _validate_final_apk_package,
+    _version_code,
+    package_for_name,
+)
 from c2a.cli import _parser, main
 from c2a.errors import C2AError
 
@@ -55,6 +60,16 @@ def test_package_name_derivation_is_stable_and_salt_changes_it() -> None:
     assert package.startswith("app.c2a.")
     assert len(package) == 18
     assert package_for_name("실기 테스트 앱", salt="1a2b") != package
+
+
+def test_final_apk_validation_rejects_wrong_package_from_badging() -> None:
+    with pytest.raises(C2AError, match="after signing differs from the request"):
+        _validate_final_apk_package("app.c2a.expected123", "app.c2a.wrong123", source="badging")
+
+
+def test_final_apk_validation_rejects_wrong_package_from_binary_manifest() -> None:
+    with pytest.raises(C2AError, match="final APK manifest value"):
+        _validate_final_apk_package("app.c2a.expected123", "app.c2a.wrong123", source="manifest")
 
 
 def test_version_code_is_monotonic() -> None:

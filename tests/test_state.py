@@ -1,4 +1,5 @@
 import ctypes
+import errno
 import json
 import stat
 import threading
@@ -6,6 +7,63 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 from c2a import state
+
+
+def test_private_layout_and_files_have_owner_only_permissions(tmp_path, monkeypatch):
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    state.save("app.c2a.private1234", {"versionCode": 1})
+    state.master_key()
+    with state.package_lock("private"):
+        pass
+
+    for directory in (state.home_dir(), state.state_dir(), state.keys_dir(), state.home_dir() / "locks"):
+        assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+    for path in state.home_dir().rglob("*"):
+        if path.is_file():
+            assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_state_atomic_write_orders_file_fsync_replace_and_directory_fsync(tmp_path, monkeypatch):
+    target = tmp_path / "state" / "value.json"
+    events = []
+    original_replace = state.os.replace
+    original_fsync = state.os.fsync
+
+    def record_fsync(fd):
+        events.append("directory-fsync" if stat.S_ISDIR(state.os.fstat(fd).st_mode) else "file-fsync")
+        return original_fsync(fd)
+
+    def record_replace(source, destination):
+        events.append("replace")
+        return original_replace(source, destination)
+
+    monkeypatch.setattr(state.os, "fsync", record_fsync)
+    monkeypatch.setattr(state.os, "replace", record_replace)
+    state._atomic_bytes(target, b"state")
+
+    assert events == ["file-fsync", "replace", "directory-fsync"]
+
+
+def test_directory_fsync_explicitly_ignores_only_unsupported_platform_error(tmp_path, monkeypatch):
+    def unsupported(_fd):
+        raise OSError(errno.EINVAL, "directory fsync unsupported")
+
+    monkeypatch.setattr(state.os, "fsync", unsupported)
+    assert state._fsync_directory(tmp_path) is False
+
+
+def test_windows_directory_fsync_is_not_claimed_or_attempted(tmp_path, monkeypatch):
+    monkeypatch.setattr(state.os, "name", "nt")
+    fsync_called = False
+
+    def fail_if_called(_fd):
+        nonlocal fsync_called
+        fsync_called = True
+        raise AssertionError("Windows directory fsync must not be attempted")
+
+    monkeypatch.setattr(state.os, "fsync", fail_if_called)
+    assert state._fsync_directory(tmp_path) is False
+    assert not fsync_called
 
 
 def test_master_key_is_0600_and_stable(tmp_path, monkeypatch):

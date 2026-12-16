@@ -7,7 +7,7 @@ import socket
 import threading
 import time
 import unicodedata
-from collections import deque
+from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlsplit
@@ -18,6 +18,8 @@ from qrcode.image.svg import SvgPathImage
 SESSION_TTL_SECONDS = 10 * 60
 FAILURE_WINDOW_SECONDS = 60.0
 MAX_FAILURES_PER_WINDOW = 10
+# Maximum number of IPs retained in the failure tracker; the least-recently used entry is evicted when full.
+MAX_FAILURE_TRACKED_IPS = 1024
 SOCKET_TIMEOUT_SECONDS = 30.0
 MAX_ACTIVE_CONNECTIONS = 16
 DOWNLOAD_PATH = "/download.apk"
@@ -138,7 +140,7 @@ class LANShareSession:
         self._closed = False
         self._consumed = False
         self._active_get = False
-        self._failures: dict[str, deque[float]] = {}
+        self._failures: OrderedDict[str, deque[float]] = OrderedDict()
         self._addresses = eligible_lan_addresses(addresses)
         if not self._addresses:
             raise ValueError("No eligible LAN addresses were found.")
@@ -332,10 +334,20 @@ class LANShareSession:
         return DownloadHandler
 
     def _failure_attempts_locked(self, client_ip: str, now: float) -> deque[float]:
-        attempts = self._failures.setdefault(client_ip, deque())
         cutoff = now - FAILURE_WINDOW_SECONDS
-        while attempts and attempts[0] <= cutoff:
-            attempts.popleft()
+        for tracked_ip, tracked_attempts in list(self._failures.items()):
+            while tracked_attempts and tracked_attempts[0] <= cutoff:
+                tracked_attempts.popleft()
+            if not tracked_attempts:
+                del self._failures[tracked_ip]
+        attempts = self._failures.get(client_ip)
+        if attempts is None:
+            if len(self._failures) >= MAX_FAILURE_TRACKED_IPS:
+                self._failures.popitem(last=False)
+            attempts = deque()
+            self._failures[client_ip] = attempts
+        else:
+            self._failures.move_to_end(client_ip)
         return attempts
 
     def _is_rate_limited_locked(self, client_ip: str, now: float) -> bool:

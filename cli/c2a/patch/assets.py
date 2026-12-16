@@ -21,6 +21,7 @@ def build_config(
     selectable: str = "auto",
     keep_screen_on: bool = False,
     media_autoplay: bool = False,
+    virtual_dpad: bool = False,
     theme: dict[str, Any] | None = None,
     build_id: str = "b_preview",
     built_at: str | None = None,
@@ -40,6 +41,7 @@ def build_config(
         "selectable": selectable,
         "keepScreenOn": keep_screen_on,
         "mediaAutoplay": media_autoplay,
+        "virtualDpad": virtual_dpad,
         "channel": channel,
         "builtAt": built_at or datetime.now().astimezone().isoformat(timespec="seconds"),
     }

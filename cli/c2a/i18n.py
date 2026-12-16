@@ -2826,6 +2826,8 @@ _P5_ADB_ERROR_TRANSLATIONS = {
 }
 EN.update({key: key for key in _P5_ADB_ERROR_TRANSLATIONS})
 KO.update(_P5_ADB_ERROR_TRANSLATIONS)
+EN["Enable the optional on-screen keyboard controls."] = "Enable the optional on-screen keyboard controls."
+KO["Enable the optional on-screen keyboard controls."] = "선택적 화면 키보드 조작을 활성화합니다."
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}")
 _TEMPLATE_CACHE: dict[str, re.Pattern[str]] = {}
 

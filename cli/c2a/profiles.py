@@ -21,7 +21,7 @@ _ALLOWED_OPTIONS = frozenset(
         "orientation", "safe", "zoom", "dark", "selectable", "select_scope",
         "jsx", "transpiler", "react", "react_version", "icon_fit", "bg", "fg",
         "emoji", "glyph", "no_backup", "strict_runtime", "strict_imports",
-        "allow_multifile", "keep_screen_on", "media_autoplay",
+        "allow_multifile", "keep_screen_on", "media_autoplay", "virtual_dpad",
     }
 )
 _SIDECAR_KEYS = frozenset({"schemaVersion", "profile_id", "package_id", "display_name", "options"})
@@ -39,7 +39,7 @@ _OPTION_CHOICES = {
 }
 _BOOLEAN_OPTIONS = frozenset({
     "no_backup", "strict_runtime", "strict_imports", "allow_multifile",
-    "keep_screen_on", "media_autoplay",
+    "keep_screen_on", "media_autoplay", "virtual_dpad",
 })
 _COLOR_OPTIONS = frozenset({"bg", "fg"})
 
@@ -192,7 +192,7 @@ def find_by_package(package_id: str) -> dict[str, Any] | None:
 
 def _write_registry(profiles: list[dict[str, Any]]) -> None:
     directory = profiles_dir()
-    directory.mkdir(parents=True, exist_ok=True)
+    state._ensure_private_dir(directory)
     payload = {"schemaVersion": SCHEMA_VERSION, "profiles": profiles}
     encoded = (json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     fd, temp_name = tempfile.mkstemp(prefix=".registry.", suffix=".tmp", dir=directory)
@@ -206,14 +206,7 @@ def _write_registry(profiles: list[dict[str, Any]]) -> None:
             os.fsync(stream.fileno())
         os.replace(temp, registry_path())
         if os.name != "nt":
-            try:
-                directory_fd = os.open(directory, os.O_RDONLY)
-                try:
-                    os.fsync(directory_fd)
-                finally:
-                    os.close(directory_fd)
-            except OSError:
-                pass
+            state._fsync_directory(directory)
     except BaseException:
         try:
             os.close(fd)
@@ -301,6 +294,8 @@ def write_sidecar(html_path: str | Path, profile: dict[str, Any]) -> Path:
             if existing is None or any(existing[key] != updated[key] for key in ("profile_id", "package_id", "display_name", "options")):
                 raise _error(f"The existing profile sidecar conflicts and was not overwritten: {target}")
         os.replace(temp, target)
+        if os.name != "nt":
+            state._fsync_directory(target.parent)
         return target
     except BaseException:
         try:
