@@ -10,12 +10,16 @@ from types import SimpleNamespace
 
 import pytest
 from c2a import build as build_module
+from c2a import project as project_module
 from c2a import state
 from c2a.apk import verify_alignment, verify_apk
 from c2a.apk.metadata import parse_badging
 from c2a.apk.tools import find_tool
 from c2a.apk.verify import _PACKAGE_RE as VERIFY_PACKAGE_RE
+from c2a.apk.zipops import rewrite_zip
 from c2a.build import (
+    _project_asset_entries,
+    _project_bootstrap,
     _saved_version_code,
     _validate_final_apk_package,
     _version_code,
@@ -165,8 +169,97 @@ def test_build_parser_exposes_canonical_command_and_defaults() -> None:
     assert args.jsx == "auto"
     assert args.react == "auto"
     assert args.out == "./out"
+    entry_args = _parser().parse_args(["build", str(FIXTURE), "--name", "앱", "--entry", "sub/game.html"])
+    assert entry_args.entry == "sub/game.html"
     with pytest.raises(SystemExit):
         _parser().parse_args(["build", str(FIXTURE), "--name", "앱", "--icon", "a.png", "--emoji", "🎨"])
+
+
+def test_cli_dry_run_accepts_folder_and_zip_with_explicit_nested_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    folder = tmp_path / "project"
+    files = {
+        "index.html": b"<html><title>Shell</title></html>",
+        "sub/game.html": b"<html><title>Selected Game</title></html>",
+        "sub/js/app.js": b"console.log('game')",
+    }
+    for relative, payload in files.items():
+        path = folder / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+    archive_path = tmp_path / "project.zip"
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for relative, payload in files.items():
+            archive.writestr(relative, payload)
+
+    for label, input_path in (("folder", folder), ("zip", archive_path)):
+        out = tmp_path / f"out-{label}"
+        assert main(
+            [
+                "build",
+                str(input_path),
+                "--name",
+                "Nested Project",
+                "--entry",
+                "sub/game.html",
+                "--fresh-package",
+                "--package-salt",
+                "1a2b",
+                "--dry-run",
+                "--out",
+                str(out),
+            ]
+        ) == 0
+        capsys.readouterr()
+        report_path = next(out.glob("*.report.json"))
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        assert report["input"]["path"] == str(input_path)
+        assert report["input"]["title"] == "Selected Game"
+
+
+def test_nested_folder_and_zip_projects_keep_identical_apk_asset_paths(tmp_path: Path) -> None:
+    folder = tmp_path / "project"
+    contents = {
+        "index.html": b"<html><title>Shell</title></html>",
+        "sub/game.html": b'<html><link rel="stylesheet" href="css/style.css"><img src="../images/pixel.png"><script src="js/app.js"></script></html>',
+        "sub/css/style.css": b"body{color:#123456}",
+        "sub/js/app.js": b"console.log('game')",
+        "images/pixel.png": b"image-data",
+    }
+    for relative, payload in contents.items():
+        path = folder / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+    archive_path = tmp_path / "project.zip"
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for relative, payload in contents.items():
+            archive.writestr(relative, payload)
+
+    folder_project = project_module.load_project(folder, entry="sub/game.html")
+    zip_project = project_module.load_project(archive_path, entry="sub/game.html")
+    assert folder_project.files == zip_project.files == contents
+    assert folder_project.entry_path == zip_project.entry_path == "sub/game.html"
+
+    expected_paths = {f"assets/app/{relative}" for relative in contents}
+    for label, project in (("folder", folder_project), ("zip", zip_project)):
+        output = tmp_path / f"{label}.apk"
+        additions = _project_asset_entries(project.files, project.entry_path, project.files[project.entry_path])
+        shell = _project_bootstrap(project.entry_path)
+        rewrite_zip(
+            ROOT / "template" / "template.apk",
+            output,
+            {"assets/index.html": (shell, "deflate")},
+            additions=additions,
+        )
+        with zipfile.ZipFile(output) as apk:
+            assert shell == apk.read("assets/index.html")
+            assert expected_paths <= set(apk.namelist())
+            assert {name: apk.read(name) for name in expected_paths} == {
+                f"assets/app/{relative}": payload for relative, payload in contents.items()
+            }
+            assert b"url=/assets/app/sub/game.html" in apk.read("assets/index.html")
 
 
 def test_dry_run_writes_schema_two_report_without_apk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

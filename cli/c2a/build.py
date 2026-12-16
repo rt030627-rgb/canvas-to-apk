@@ -16,16 +16,18 @@ import unicodedata
 import uuid
 import zipfile
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from . import analyze as analyze_module
 from . import metadata as metadata_module
 from . import profiles as profiles_module
+from . import project as project_module
 from . import state
 from .apk import (
     read_manifest_values,
@@ -119,6 +121,7 @@ class BuildOptions:
     strict_imports: bool = False
     work_root: str | None = None
     max_apk_bytes: int | None = None
+    entry: str | None = None
 
 
 @dataclass(frozen=True)
@@ -596,6 +599,29 @@ def _read_input_bytes(input_path_text: str) -> tuple[Path, bytes]:
         raise C2AError("E0101", f"Cannot read input file: {input_path_text}: {exc}", "Check file access permissions and the path") from exc
 
 
+def _project_bootstrap(entry_path: str) -> bytes:
+    """Keep the shell URL stable while redirecting to the selected bundled HTML."""
+    encoded = "/".join(quote(component, safe="-._~") for component in entry_path.split("/"))
+    target = f"/assets/app/{encoded}"
+    return (
+        "<!doctype html><html><head><meta charset=\"utf-8\">"
+        f"<meta http-equiv=\"refresh\" content=\"0;url={target}\">"
+        f"<title>Open app</title></head><body><a href=\"{target}\">Open app</a></body></html>"
+    ).encode()
+
+
+def _project_asset_entries(
+    project_files: Mapping[str, bytes],
+    entry_path: str,
+    patched_entry: bytes,
+) -> dict[str, tuple[bytes, str]]:
+    """Preserve project-relative paths beneath the WebView app-assets root."""
+    return {
+        f"assets/app/{path}": (patched_entry if path == entry_path else contents, "deflate")
+        for path, contents in project_files.items()
+    }
+
+
 def _profile_options(options: BuildOptions) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for name in PROFILE_OPTION_NAMES:
@@ -649,12 +675,18 @@ def _import_build_sidecar(sidecar: dict[str, Any], *, dry_run: bool) -> dict[str
 
 def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[str, Any], list[str], str | None]:
     """Lock app identity first; resolve display metadata without network access."""
-    input_path, raw = _read_input_bytes(options.input_path)
+    input_path = Path(options.input_path).expanduser()
+    project_data = project_module.load_project(input_path, options.entry)
+    entry_path = project_data.entry_path
+    if entry_path is None:
+        raise C2AError("E0104", "An entry HTML file must be selected.", "Specify --entry with a project-relative HTML path.")
+    raw = project_data.files[entry_path]
+    options = replace(options, entry=entry_path)
     metadata = metadata_module.extract_metadata(raw)
     registry_was_present = profiles_module.registry_path().exists()
     registry_profiles = profiles_module.list_profiles()
-    sidecar_path = profiles_module.sidecar_path(input_path)
-    sidecar = profiles_module.read_sidecar(sidecar_path)
+    sidecar_path = profiles_module.sidecar_path(input_path) if input_path.is_file() and input_path.suffix.lower() == ".html" else None
+    sidecar = profiles_module.read_sidecar(sidecar_path) if sidecar_path is not None else None
     notices: list[str] = []
     selected: dict[str, Any] | None = None
     fresh_salt: str | None = None
@@ -803,7 +835,12 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
             for key in ("profile_id", "package_id", "display_name", "options")
         }
     )
-    return options, metadata_info, notices, str(sidecar_path) if options.write_sidecar and not options.dry_run and not sidecar_conflict else None
+    sidecar_target = (
+        str(sidecar_path)
+        if sidecar_path is not None and options.write_sidecar and not options.dry_run and not sidecar_conflict
+        else None
+    )
+    return options, metadata_info, notices, sidecar_target
 
 
 def _write_report(path: Path, report: dict[str, Any]) -> None:
@@ -869,14 +906,19 @@ def _build_apk_unlocked(
     if options.resolved_metadata and options.resolved_metadata.get("packageSalt"):
         fresh_salt = str(options.resolved_metadata["packageSalt"])
     input_path = Path(options.input_path).expanduser()
-    try:
-        raw = input_path.read_bytes()
-    except FileNotFoundError as exc:
-        raise C2AError("E0101", f"Input file not found: {options.input_path}", "Check the path and filename") from exc
-    except OSError as exc:
-        raise C2AError("E0101", f"Cannot read input file: {options.input_path}: {exc}", "Check file access permissions and the path") from exc
-
-    build_id = f"b_{started_at_dt.strftime('%Y%m%dT%H%M%S')}_{hashlib.sha256(raw).hexdigest()[:4]}"
+    project_data = project_module.load_project(input_path, options.entry)
+    entry_path = project_data.entry_path
+    if entry_path is None:
+        raise C2AError("E0104", "An entry HTML file must be selected.", "Specify --entry with a project-relative HTML path.")
+    raw = project_data.files[entry_path]
+    is_project_input = input_path.is_dir() or input_path.suffix.lower() == ".zip"
+    digest = hashlib.sha256()
+    for project_path, contents in sorted(project_data.files.items()):
+        digest.update(project_path.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(contents)
+        digest.update(b"\0")
+    build_id = f"b_{started_at_dt.strftime('%Y%m%dT%H%M%S')}_{digest.hexdigest()[:4]}"
     timings: dict[str, int | None] = {
         "analyze": 0,
         "patch": 0,
@@ -902,6 +944,8 @@ def _build_apk_unlocked(
         input_path=str(input_path),
         encoding=options.encoding,
         allow_multifile=options.allow_multifile,
+        project_files=project_data.files if is_project_input else None,
+        entry_path=entry_path,
     )
     timings["analyze"] = round((time.perf_counter() - analyze_started) * 1000)
     emit_step(CheckResult("analyze", "ok", f"{len(raw)} bytes, sha256={analysis.analysis.sha256[:12]}"))
@@ -961,7 +1005,12 @@ def _build_apk_unlocked(
     )
     jsx_timing: dict[str, int] = {}
     patch_started = time.perf_counter()
-    patched = patch_html(raw, patch_options, input_path=str(input_path), timing_sink=jsx_timing)
+    patched = patch_html(
+        raw,
+        patch_options,
+        input_path=entry_path if is_project_input else str(input_path),
+        timing_sink=jsx_timing,
+    )
     patch_elapsed = round((time.perf_counter() - patch_started) * 1000)
     timings["jsx"] = jsx_timing.get("jsx", 0)
     timings["patch"] = max(0, patch_elapsed - int(timings["jsx"] or 0))
@@ -1087,16 +1136,26 @@ def _build_apk_unlocked(
         aligned_apk = work / "aligned.apk"
         signed_apk = work / "signed.apk"
         zip_started = time.perf_counter()
+        project_entries: dict[str, tuple[bytes, str]] = {}
+        if is_project_input:
+            index_html = _project_bootstrap(entry_path)
+            project_entries = _project_asset_entries(project_data.files, entry_path, patched.html_bytes)
+        else:
+            index_html = patched.html_bytes
         replacements: dict[str, tuple[bytes, str]] = {
             "AndroidManifest.xml": (replacements_manifest, "deflate"),
-            "assets/index.html": (patched.html_bytes, "deflate"),
+            "assets/index.html": (index_html, "deflate"),
             "assets/c2a_config.json": (patched.config_bytes, "deflate"),
             "resources.arsc": (splash_patch.data, "stored"),
         }
         replacements.update(icon_replacements)
-        rewrite_zip(template_path, unsigned_apk, replacements, align=4)
+        rewrite_zip(template_path, unsigned_apk, replacements, additions=project_entries, align=4)
         timings["zip"] = round((time.perf_counter() - zip_started) * 1000)
-        emit_step(CheckResult("zip", "ok", f"{len(replacements)} ZIP entries replaced; resources.arsc=STORED."))
+        emit_step(CheckResult(
+            "zip",
+            "ok",
+            f"{len(replacements)} ZIP entries replaced; {len(project_entries)} project assets added; resources.arsc=STORED.",
+        ))
 
         align_started = time.perf_counter()
         try:

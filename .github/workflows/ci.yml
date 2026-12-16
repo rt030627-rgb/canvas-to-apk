@@ -61,6 +61,8 @@ jobs:
           python -m pip install uv
           uv lock --check
           uv sync --locked --all-extras
+      - name: Install Playwright Chromium
+        run: uv run --locked playwright install chromium
 
       - name: Pin Android SDK tool discovery to Build Tools 36.0.0
         run: |

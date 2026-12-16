@@ -10,12 +10,20 @@ from __future__ import annotations
 import codecs
 import hashlib
 import json
+import posixpath
 import re
 from dataclasses import asdict, dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, unquote_plus, urlencode, urlsplit, urlunsplit
+from urllib.parse import (
+    parse_qsl,
+    unquote,
+    unquote_plus,
+    urlencode,
+    urlsplit,
+    urlunsplit,
+)
 
 from .errors import C2AError
 from .i18n import KEYBOARD_ONLY_GUIDANCE_KO_RE
@@ -429,6 +437,33 @@ def _srcset_urls(value: str) -> list[str]:
     return [url for url in urls if url]
 
 
+def _project_reference_status(
+    value: str, project_files: set[str], entry_path: str
+) -> str | None:
+    """Classify a reference for project mode without ever accessing the filesystem."""
+    value = value.strip()
+    if not value or value.startswith("#"):
+        return None
+    if "\\" in value:
+        return "unsafe"
+    if re.match(r"^[A-Za-z]:", value):
+        return "unsafe"
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return "unsafe"
+    if parsed.scheme or parsed.netloc or value.startswith("//"):
+        return None
+    path = unquote(parsed.path)
+    if not path or "\\" in path or path.startswith("/") or re.match(r"^[A-Za-z]:", path):
+        return "unsafe"
+    entry_dir = posixpath.dirname(entry_path)
+    resolved = posixpath.normpath(posixpath.join(entry_dir, path))
+    if resolved == ".." or resolved.startswith("../"):
+        return "outside"
+    return None if resolved in project_files else "missing"
+
+
 @dataclass(frozen=True)
 class JsxInfo:
     found: bool
@@ -669,7 +704,13 @@ def _decode_input(raw: bytes, encoding: str | None) -> str:
         raise C2AError("E0102", f"Cannot read as UTF-8 (document declares: {detected})", hint) from exc
 
 
-def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWarning], list[str]]:
+def _analyze_document(
+    text: str,
+    raw: bytes,
+    *,
+    project_files: set[str] | None = None,
+    entry_path: str = "index.html",
+) -> tuple[Analysis, list[AnalysisWarning], list[str]]:
     document = _Document()
     document.feed(text)
     document.close()
@@ -713,9 +754,14 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
     relative_refs: list[str] = []
     hard_refs: list[str] = []
     module_refs: list[str] = []
+    project_missing_refs: dict[str, str] = {}
 
     def add_ref(value: str, *, module_static: bool = False) -> None:
         value = value.strip()
+        if project_files is not None:
+            status = _project_reference_status(value, project_files, entry_path)
+            if status is not None:
+                project_missing_refs.setdefault(value, status)
         if not _is_relative_reference(value):
             return
         value = _redact_url(value)
@@ -803,13 +849,35 @@ def _analyze_document(text: str, raw: bytes) -> tuple[Analysis, list[AnalysisWar
             "CLEARTEXT_CDN", "warn", f"Plain HTTP external resource: {url}",
             confidence="high", params={"counter_signals": []},
         ))
+    emitted_project_refs: set[str] = set()
     for ref in relative_refs:
+        if project_files is not None:
+            if ref not in project_missing_refs:
+                continue
+            status = project_missing_refs[ref]
+            warnings.append(AnalysisWarning(
+                "MULTI_FILE", "warn",
+                "The page references a project resource that is missing or outside the project root.",
+                confidence="high",
+                params={"kind": "module-import" if ref in module_refs else "local-resource", "reason": status, "counter_signals": []},
+            ))
+            emitted_project_refs.add(ref)
+            continue
         severity = "warn" if ref in module_refs else "error"
         warnings.append(AnalysisWarning(
             "MULTI_FILE", severity,
             "The page references a local file that is not embedded in the HTML.",
             confidence="high", params={"kind": "module-import" if ref in module_refs else "local-resource", "counter_signals": []},
         ))
+    if project_files is not None:
+        for ref, status in project_missing_refs.items():
+            if ref in emitted_project_refs:
+                continue
+            warnings.append(AnalysisWarning(
+                "MULTI_FILE", "warn",
+                "The page references a project resource that is missing or outside the project root.",
+                confidence="high", params={"kind": "local-resource", "reason": status, "counter_signals": []},
+            ))
     for api in canvas_only:
         warnings.append(AnalysisWarning("CANVAS_ONLY_API", "warn", f"Canvas-only API detected: {api}", confidence="high", params={"counter_signals": []}))
     cdn_resources: list[tuple[str, str, dict[str, str | None]]] = []
@@ -918,12 +986,25 @@ def analyze_bytes(
     input_path: str = "<memory>",
     encoding: str | None = None,
     allow_multifile: bool = False,
+    project_files: Any = None,
+    entry_path: str | None = None,
 ) -> AnalysisResult:
     text = _decode_input(raw, encoding)
-    analysis, warnings, hard_refs = _analyze_document(text, raw)
+    normalized_project_files: set[str] | None = None
+    if project_files is not None:
+        normalized_project_files = set(project_files.keys()) if hasattr(project_files, "keys") else set(project_files)
+        selected_entry = entry_path or input_path
+        entry_path = selected_entry.replace("\\", "/").lstrip("/")
+        entry_path = posixpath.normpath(entry_path)
+    analysis, warnings, hard_refs = _analyze_document(
+        text,
+        raw,
+        project_files=normalized_project_files,
+        entry_path=entry_path or "index.html",
+    )
     if not analysis.has_html and not analysis.has_body:
         raise C2AError("E0104", "Missing <html> or <body> tag", "Enter the complete HTML from the Canvas Code view")
-    if hard_refs and not allow_multifile:
+    if hard_refs and normalized_project_files is None and not allow_multifile:
         ref = hard_refs[0]
         raise C2AError("E0106", f"Relative-path external file reference {ref}", "Include external files in the HTML or use --allow-multifile")
     if allow_multifile:
@@ -945,6 +1026,8 @@ def analyze_file(
     *,
     encoding: str | None = None,
     allow_multifile: bool = False,
+    project_files: Any = None,
+    entry_path: str | None = None,
 ) -> AnalysisResult:
     path = Path(source)
     try:
@@ -953,7 +1036,14 @@ def analyze_file(
         raise C2AError("E0101", f"Input file not found: {source}", "Check the path and filename") from exc
     except OSError as exc:
         raise C2AError("E0101", f"Cannot read input file: {source}", "Check file access permissions and the path") from exc
-    return analyze_bytes(raw, input_path=str(source), encoding=encoding, allow_multifile=allow_multifile)
+    return analyze_bytes(
+        raw,
+        input_path=str(source),
+        encoding=encoding,
+        allow_multifile=allow_multifile,
+        project_files=project_files,
+        entry_path=entry_path,
+    )
 
 
 def format_report(result: AnalysisResult) -> str:

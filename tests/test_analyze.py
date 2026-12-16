@@ -117,6 +117,48 @@ def test_m8_collects_relative_refs_without_extension_filter_and_allow_flag_downg
     assert all(warning.severity == "warn" for warning in result.warnings if warning.code == "MULTI_FILE")
 
 
+def test_project_mode_resolves_nested_entry_resources_and_imports():
+    html = b"""<!doctype html><html><head>
+    <link rel="stylesheet" href="../css/site.css">
+    <style>.hero { background: url('../img/bg.png?cache=1#top') }</style>
+    </head><body><img src="../img/logo.png" srcset="../img/small.png 1x, ../img/large.png 2x">
+    <script src="../js/app.js"></script><script type="module">import './chunk.js'; fetch('../data.json');</script>
+    </body></html>"""
+    project_files = {
+        "pages/home.html": html,
+        "css/site.css": b"",
+        "img/bg.png": b"",
+        "img/logo.png": b"",
+        "img/small.png": b"",
+        "img/large.png": b"",
+        "js/app.js": b"",
+        "pages/chunk.js": b"",
+        "data.json": b"",
+    }
+    result = analyze_bytes(
+        html,
+        project_files=project_files,
+        entry_path="pages/home.html",
+    )
+    assert not [warning for warning in result.warnings if warning.code == "MULTI_FILE"]
+
+
+def test_project_mode_warns_for_missing_and_out_of_root_references_without_e0106():
+    html = b"""<html><head><style>.x{background:url('./missing.png')}</style></head><body>
+    <img src="../../outside.png"><script src="./missing.js"></script>
+    <script>fetch('..\\outside.json'); new Worker('/root.js'); import('./missing-module.js')</script>
+    </body></html>"""
+    result = analyze_bytes(
+        html,
+        project_files={"nested/index.html": html},
+        entry_path="nested/index.html",
+    )
+    multi = [warning for warning in result.warnings if warning.code == "MULTI_FILE"]
+    assert len(multi) == 6
+    assert all(warning.severity == "warn" for warning in multi)
+    assert {warning.params["reason"] for warning in multi} == {"missing", "outside", "unsafe"}
+
+
 def test_m8_does_not_warn_for_plain_max_width_1200px_card_layout():
     result = analyze_bytes(
         b"<!doctype html><html><head><style>.card{max-width:1200px;margin:auto}</style></head><body><article class='card'>Card</article></body></html>"

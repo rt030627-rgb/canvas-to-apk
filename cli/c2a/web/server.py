@@ -30,6 +30,7 @@ from .. import analyze as analyze_module
 from .. import build as build_module
 from .. import metadata as metadata_module
 from .. import profiles as profiles_module
+from .. import project as project_module
 from .. import toolchain as toolchain_module
 from ..errors import C2AError
 from ..i18n import (
@@ -48,7 +49,7 @@ from .share import LANShareSession, eligible_lan_addresses
 SESSION_COOKIE = "c2a_sess"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_ICON_BYTES = 8 * 1024 * 1024
-MAX_REQUEST_BYTES = MAX_HTML_BYTES + MAX_ICON_BYTES + 1024 * 1024
+MAX_REQUEST_BYTES = project_module.MAX_TOTAL_BYTES + MAX_ICON_BYTES + 2 * 1024 * 1024
 
 
 _ALLOWED_OPTIONS = {
@@ -410,13 +411,17 @@ def _multipart_html_parser(content_type: str):
         "header_name": bytearray(),
         "header_value": bytearray(),
         "headers": {},
-        "html_part": False,
-        "html_size": 0,
+        "part_limit": 0,
+        "part_size": 0,
+        "project_part": False,
+        "project_total": 0,
     }
 
     def on_part_begin() -> None:
         state["headers"] = {}
-        state["html_part"] = False
+        state["part_limit"] = 0
+        state["part_size"] = 0
+        state["project_part"] = False
 
     def on_header_field(data: bytes, start: int, end: int) -> None:
         name = state["header_name"]
@@ -443,14 +448,27 @@ def _multipart_html_parser(content_type: str):
         assert isinstance(headers, dict)
         _disposition, options = parse_options_header(headers.get(b"content-disposition", b""))
         field_name = options.get(b"name")
-        is_html_upload = field_name == b"file" and b"filename" in options
-        state["html_part"] = field_name == b"html" or is_html_upload
+        limits = {
+            b"file": MAX_HTML_BYTES,
+            b"html": MAX_HTML_BYTES,
+            b"project_file": project_module.MAX_FILE_BYTES,
+            b"project_zip": project_module.MAX_ZIP_BYTES,
+        }
+        state["part_limit"] = limits.get(field_name, 0)
+        state["project_part"] = field_name == b"project_file"
 
     def on_part_data(data: bytes, start: int, end: int) -> None:
-        if state["html_part"]:
-            size = int(state["html_size"]) + end - start
-            state["html_size"] = size
-            if size > MAX_HTML_BYTES:
+        limit = int(state["part_limit"])
+        if not limit:
+            return
+        size = int(state["part_size"]) + end - start
+        state["part_size"] = size
+        if size > limit:
+            raise _HTMLBodyTooLarge
+        if state["project_part"]:
+            project_total = int(state["project_total"]) + end - start
+            state["project_total"] = project_total
+            if project_total > project_module.MAX_TOTAL_BYTES:
                 raise _HTMLBodyTooLarge
 
     callbacks = {
@@ -464,6 +482,44 @@ def _multipart_html_parser(content_type: str):
     parser = MultipartParser(boundary, callbacks, max_size=MAX_REQUEST_BYTES)
     parser.body_error_type = FormParserError
     return parser
+
+
+async def _read_uploaded_project(form: Any, *, allow_unselected: bool):
+    """Read and validate the UI's project_zip/project_file multipart contract."""
+    entry_value = form.get("entry")
+    if entry_value is not None and not isinstance(entry_value, str):
+        raise C2AError("E0104", "The entry path is invalid.", "Select an HTML entry from the project list.")
+    entry = entry_value.strip() or None if isinstance(entry_value, str) else None
+    zip_upload = form.get("project_zip")
+    folder_uploads = form.getlist("project_file")
+    if zip_upload is not None and folder_uploads:
+        raise C2AError("E0104", "Choose one project input type.", "Upload either a folder or a ZIP project.")
+    if zip_upload is not None:
+        filename = str(getattr(zip_upload, "filename", "") or "")
+        if Path(filename).suffix.lower() != ".zip":
+            raise C2AError("E0104", "The project archive must be a ZIP file.", "Select a .zip project archive.")
+        zip_bytes = await zip_upload.read(project_module.MAX_ZIP_BYTES + 1)
+        if len(zip_bytes) > project_module.MAX_ZIP_BYTES:
+            raise C2AError("E0703", "The ZIP project exceeds 50MB.", "Upload a ZIP project no larger than 50MB.")
+        data = project_module.project_from_zip_bytes(zip_bytes, entry, allow_unselected=allow_unselected)
+        return data, None, zip_bytes
+    if folder_uploads:
+        uploaded: dict[str, bytes] = {}
+        seen_names: set[str] = set()
+        for upload in folder_uploads:
+            filename = str(getattr(upload, "filename", "") or "")
+            if not filename:
+                raise C2AError("E0104", "A folder upload is missing its relative path.", "Select the project folder again.")
+            if filename.casefold() in seen_names:
+                raise C2AError("E0104", "The folder upload contains duplicate paths.", "Keep only one file at each project-relative path.")
+            seen_names.add(filename.casefold())
+            contents = await upload.read(project_module.MAX_FILE_BYTES + 1)
+            if len(contents) > project_module.MAX_FILE_BYTES:
+                raise C2AError("E0703", "A project file exceeds 30MB.", "Reduce each project file to 30MB or less.")
+            uploaded[filename] = contents
+        data = project_module.project_from_files(uploaded, entry, allow_unselected=allow_unselected)
+        return data, uploaded, None
+    return None
 
 
 def _ui_csp(host: str, preview_port: int = 8788) -> str:
@@ -942,6 +998,8 @@ def create_app(
     async def inspect_html(request: Request):
         content_type = request.headers.get("content-type", "")
         input_path = "<web-input>"
+        project_data = None
+        project_entry = None
         if content_type.startswith("application/json"):
             try:
                 payload = await request.json()
@@ -956,16 +1014,27 @@ def create_app(
             except (ValueError, RuntimeError):
                 return _error("E0104", "Check the option values.", 400)
             try:
-                upload = form.get("file")
-                if isinstance(upload, UploadFile):
-                    if not upload.filename:
-                        return _error("E0104", "An HTML filename is required.", 422)
-                    input_path = upload.filename
-                    html_bytes = await upload.read(MAX_HTML_BYTES + 1)
-                elif isinstance(form.get("html"), str):
-                    html_bytes = str(form.get("html")).encode("utf-8")
+                uploaded_project = await _read_uploaded_project(form, allow_unselected=True)
+                if uploaded_project is not None:
+                    project_data, _folder_files, _zip_bytes = uploaded_project
+                    if not project_data.html_paths:
+                        raise C2AError("E0104", "The project contains no HTML files.", "Add an .html file to the project.")
+                    project_entry = project_data.entry_path or project_data.html_paths[0]
+                    html_bytes = project_data.files[project_entry]
+                    input_path = "<web-project>"
                 else:
-                    return _error("E0104", "An HTML file or string is required.", 422)
+                    upload = form.get("file")
+                    if isinstance(upload, UploadFile):
+                        if not upload.filename:
+                            return _error("E0104", "An HTML filename is required.", 422)
+                        input_path = upload.filename
+                        html_bytes = await upload.read(MAX_HTML_BYTES + 1)
+                    elif isinstance(form.get("html"), str):
+                        html_bytes = str(form.get("html")).encode("utf-8")
+                    else:
+                        return _error("E0104", "An HTML file or string is required.", 422)
+            except C2AError as exc:
+                return _error(exc.code, exc.msg, 422)
             finally:
                 await form.close()
         else:
@@ -977,6 +1046,8 @@ def create_app(
                 html_bytes,
                 input_path=input_path,
                 allow_multifile=True,
+                project_files=project_data.files if project_data is not None else None,
+                entry_path=project_entry,
             )
             metadata = metadata_module.extract_metadata(html_bytes)
             profiles = profiles_module.list_profiles()
@@ -1014,6 +1085,9 @@ def create_app(
                 "warnings": metadata_warnings,
             },
             "profileSuggestions": suggested_profiles,
+            "htmlFiles": project_data.html_paths if project_data is not None else [],
+            "suggestedEntry": project_data.recommended_entry if project_data is not None else None,
+            "selectedEntry": project_data.entry_path if project_data is not None else None,
             "warnings": [
                 {
                     **warning.to_dict(),
@@ -1037,7 +1111,10 @@ def create_app(
                     return _error("E0703", "request too large", 413)
             except ValueError:
                 return _error("E0104", "content-length", 400)
-        html_bytes: bytes
+        html_bytes: bytes | None = None
+        project_files: dict[str, bytes] | None = None
+        zip_bytes: bytes | None = None
+        entry_path: str | None = None
         name: str
         options: dict[str, Any]
         icon_bytes: bytes | None = None
@@ -1078,19 +1155,24 @@ def create_app(
                 ):
                     body_language_token = set_language(body_language)
                     job_language = get_language()
-                upload = form.get("file")
-                pasted_html = form.get("html")
-                if upload is not None and hasattr(upload, "read"):
-                    filename = str(getattr(upload, "filename", "") or "").lower()
-                    if Path(filename).suffix not in {".html", ".htm"}:
-                        raise C2AError("E0104", "The file is not an HTML file.", "Select an .html or .htm file.")
-                    html_bytes = await upload.read(MAX_HTML_BYTES + 1)
-                elif isinstance(pasted_html, str):
-                    html_bytes = pasted_html.encode("utf-8")
+                uploaded_project = await _read_uploaded_project(form, allow_unselected=False)
+                if uploaded_project is not None:
+                    project_data, project_files, zip_bytes = uploaded_project
+                    entry_path = project_data.entry_path
                 else:
-                    raise C2AError("E0104", "An HTML file or pasted HTML is required.", "Select a single .html/.htm file or paste the complete HTML.")
-                if len(html_bytes) > MAX_HTML_BYTES:
-                    return _error("E0703", "The HTML exceeds 30MB.", 413)
+                    upload = form.get("file")
+                    pasted_html = form.get("html")
+                    if upload is not None and hasattr(upload, "read"):
+                        filename = str(getattr(upload, "filename", "") or "").lower()
+                        if Path(filename).suffix not in {".html", ".htm"}:
+                            raise C2AError("E0104", "The file is not an HTML file.", "Select an .html or .htm file.")
+                        html_bytes = await upload.read(MAX_HTML_BYTES + 1)
+                    elif isinstance(pasted_html, str):
+                        html_bytes = pasted_html.encode("utf-8")
+                    else:
+                        raise C2AError("E0104", "An HTML file or pasted HTML is required.", "Select a single .html/.htm file or paste the complete HTML.")
+                    if len(html_bytes) > MAX_HTML_BYTES:
+                        return _error("E0703", "The HTML exceeds 30MB.", 413)
                 name_value = form.get("name", "")
                 name = name_value.strip() if isinstance(name_value, str) else ""
                 device_plan_value = form.get("devicePlanId")
@@ -1133,6 +1215,9 @@ def create_app(
                 html_bytes=html_bytes,
                 name=name,
                 options=options,
+                project_files=project_files,
+                zip_bytes=zip_bytes,
+                entry=entry_path,
                 icon_bytes=icon_bytes,
                 icon_suffix=icon_suffix,
                 lang=job_language,

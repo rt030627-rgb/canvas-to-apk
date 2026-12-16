@@ -19,6 +19,7 @@ from typing import Any
 from PIL import Image
 
 from .. import build as build_module
+from .. import project as project_module
 from ..errors import C2AError
 from ..i18n import (
     get_language,
@@ -293,6 +294,7 @@ class Job:
     created_at: float
     name: str
     options: dict[str, Any]
+    input_path: Path | None = None
     device_plan: dict[str, Any] | None = None
     lang: str = "en"
     status: str = "queued"
@@ -349,16 +351,26 @@ class JobManager:
     def submit(
         self,
         *,
-        html_bytes: bytes,
+        html_bytes: bytes | None,
         name: str,
         options: dict[str, Any],
+        project_files: dict[str, bytes] | None = None,
+        zip_bytes: bytes | None = None,
+        entry: str | None = None,
         icon_bytes: bytes | None = None,
         icon_suffix: str = ".png",
         lang: str | None = None,
         device_plan: dict[str, Any] | None = None,
     ) -> Job:
-        if len(html_bytes) > MAX_HTML_BYTES:
+        if html_bytes is not None and len(html_bytes) > MAX_HTML_BYTES:
             raise C2AError("E0703", "The HTML input exceeds 30MB.", "Reduce the HTML to 30MB or less.")
+        if project_files is not None and zip_bytes is not None:
+            raise C2AError("E0104", "Choose one project input type.", "Upload either a folder or a ZIP project.")
+        validated_project = project_module.project_from_files(project_files, entry) if project_files is not None else None
+        if zip_bytes is not None:
+            project_module.project_from_zip_bytes(zip_bytes, entry)
+        if html_bytes is None and validated_project is None and zip_bytes is None:
+            raise C2AError("E0104", "An HTML or project input is required.", "Select an HTML file, folder, or ZIP project.")
         if icon_bytes is not None and len(icon_bytes) > MAX_ICON_BYTES:
             raise C2AError("E0703", "The icon input exceeds 8MB.", "Reduce the icon file size.")
 
@@ -379,8 +391,23 @@ class JobManager:
             preview_dir.mkdir()
             created_at = time.time()
             (directory / ".created_at").write_text(str(created_at), encoding="ascii")
-            input_path = input_dir / "input.html"
-            input_path.write_bytes(html_bytes)
+            job_options = dict(options)
+            if validated_project is not None:
+                input_path = input_dir / "project"
+                input_path.mkdir()
+                for project_path, contents in validated_project.files.items():
+                    destination = input_path.joinpath(*project_path.split("/"))
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes(contents)
+                job_options["entry"] = validated_project.entry_path
+            elif zip_bytes is not None:
+                input_path = input_dir / "input.zip"
+                input_path.write_bytes(zip_bytes)
+                job_options["entry"] = entry
+            else:
+                assert html_bytes is not None
+                input_path = input_dir / "input.html"
+                input_path.write_bytes(html_bytes)
             icon_path: Path | None = None
             if icon_bytes is not None:
                 icon_path = input_dir / f"icon{icon_suffix}"
@@ -394,7 +421,8 @@ class JobManager:
                 directory=directory,
                 created_at=created_at,
                 name=name,
-                options=dict(options),
+                options=job_options,
+                input_path=input_path,
                 device_plan=dict(device_plan) if device_plan is not None else None,
                 lang=selected_language,
             )
@@ -419,7 +447,7 @@ class JobManager:
             job = self._jobs.get(job_id)
             if job is None or job.status != "queued":
                 continue
-            input_path = job.directory / "input" / "input.html"
+            input_path = job.input_path or job.directory / "input" / "input.html"
             output_dir = job.directory / "out"
             preview_dir = job.directory / "preview"
             work_dir = job.directory / "work"

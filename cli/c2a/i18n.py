@@ -2826,6 +2826,28 @@ _P5_ADB_ERROR_TRANSLATIONS = {
 }
 EN.update({key: key for key in _P5_ADB_ERROR_TRANSLATIONS})
 KO.update(_P5_ADB_ERROR_TRANSLATIONS)
+EN.update({
+    "Project folder": "Project folder",
+    "Project ZIP": "Project ZIP",
+    "Choose a folder containing HTML and its referenced assets.": "Choose a folder containing HTML and its referenced assets.",
+    "Upload a ZIP containing HTML and its referenced assets.": "Upload a ZIP containing HTML and its referenced assets.",
+    "HTML entry file": "HTML entry file",
+    "Choose an HTML entry file": "Choose an HTML entry file",
+    "Choose the HTML file to build. References may not load in the plain-text preview.": "Choose the HTML file to build. References may not load in the plain-text preview.",
+    "Choose an HTML entry file before building.": "Choose an HTML entry file before building.",
+    "{count} files selected": "{count} files selected",
+})
+KO.update({
+    "Project folder": "프로젝트 폴더",
+    "Project ZIP": "프로젝트 ZIP",
+    "Choose a folder containing HTML and its referenced assets.": "HTML과 참조된 리소스가 들어 있는 폴더를 선택하세요.",
+    "Upload a ZIP containing HTML and its referenced assets.": "HTML과 참조된 리소스가 들어 있는 ZIP을 업로드하세요.",
+    "HTML entry file": "HTML 시작 파일",
+    "Choose an HTML entry file": "HTML 시작 파일을 선택하세요",
+    "Choose the HTML file to build. References may not load in the plain-text preview.": "빌드할 HTML 파일을 선택하세요. 일반 텍스트 미리보기에서는 참조 리소스가 표시되지 않을 수 있습니다.",
+    "Choose an HTML entry file before building.": "빌드하기 전에 HTML 시작 파일을 선택하세요",
+    "{count} files selected": "{count}개 파일 선택됨",
+})
 EN["Enable the optional on-screen keyboard controls."] = "Enable the optional on-screen keyboard controls."
 KO["Enable the optional on-screen keyboard controls."] = "선택적 화면 키보드 조작을 활성화합니다."
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}")

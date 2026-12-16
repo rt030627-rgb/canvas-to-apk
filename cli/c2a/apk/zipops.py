@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import binascii
+import posixpath
 import re
 import struct
 import zlib
@@ -240,6 +241,84 @@ class SurgicalZip:
             method_id = _STORED
         self._replacements[name] = (data, method_id)
 
+    def add(self, name: str, data: bytes, method: str = "deflate") -> None:
+        """Add one regular bundled-project file below assets/app/ only."""
+        prefix = "assets/app/"
+        relative = name[len(prefix) :] if name.startswith(prefix) else ""
+        parts = relative.split("/")
+        if (
+            not relative
+            or "\\" in name
+            or name.startswith("/")
+            or any(part in {"", ".", ".."} for part in parts)
+            or posixpath.normpath(name) != name
+        ):
+            raise _zip_error(f"Unsafe project ZIP entry path: {name}")
+        if name in self._by_name or name.casefold() in {entry.casefold() for entry in self._by_name}:
+            raise _zip_error(f"Duplicate project ZIP entry: {name}")
+        if not isinstance(data, bytes):
+            raise TypeError("ZIP entry data must be bytes.")
+        if method == "deflate":
+            method_id = _DEFLATED
+        elif method == "stored":
+            method_id = _STORED
+        else:
+            raise ValueError(f"Unsupported ZIP addition compression method: {method}")
+        name_bytes = name.encode("utf-8")
+        if len(name_bytes) > 0xFFFF:
+            raise _zip_error("Project ZIP entry name exceeds the ZIP format limit.")
+        local = struct.pack(
+            "<IHHHHHIIIHH",
+            _LOCAL_SIG,
+            20,
+            0x0800,
+            method_id,
+            0,
+            0,
+            0,
+            0,
+            0,
+            len(name_bytes),
+            0,
+        )
+        central = struct.pack(
+            "<IHHHHHHIIIHHHHHII",
+            _CENTRAL_SIG,
+            0x0314,
+            20,
+            0x0800,
+            method_id,
+            0,
+            0,
+            0,
+            0,
+            0,
+            len(name_bytes),
+            0,
+            0,
+            0,
+            0,
+            0o100644 << 16,
+            0,
+        )
+        added = _Entry(
+            name=name,
+            name_bytes=name_bytes,
+            flags=0x0800,
+            method=method_id,
+            crc=0,
+            compressed_size=0,
+            size=0,
+            central=central,
+            local=local,
+            local_extra=b"",
+            central_extra=b"",
+            compressed_data=b"",
+        )
+        self.entries.append(added)
+        self._by_name[name] = added
+        self._replacements[name] = (data, method_id)
+
     def _entry_replacement(self, entry: _Entry) -> tuple[bytes, int, int, int]:
         selected = self._replacements.get(entry.name)
         if selected is None:
@@ -363,9 +442,18 @@ class SurgicalZip:
             raise _zip_error(f"Could not rewrite APK ZIP: {exc}") from exc
 
 
-def rewrite_zip(src: str | Path, dst: str | Path, replacements: Mapping[str, tuple[bytes, str]], *, align: int = 4) -> Path:
-    """Convenience wrapper to replace named entries and write one APK."""
+def rewrite_zip(
+    src: str | Path,
+    dst: str | Path,
+    replacements: Mapping[str, tuple[bytes, str]],
+    *,
+    additions: Mapping[str, tuple[bytes, str]] | None = None,
+    align: int = 4,
+) -> Path:
+    """Replace named APK entries and optionally append bundled app files."""
     archive = SurgicalZip(src)
     for name, (data, method) in replacements.items():
         archive.replace(name, data, method)
+    for name, (data, method) in (additions or {}).items():
+        archive.add(name, data, method)
     return archive.write(dst, align=align)

@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from . import __version__
 from . import adb as adb_module
 from . import analyze as analyze_module
 from . import build as build_module
 from . import doctor as doctor_module
+from . import project as project_module
 from . import state as state_module
 from . import toolchain as toolchain_module
 from .errors import C2AError
@@ -115,13 +117,15 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("devices", parents=[language_parent], help="List attached USB Android devices using ADB")
 
     inspect_parser = commands.add_parser("inspect", parents=[language_parent], help="Parse HTML input")
-    inspect_parser.add_argument("input", help="Single HTML file to analyze")
+    inspect_parser.add_argument("input", help="HTML file, project folder, or ZIP archive to analyze")
+    inspect_parser.add_argument("--entry", help="Project-relative entry HTML path when the project has multiple HTML files")
     inspect_parser.add_argument("--encoding", help="Input character encoding (e.g., utf-8, cp949)")
     inspect_parser.add_argument("--allow-multifile", action="store_true", help="Downgrade relative file references to warnings")
     inspect_parser.add_argument("--json", action="store_true", help="Export analysis report as JSON")
 
     build_parser = commands.add_parser("build", parents=[language_parent], help="Patch the HTML and generate a signed APK.")
-    build_parser.add_argument("input", help="Single HTML file to build")
+    build_parser.add_argument("input", help="HTML file, project folder, or ZIP archive to build")
+    build_parser.add_argument("--entry", help="Project-relative entry HTML path when the project has multiple HTML files")
     build_parser.add_argument("--name", help="App name to display in the launcher (otherwise use the locked profile or local HTML metadata)")
     build_parser.add_argument("--slug", help="Optional slug used to derive the package name")
     build_parser.add_argument("--package", help="Manually specify an 18-character package name")
@@ -269,8 +273,9 @@ def _state_command(args: argparse.Namespace) -> int:
 
 
 def _inspect_command(args: argparse.Namespace) -> int:
-    result = analyze_module.analyze_file(
+    result = _analyze_project_input(
         args.input,
+        entry=args.entry,
         encoding=args.encoding,
         allow_multifile=args.allow_multifile,
     )
@@ -298,6 +303,29 @@ def _inspect_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _analyze_project_input(
+    input_path: str,
+    *,
+    entry: str | None,
+    encoding: str | None,
+    allow_multifile: bool,
+):
+    path = Path(input_path).expanduser()
+    project_data = project_module.load_project(path, entry)
+    entry_path = project_data.entry_path
+    if entry_path is None:
+        raise C2AError("E0104", "An entry HTML file must be selected.", "Specify --entry with a project-relative HTML path.")
+    project_mode = path.is_dir() or path.suffix.lower() == ".zip"
+    return analyze_module.analyze_bytes(
+        project_data.files[entry_path],
+        input_path=str(path),
+        encoding=encoding,
+        allow_multifile=allow_multifile,
+        project_files=project_data.files if project_mode else None,
+        entry_path=entry_path,
+    )
+
+
 def _explicit_profile_option_keys(parser: argparse.ArgumentParser, argv: Sequence[str]) -> frozenset[str]:
     """Return profile option destinations explicitly present on the command line."""
     build_parser = parser._subparsers._group_actions[0].choices["build"]
@@ -313,6 +341,7 @@ def _explicit_profile_option_keys(parser: argparse.ArgumentParser, argv: Sequenc
 def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[str] = frozenset()) -> int:
     options = build_module.BuildOptions(
         input_path=args.input,
+        entry=args.entry,
         name=args.name,
         profile_id=args.profile_id,
         write_sidecar=True,
@@ -357,8 +386,9 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
         media_autoplay=args.media_autoplay,
         virtual_dpad=args.virtual_dpad,
     )
-    preflight = analyze_module.analyze_file(
+    preflight = _analyze_project_input(
         args.input,
+        entry=args.entry,
         encoding=args.encoding,
         allow_multifile=True,
     )

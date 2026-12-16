@@ -5,6 +5,7 @@ import re
 import socket
 import threading
 import time
+import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
@@ -75,6 +76,12 @@ def _fake_build(options, *, on_step=None):
     time.sleep(0.2)
     out = Path(options.out)
     out.mkdir(parents=True, exist_ok=True)
+    input_path = Path(options.input_path)
+    input_files = (
+        sorted(path.relative_to(input_path).as_posix() for path in input_path.rglob("*") if path.is_file())
+        if input_path.is_dir()
+        else []
+    )
     (out / "captured.json").write_text(
         json.dumps(
             {
@@ -83,6 +90,10 @@ def _fake_build(options, *, on_step=None):
                 "emoji": options.emoji,
                 "glyph": options.glyph,
                 "icon": options.icon,
+                "input_path": str(input_path),
+                "input_is_dir": input_path.is_dir(),
+                "input_files": input_files,
+                "entry": getattr(options, "entry", None),
             }
         ),
         encoding="utf-8",
@@ -287,6 +298,85 @@ def test_api_inspect_multipart_enforces_html_limit(tmp_path: Path, monkeypatch: 
         )
         assert oversized.status_code == 413
         assert oversized.json()["error"] == "E0703"
+
+
+def test_project_upload_inspect_and_build_preserve_paths_and_require_entry(tmp_path: Path) -> None:
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "web", job_manager=manager)
+    html = (
+        b'<html><head><link rel="stylesheet" href="css/main.css"></head>'
+        b'<body><img src="images/pixel.png"><script src="js/app.js"></script></body></html>'
+    )
+    project_files = [
+        ("project_file", ("index.html", html, "text/html")),
+        ("project_file", ("css/main.css", b'body{background:url("../images/pixel.png")}', "text/css")),
+        ("project_file", ("js/app.js", b"console.log('bundled')", "text/javascript")),
+        ("project_file", ("images/pixel.png", b"png-data", "image/png")),
+        ("project_file", ("sub/game.html", b"<html><title>Game</title></html>", "text/html")),
+    ]
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        headers = _headers()
+        inspected = client.post("/api/inspect", headers=headers, files=project_files)
+        assert inspected.status_code == 200
+        report = inspected.json()
+        assert report["htmlFiles"] == ["index.html", "sub/game.html"]
+        assert report["suggestedEntry"] is None
+        selected = client.post(
+            "/api/inspect",
+            headers=headers,
+            data={"entry": "sub/game.html"},
+            files=project_files,
+        )
+        assert selected.status_code == 200
+        assert selected.json()["selectedEntry"] == "sub/game.html"
+        assert "MULTI_FILE" not in {warning["code"] for warning in selected.json()["warnings"]}
+
+        no_entry = client.post(
+            "/api/jobs",
+            headers=headers,
+            data={"name": "Game", "options": "{}"},
+            files=project_files,
+        )
+        assert no_entry.status_code == 422
+
+        submitted = client.post(
+            "/api/jobs",
+            headers=headers,
+            data={"name": "Game", "entry": "sub/game.html", "options": "{}"},
+            files=project_files,
+        )
+        assert submitted.status_code == 202
+        finished = _wait_done(client, submitted.json()["id"])
+        assert finished["status"] == "done"
+        captured = json.loads((tmp_path / "jobs" / submitted.json()["id"] / "out" / "captured.json").read_text())
+        assert captured["input_is_dir"] is True
+        assert captured["entry"] == "sub/game.html"
+        assert captured["input_files"] == ["css/main.css", "images/pixel.png", "index.html", "js/app.js", "sub/game.html"]
+
+
+def test_project_zip_upload_is_validated_and_staged(tmp_path: Path) -> None:
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_fake_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "web", job_manager=manager)
+    archive_buffer = __import__("io").BytesIO()
+    with zipfile.ZipFile(archive_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("index.html", "<html><title>ZIP</title></html>")
+        archive.writestr("assets/app.js", "console.log('zip')")
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        response = client.post(
+            "/api/jobs",
+            headers=_headers(),
+            data={"name": "ZIP project", "options": "{}"},
+            files={"project_zip": ("project.zip", archive_buffer.getvalue(), "application/zip")},
+        )
+        assert response.status_code == 202
+        finished = _wait_done(client, response.json()["id"])
+        assert finished["status"] == "done"
+        captured = json.loads((tmp_path / "jobs" / response.json()["id"] / "out" / "captured.json").read_text())
+        assert captured["input_is_dir"] is False
+        assert Path(captured["input_path"]).suffix == ".zip"
+        assert captured["entry"] == "index.html"
 
 
 def test_language_api_is_guarded_persistent_and_respects_explicit_overrides(
@@ -713,6 +803,13 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         html = ui.text
         assert 'sandbox="allow-scripts allow-forms allow-popups"' in html
         assert "allow-same-origin" not in html
+        assert 'id="projectFolder"' in html and "webkitdirectory directory multiple" in html
+        assert 'id="projectZip"' in html and 'accept=".zip,application/zip"' in html
+        assert 'id="entrySelect"' in html and "Choose an HTML entry file before building." in html
+        assert "form.append('project_file'" in html and "form.append('project_zip'" in html
+        assert "payload.selectedEntry??payload.suggestedEntry??null" in html
+        assert '"Project folder":"프로젝트 폴더"' in html
+        assert '"HTML entry file":"HTML 시작 파일"' in html
         assert 'id="previewPreset"' in html and 'id="previewRotate"' in html
         for option in (
             'value="small">Small · basic · 360×800',
@@ -757,7 +854,7 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert "new TextEncoder().encode($('htmlText').value).byteLength" in html
         assert html.index("if(htmlSize>MAX_HTML_BYTES)") < html.index("langFetch('/api/jobs'")
         assert MAX_HTML_BYTES == 30 * 1024 * 1024
-        assert MAX_REQUEST_BYTES == MAX_HTML_BYTES + 8 * 1024 * 1024 + 1024 * 1024
+        assert MAX_REQUEST_BYTES == 100 * 1024 * 1024 + 8 * 1024 * 1024 + 2 * 1024 * 1024
         assert "up to 30 MB" in html and "Reduce the HTML input to 30 MB or less." in html
 
     ui_origin = ui_origin_from_host("127.0.0.1", 9000)
