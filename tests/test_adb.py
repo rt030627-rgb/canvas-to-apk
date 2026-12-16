@@ -3,12 +3,17 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
+import c2a
 import pytest
 from c2a import adb, build, cli, toolchain
 from c2a.errors import C2AError
 from c2a.i18n import translate
 
 PACKAGE = "app.c2a.abcdefghij"
+
+
+def test_toolchain_user_agent_tracks_package_version() -> None:
+    assert toolchain._USER_AGENT == f"c2a-managed-toolchain/{c2a.__version__}"
 
 
 def test_platform_tools_are_version_pinned_official_and_checksum_recorded() -> None:

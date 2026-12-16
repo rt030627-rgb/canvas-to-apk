@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from . import __version__
 from .apk.tools import find_java, find_tool
 from .errors import C2AError
 from .paths import managed_tools_root
@@ -28,7 +29,7 @@ from .paths import managed_tools_root
 BUILD_TOOLS_VERSION = "36.0.0"
 GOOGLE_REPOSITORY_URL = "https://dl.google.com/android/repository/repository2-1.xml"
 ADOPTIUM_DOCS_URL = "https://adoptium.net/installation/ci-scripts/"
-_USER_AGENT = "c2a-managed-toolchain/0.1.5"
+_USER_AGENT = f"c2a-managed-toolchain/{__version__}"
 _PROGRESS = Callable[[dict[str, Any]], None]
 
 

@@ -166,3 +166,45 @@ def test_readmes_link_v021_downloads_and_preserve_measured_screenshots() -> None
         assert "0.1.6" not in text
         assert "release download links above remain" not in text
         assert "위 릴리스 다운로드 링크는 계속" not in text
+
+
+def _assert_api_key_row_is_in_table(
+    text: str, *, section_start: str, section_end: str, table_header: str
+) -> None:
+    lines = text.splitlines()
+    row_indexes = [index for index, line in enumerate(lines) if line.startswith("| `API_KEY_EMBEDDED` |")]
+    assert len(row_indexes) == 1
+    row_index = row_indexes[0]
+    section_index = next(index for index, line in enumerate(lines) if line.startswith(section_start))
+    end_index = next(index for index, line in enumerate(lines) if line.startswith(section_end))
+    assert section_index < row_index < end_index
+
+    header_index = max(
+        index for index, line in enumerate(lines[:row_index]) if line.startswith(table_header)
+    )
+    assert row_index > header_index + 1
+    assert all(line.startswith("|") for line in lines[header_index : row_index + 2])
+
+
+def test_api_key_embedded_rows_are_inside_their_inspect_tables() -> None:
+    english, korean = (path.read_text(encoding="utf-8") for path in DOCS)
+    spec = (ROOT / "docs" / "v0.2-spec.md").read_text(encoding="utf-8")
+
+    _assert_api_key_row_is_in_table(
+        english,
+        section_start="## 6. Inspect warning codes and evidence",
+        section_end="## 7.",
+        table_header="| Code |",
+    )
+    _assert_api_key_row_is_in_table(
+        korean,
+        section_start="## 6. Inspect 경고 코드와 근거",
+        section_end="## 7.",
+        table_header="| 코드 |",
+    )
+    _assert_api_key_row_is_in_table(
+        spec,
+        section_start="## P1 — inspect 경고 확장과 빌드 전 표시",
+        section_end="## P2 —",
+        table_header="| 코드 |",
+    )

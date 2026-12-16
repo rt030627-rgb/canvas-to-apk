@@ -388,7 +388,7 @@ def test_api_key_embedded_scans_mixed_providers_headers_and_url_queries():
     assert openai_key not in report
 
 
-def test_api_key_detection_requires_a_local_key_field_and_api_provider_context():
+def test_api_key_detection_requires_a_local_key_field_and_matching_provider_context():
     secret = "sk-proj-1234567890abcdefghijklmnopqrst"
     unrelated = [
         f"<html><body><p>Example value: {secret}</p></body></html>",
@@ -417,6 +417,49 @@ def test_api_key_detection_requires_a_local_key_field_and_api_provider_context()
     assert len(embedded) == 1
     assert embedded[0].severity == "warn"
     assert secret not in json.dumps(relevant.to_dict())
+
+
+def test_api_key_provider_context_does_not_cross_promote_keys_or_placeholders():
+    openai_key = "sk-proj-" + "O" * 28
+    anthropic_key = "sk-ant-" + "A" * 24
+    cases = (
+        (
+            (
+                "<html><body><script>"
+                f'const apiKey="{openai_key}";const token="{anthropic_key}";'
+                "</script></body></html>"
+            ),
+            {"openai", "anthropic"},
+        ),
+        (
+            (
+                "<html><body><script>"
+                f'const apiKey="{openai_key}";'
+                'const fontStylesheet="https://fonts.googleapis.com/css2?family=Example";'
+                "</script></body></html>"
+            ),
+            {"openai"},
+        ),
+        (
+            (
+                "<html><body><script>"
+                f'const apiKey="{anthropic_key}";'
+                'const example="YOUR_ANTHROPIC_API_KEY";'
+                "</script></body></html>"
+            ),
+            {"anthropic"},
+        ),
+    )
+
+    for html, expected_providers in cases:
+        result = analyze_bytes(html.encode(), allow_multifile=True)
+        embedded = [warning for warning in result.warnings if warning.code == "API_KEY_EMBEDDED"]
+        assert {warning.params["provider"] for warning in embedded} == expected_providers
+        assert all(warning.severity == "info" for warning in embedded)
+        assert all(warning.confidence == "medium" for warning in embedded)
+        report = json.dumps(result.to_dict(), ensure_ascii=False)
+        assert openai_key not in report
+        assert anthropic_key not in report
 
 
 def test_bare_api_key_assignment_is_info_and_secret_never_reaches_output(tmp_path, capsys, caplog):

@@ -240,6 +240,27 @@ def _javascript_string_literals(source: str) -> list[tuple[int, int, str]]:
     return literals
 
 
+def _api_key_local_context(script_text: str, current_match: re.Match[str]) -> str:
+    chars = list(script_text)
+    spans: list[tuple[int, int]] = []
+    for match in _KEY_ASSIGNMENT_RE.finditer(script_text):
+        if match.start() == current_match.start():
+            spans.append(match.span("value"))
+        else:
+            spans.append(match.span())
+    for pattern in _API_KEY_VALUE_PATTERNS.values():
+        spans.extend(match.span() for match in pattern.finditer(script_text))
+    for start, end, literal in _javascript_string_literals(script_text):
+        if _KEY_PLACEHOLDER_RE.search(literal):
+            spans.append((start, end))
+
+    for start, end in spans:
+        for index in range(start, end):
+            if chars[index] not in "\r\n":
+                chars[index] = " "
+    return "".join(chars)
+
+
 def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
     script_contexts = [_strip_js_comments(script.text) for script in document.scripts]
     assignments: list[tuple[str, str, str]] = []
@@ -253,9 +274,7 @@ def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
             if not _KEY_FIELD_RE.match(code_only, match.start("field")):
                 continue
             value = match.group("value")
-            local_context = (
-                script_text[:match.start("value")] + " " + script_text[match.end("value"):]
-            )
+            local_context = _api_key_local_context(script_text, match)
             assignments.append((match.group("field"), value, local_context))
 
     for tag, attrs in document.attributes:
@@ -294,7 +313,7 @@ def _api_key_warnings(document: _Document) -> list[AnalysisWarning]:
         )
         provider_context = _provider_name(field_name + " " + local_context)
         if matched_provider:
-            if provider_context != "unknown" or _API_KEY_QUERY_RE.search(value):
+            if provider_context == matched_provider or _API_KEY_QUERY_RE.search(value):
                 embedded_warn_providers.add(matched_provider)
             else:
                 embedded_info_providers.add(matched_provider)
