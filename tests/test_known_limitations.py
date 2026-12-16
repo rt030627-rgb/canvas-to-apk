@@ -133,10 +133,25 @@ def test_device_log_separates_owner_reported_passes_from_unrun_v030_checks() -> 
         "Windows 릴리스 인스톨러 설치·실행·삭제 스모크",
         "WebView `localStorage` 삭제·재설치",
         "패키징된 Tauri 앱에서 휴대폰으로 QR 다운로드·설치 E2E",
-        "Android 가상 D패드 실제 터치 조작",
     ):
         assert item in text
+    assert "ZIP/폴더 프로젝트 진입 제안·빌드·QR 설치 및 휴대폰 CSS/JS/SVG 리소스 동작 | PASS — 소유자 보고" in text
+    assert "Android 가상 D패드 실기 터치(이동·Space 동작·키 고착 없음) | PASS — 소유자 보고" in text
+    assert "Android 가상 D패드 실제 터치 조작: 미실행" not in text
+    assert "새 앱 및 `[APK 만들기]` 완료 직후 `[빌드 및 설치]` 정상 동작 | PASS — 소유자 보고" in text
     assert "G0-4 `BLOCKED (연결 기기 없음)` · G0-5 `PENDING`" in text
+
+
+def test_v030_verification_record_lists_only_three_unrun_device_checks() -> None:
+    english, korean = (path.read_text(encoding="utf-8") for path in DOCS)
+    assert "2026-12-16 owner-reported device results" in _section(english, 9)
+    assert "2026-12-16 소유자 보고 실기 결과" in _section(korean, 9)
+    assert "virtual D-pad movement and Space action passed with no stuck keys" in english
+    assert "가상 D패드 실기 터치(이동·Space 동작·키 고착 없음)" in korean
+    assert "Android touch verification of the virtual D-pad" not in _section(english, 9)
+    assert "Android 가상 D패드 실제 터치 확인" not in _section(korean, 9)
+    assert "Not run on a physical device:" in _section(english, 9)
+    assert "실기 미실행:" in _section(korean, 9)
 
 
 def test_workflows_use_node24_compatible_action_majors() -> None:

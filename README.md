@@ -13,7 +13,7 @@ Convert standalone HTML apps, project folders, or ZIP archives into Android APKs
 
 The local web UI shows an approximate Android-sized preview as soon as you load HTML—before starting a build.
 
-![c2a English UI with a loaded HTML app and live preview](docs/images/c2a-web-ui-en.png)
+![c2a English UI: HTML, folder and ZIP input; app profile and virtual D-pad options; ADB setup with Build & install disabled because tools are unavailable; loaded sample preview](docs/images/c2a-web-ui-en.png)
 
 ## Highlights
 

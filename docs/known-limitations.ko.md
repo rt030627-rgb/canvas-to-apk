@@ -1,6 +1,6 @@
 # 알려진 한계 (c2a v0.3.0)
 
-아래 내용은 현재 구현의 경계입니다. inspect 경고가 항상 실행 실패를 뜻하거나 원격 서비스의 접속 가능성을 보장하지는 않습니다. 각 항목에 코드·테스트 링크를 붙였습니다. 2026-12-15 Windows + Samsung SM-S942N 결과는 소유자 보고이며, 남은 실기 확인은 9절과 [실기 테스트 로그](device-test-log.md)에 보류 또는 허용 위험으로 명시했습니다.
+아래 내용은 현재 구현의 경계입니다. inspect 경고가 항상 실행 실패를 뜻하거나 원격 서비스의 접속 가능성을 보장하지는 않습니다. 각 항목에 코드·테스트 링크를 붙였습니다. 2026-12-15와 2026-12-16 Windows + Samsung SM-S942N 결과는 소유자 보고이며, 남은 실기 확인과 허용 위험은 9절과 [실기 테스트 로그](device-test-log.md)에 명시했습니다.
 
 ## 1. 앱 정체성, 프로필, 서명 키
 
@@ -59,4 +59,8 @@ v0.3.0은 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 �
 
 ## 9. 검증 기록
 
-소유자는 2026-12-15 Windows + Samsung SM-S942N에서 P2 프로필 제목 변경 업데이트와 데이터 유지, P3 같은 Wi-Fi QR 다운로드·설치, P4 `keepScreenOn`(화면 꺼짐 15초), P5 관리형 ADB 동의/다운로드·기기 선택·빌드/설치/실행 통과를 보고했습니다. 이는 소유자 보고이며 별도 캡처나 로그로 독립 검증한 결과가 아닙니다([실기 테스트 로그](device-test-log.md)). 자동 테스트는 폴더/ZIP 검증·업로드, 가상 D패드, P5 SSE 오류 경로를 다루지만 실기 확인을 대체하지 않습니다([프로젝트 테스트](../tests/test_project.py), [폴더 업로드 Playwright 테스트](../tests/test_folder_upload_playwright.py), [D패드 테스트](../tests/test_virtual_dpad.py), [D패드 브라우저 테스트](../tests/test_virtual_dpad_playwright.py), [P5 Playwright 회귀](../tests/test_p5_playwright.py)). 실기 미실행: Windows 릴리스 인스톨러 설치·실행·삭제 스모크, WebView `localStorage` 삭제·재설치 동작, 패키징된 Tauri에서 휴대폰으로 QR 다운로드·설치 E2E, Android 가상 D패드 실제 터치 확인. P0 실기 항목은 계속 `PENDING`입니다. **ACCEPTED_RISK:** 제스처 없는 media autoplay, 기본값 false 런타임 동등성, QR 두 번째 스캔/재사용 거부, 실제 unauthorized 기기 표시, 다른 서명 키의 실제 `UPDATE_INCOMPATIBLE` 설치는 남아 있습니다. 원본 P1–P5 Low 목록은 프로젝트 소스에서 찾지 못했으므로 과거 항목을 임의로 추가하지 않았습니다([실기 테스트 로그](device-test-log.md)).
+소유자는 2026-12-15 Windows + Samsung SM-S942N에서 P2 프로필 제목 변경 업데이트와 데이터 유지, P3 같은 Wi-Fi QR 다운로드·설치, P4 `keepScreenOn`(화면 꺼짐 15초), P5 관리형 ADB 동의/다운로드·기기 선택·빌드/설치/실행 통과를 보고했습니다. 이는 소유자 보고이며 별도 캡처나 로그로 독립 검증한 결과가 아닙니다([실기 테스트 로그](device-test-log.md)). 자동 테스트는 폴더/ZIP 검증·업로드, 가상 D패드, P5 SSE 오류 경로를 다루지만 실기 확인을 대체하지 않습니다([프로젝트 테스트](../tests/test_project.py), [폴더 업로드 Playwright 테스트](../tests/test_folder_upload_playwright.py), [D패드 테스트](../tests/test_virtual_dpad.py), [D패드 브라우저 테스트](../tests/test_virtual_dpad_playwright.py), [P5 Playwright 회귀](../tests/test_p5_playwright.py)). 실기 미실행: Windows 릴리스 인스톨러 설치·실행·삭제 스모크, WebView `localStorage` 삭제·재설치 동작, 패키징된 Tauri에서 휴대폰으로 QR 다운로드·설치 E2E. 가상 D패드 실기 터치는 아래에 기록한 2026-12-16 소유자 보고 기준으로 통과했습니다. P0 실기 항목은 계속 `PENDING`입니다. **ACCEPTED_RISK:** 제스처 없는 media autoplay, 기본값 false 런타임 동등성, QR 두 번째 스캔/재사용 거부, 실제 unauthorized 기기 표시, 다른 서명 키의 실제 `UPDATE_INCOMPATIBLE` 설치는 남아 있습니다. 원본 P1–P5 Low 목록은 프로젝트 소스에서 찾지 못했으므로 과거 항목을 임의로 추가하지 않았습니다([실기 테스트 로그](device-test-log.md)).
+
+### 2026-12-16 소유자 보고 실기 결과
+
+소유자는 2026-12-16 Windows + Samsung SM-S942N에서 ZIP/폴더 프로젝트 진입 파일 제안·빌드·QR 설치 및 휴대폰의 CSS/JS/SVG 리소스 동작, 가상 D패드 실기 터치(이동·Space 동작·키 고착 없음), 새 앱 생성 후 `[APK 만들기]` 완료 직후 `[빌드 및 설치]` 동작을 통과했다고 보고했습니다. 별도 로그나 화면 캡처로 대조한 결과는 아닙니다. 위에 적힌 v0.3.0 미실행 세 항목과 별도 P0 보류 상태는 변경되지 않습니다.

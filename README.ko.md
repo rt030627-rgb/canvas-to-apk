@@ -13,7 +13,7 @@ Gemini Canvas·Claude Artifacts 등에서 만든 HTML 앱을 프로젝트 폴더
 
 로컬 웹 UI에 HTML을 불러오면 빌드를 시작하기 전에 Android 기기 크기에 맞춘 미리보기가 표시됩니다.
 
-![HTML 앱과 라이브 프리뷰를 불러온 c2a 한국어 UI](docs/images/c2a-web-ui-ko.png)
+![c2a 한국어 UI: HTML·폴더·ZIP 입력, 앱 프로필·가상 D패드, 도구가 없어 빌드 및 설치가 비활성화된 ADB 설정, 샘플 앱 미리보기](docs/images/c2a-web-ui-ko.png)
 
 ## 주요 기능
 
