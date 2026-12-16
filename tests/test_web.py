@@ -965,14 +965,24 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert '"HTML entry file":"HTML 시작 파일"' in html
         assert 'id="previewPreset"' in html and 'id="previewRotate"' in html
         for option in (
-            'value="small">Small · basic · 360×800',
-            'value="samsung">Galaxy S+ · Ultra · A · 384×832',
-            'value="standard" selected>Standard (default) · 390×844',
-            'value="large">Large (Pixel-based) · 412×915',
-            'value="foldable">Foldable unfolded · 708×823',
+            'value="small" data-i18n-source="Small · basic · 360×800">Small · basic · 360×800',
+            'value="samsung" data-i18n-source="Galaxy S+ · Ultra · A · 384×832">Galaxy S+ · Ultra · A · 384×832',
+            'value="standard" data-i18n-source="Standard (default) · 390×844" selected>Standard (default) · 390×844',
+            'value="large" data-i18n-source="Large (Pixel-based) · 412×915">Large (Pixel-based) · 412×915',
+            'value="foldable" data-i18n-source="Foldable unfolded · 708×823">Foldable unfolded · 708×823',
+            'value="tablet-standard" data-i18n-source="10-inch tablet · standard · 800×1280">10-inch tablet · standard · 800×1280',
+            'value="tablet-s4" data-i18n-source="Galaxy Tab S4 · 712×1138">Galaxy Tab S4 · 712×1138',
+            'value="tablet-s9" data-i18n-source="Galaxy Tab S9 · 640×1024">Galaxy Tab S9 · 640×1024',
         ):
             assert option in html
         assert "const PREVIEW_PRESETS={small:{width:360,height:800}" in html
+        assert "'tablet-standard':{width:800,height:1280,device:'tablet'}" in html
+        assert "'tablet-s4':{width:712,height:1138,device:'tablet'}" in html
+        assert "'tablet-s9':{width:640,height:1024,device:'tablet'}" in html
+        assert 'phone[data-device="tablet"]' in html and '.phone[data-device="tablet"] .phone-top{display:none}' in html
+        assert 'width:calc(var(--preview-width,390px) + 12px)' in html
+        assert "const availW=Math.max(1,phoneWrap.clientWidth),availH=Math.max(1,window.innerHeight-170),scale=Math.min(1,availW/phone.offsetWidth,availH/phone.offsetHeight)" in html
+        assert "phone.dataset.device=preset.device||'phone'" in html
         assert "previewLandscape?{width:preset.height,height:preset.width}:preset" in html
         assert "width:var(--preview-width,390px)" in html
         assert "height:var(--preview-height,844px)" in html
