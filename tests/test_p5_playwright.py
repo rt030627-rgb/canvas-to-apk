@@ -688,6 +688,7 @@ def test_p5_new_app_build_completion_selects_profile_for_immediate_install(
                 assert page.locator("#newAppButton").inner_text() == "Build as a new app"
                 assert page.locator("#profileSelect").input_value() == "p5-fresh-app-profile"
 
+                page.once("dialog", lambda dialog: dialog.dismiss())
                 with (
                     page.expect_event("dialog", timeout=10000) as dialog_info,
                     page.expect_response(
@@ -699,7 +700,6 @@ def test_p5_new_app_build_completion_selects_profile_for_immediate_install(
                 dialog = dialog_info.value
                 assert plan_response.value.status == 200
                 assert package in dialog.message
-                dialog.dismiss()
                 assert plans and plans[0]["options"]["profile_id"] == "p5-fresh-app-profile"
                 assert page_errors == []
             finally:
