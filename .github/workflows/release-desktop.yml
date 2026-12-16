@@ -60,8 +60,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[web]" pyinstaller build
 
-      - name: Build Python wheel
-        run: python -m build --wheel --outdir dist
+      - name: Build Python wheel and source distribution
+        run: python -m build --wheel --sdist --outdir dist
 
       - name: Install desktop dependencies
         working-directory: desktop
@@ -96,18 +96,22 @@ jobs:
           if-no-files-found: error
           path: |
             dist/*.whl
+            dist/*.tar.gz
             desktop/src-tauri/binaries/c2a-sidecar-*
             desktop/src-tauri/target/release/bundle/deb/*.deb
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
 
-  draft-release:
-    name: Create draft GitHub release
+  publish-release:
+    name: Publish GitHub release with six assets
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Check out tagged release notes
+        uses: actions/checkout@v4
+
       - name: Download platform artifacts
         uses: actions/download-artifact@v4
         with:
@@ -119,17 +123,18 @@ jobs:
         run: |
           mkdir -p publish
           find release-assets/c2a-release-Linux/dist -type f -name '*.whl' -exec cp {} publish/ \;
-          find release-assets/c2a-release-Windows/desktop/src-tauri/binaries -type f -name 'c2a-sidecar-*.exe' -exec cp {} publish/ \;
-          find release-assets/c2a-release-Linux/desktop/src-tauri/binaries -type f -name 'c2a-sidecar-*' -exec cp {} publish/ \;
+          find release-assets/c2a-release-Linux/dist -type f -name '*.tar.gz' -exec cp {} publish/ \;
           find release-assets/c2a-release-Windows/desktop/src-tauri/target/release/bundle/nsis -type f -name '*.exe' -exec cp {} publish/ \;
           find release-assets/c2a-release-Linux/desktop/src-tauri/target/release/bundle/deb -type f -name '*.deb' -exec cp {} publish/ \;
           find release-assets/c2a-release-Linux/desktop/src-tauri/target/release/bundle/appimage -type f -iname '*.appimage' -exec cp {} publish/ \;
-          test -n "$(find publish -maxdepth 1 -type f -print -quit)"
+          test "$(find publish -maxdepth 1 -type f | wc -l)" -eq 5
+          (cd publish && sha256sum *.whl *.tar.gz *.exe *.deb *.AppImage > SHA256SUMS)
+          test "$(find publish -maxdepth 1 -type f | wc -l)" -eq 6
           ls -lh publish
 
-      - name: Create draft release with build assets
+      - name: Publish release with build assets
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
-          generate_release_notes: true
+          draft: false
+          body_path: docs/releases/v0.3.0.md
           files: publish/*

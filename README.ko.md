@@ -1,6 +1,6 @@
 # c2a
 
-Gemini Canvas·Claude Artifacts 등에서 만든 단일 HTML 앱을 Android APK로 바꾸고, 로컬 웹 UI 또는 데스크톱 앱에서 빌드하는 도구입니다.
+Gemini Canvas·Claude Artifacts 등에서 만든 HTML 앱을 프로젝트 폴더나 ZIP과 함께 Android APK로 바꾸고, 로컬 웹 UI 또는 데스크톱 앱에서 빌드하는 도구입니다.
 
 [![CI](https://github.com/rt030627-rgb/canvas-to-apk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rt030627-rgb/canvas-to-apk/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/rt030627-rgb/canvas-to-apk?display_name=tag)](https://github.com/rt030627-rgb/canvas-to-apk/releases)
@@ -17,35 +17,36 @@ Gemini Canvas·Claude Artifacts 등에서 만든 단일 HTML 앱을 Android APK�
 
 ## 주요 기능
 
-- **HTML에서 APK까지 한 번에:** 단일 HTML 파일을 선택하고 앱 이름과 옵션을 설정한 뒤 서명된 APK를 빌드합니다.
+- **HTML 또는 프로젝트에서 APK까지:** 단일 HTML, 프로젝트 폴더 또는 ZIP 압축 파일로 APK를 빌드하며 프로젝트 내부 상대 경로를 유지합니다. HTML이 여러 개면 진입 HTML을 직접 선택합니다.
 - **빌드 전 라이브 프리뷰:** HTML을 불러오거나 편집하면서 기기 크기의 프레임에서 결과를 확인합니다.
 - **영어·한국어 UI:** 언제든 언어를 전환할 수 있고, 선택한 언어는 다음 실행에도 저장됩니다.
 - **서명 관리 자동화:** c2a가 앱 서명용 키스토어를 자동으로 만들고 관리합니다.
+- **선택형 가상 D패드:** 키보드만으로 조작하는 앱에 화면 조작 오버레이를 켤 수 있습니다. 검사에서 제안할 수 있지만 자동으로 켜지지는 않습니다.
 - **작업 방식 선택:** Windows/Linux 데스크톱 앱, 브라우저 기반 로컬 UI 또는 명령줄에서 사용할 수 있습니다.
 - **프로필 기반 앱 정체성:** 기존 앱을 다시 빌드할 때 저장된 프로필을 직접 선택합니다. HTML 메타데이터로 앱 이름을 미리 채우고 빌드 전 inspect 경고를 확인할 수 있습니다.
 - **휴대폰 전달 또는 설치:** 빌드 후 임시 QR 다운로드 공유를 시작하거나 USB로 연결한 Android 기기를 선택해 ADB 빌드·설치를 진행할 수 있습니다.
-- **선택형 셸 설정 2개:** 고급 옵션에서 화면 켜짐 유지 또는 미디어 자동 재생을 켤 수 있으며 기본값은 모두 꺼짐입니다.
+- **선택형 셸 설정 3개:** 고급 옵션에서 화면 켜짐 유지, 미디어 자동 재생, 가상 D패드를 켤 수 있습니다. 모두 기본값은 꺼짐입니다.
 
 ## 설치 및 시작
 
 ### 데스크톱 앱
 
-[v0.2.1 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.1)에서 운영체제에 맞는 설치 파일을 받으세요.
+[v0.3.0 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.3.0)에서 운영체제에 맞는 설치 파일을 받으세요.
 
 - **Windows:** `.exe` 설치 프로그램을 실행합니다.
-- **Ubuntu/Debian:** `.deb` 패키지를 설치합니다. 예: `sudo apt install ./c2a_0.2.1_amd64.deb`
+- **Ubuntu/Debian:** `.deb` 패키지를 설치합니다. 예: `sudo apt install ./c2a_0.3.0_amd64.deb`
 - **기타 Linux:** `.AppImage`에 실행 권한을 주고 실행합니다.
   ```bash
-  chmod +x ./c2a_0.2.1_amd64.AppImage
-  ./c2a_0.2.1_amd64.AppImage
+  chmod +x ./c2a_0.3.0_amd64.AppImage
+  ./c2a_0.3.0_amd64.AppImage
   ```
 
 ### Python CLI와 로컬 웹 UI
 
-Python 3.11 이상이 필요합니다. [v0.2.1 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.2.1)에서 `c2a-0.2.1` wheel을 받은 뒤 웹 UI 추가 기능과 함께 설치하고 Android 빌드 도구와 Java 17을 준비합니다.
+Python 3.11 이상이 필요합니다. [v0.3.0 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.3.0)에서 `c2a-0.3.0` wheel을 받은 뒤 웹 UI 추가 기능과 함께 설치하고 Android 빌드 도구와 Java 17을 준비합니다.
 
 ```bash
-python -m pip install "./c2a-0.2.1-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.3.0-py3-none-any.whl[web]"
 c2a setup
 c2a doctor
 c2a serve
@@ -55,14 +56,16 @@ c2a serve
 
 ### 웹 UI 사용 순서
 
-독립 HTML 파일 1개를 불러오고, 제안된 앱 이름과 inspect 경고를 확인한 뒤 기존 앱을 업데이트하려면 프로필을 직접 선택하세요. APK를 빌드한 다음 다운로드하거나 **휴대폰으로 보내기**를 선택합니다. QR 전달을 사용하려면 휴대폰과 PC가 서로 접속할 수 있는 같은 Wi-Fi에 연결돼 있어야 합니다. USB 설치는 USB 디버깅을 켜고 휴대폰의 승인 요청을 허용한 뒤, 기기 목록을 새로고침하고 기기를 선택해 **빌드 및 설치**를 누르세요. UI의 **가이드** 버튼에서도 절차를 확인할 수 있습니다. 네트워크·서명 키·ADB·inspect 경계는 [알려진 한계](docs/known-limitations.ko.md)를 참고하세요.
+독립 HTML 파일을 불러오거나 프로젝트 폴더를 선택하고, HTML과 로컬 에셋이 든 ZIP을 업로드할 수 있습니다. 프로젝트 내부 상대 경로는 유지됩니다. HTML 파일이 여러 개면 진입 HTML을 직접 선택하세요. 루트에 `index.html` 하나만 있는 경우에는 기본 진입 파일로 제안될 수 있습니다. 제안된 앱 이름과 inspect 경고를 확인하고, 기존 앱을 업데이트하려면 프로필을 직접 선택하세요. 키보드만으로 조작하는 앱에는 **고급 옵션**에서 **가상 D패드**를 켤 수 있습니다. 검사가 이 옵션을 제안할 수 있지만 자동 적용하지 않습니다. APK를 빌드한 다음 다운로드하거나 **휴대폰으로 보내기**를 선택합니다. QR 전달을 사용하려면 휴대폰과 PC가 서로 접속할 수 있는 같은 Wi-Fi에 연결돼 있어야 합니다. USB 설치는 USB 디버깅을 켜고 휴대폰의 승인 요청을 허용한 뒤, 기기 목록을 새로고침하고 기기를 선택해 **빌드 및 설치**를 누르세요. UI의 **가이드** 버튼에서도 절차를 확인할 수 있습니다. 네트워크·서명 키·ADB·inspect 경계는 [알려진 한계](docs/known-limitations.ko.md)를 참고하세요.
 
-고급 옵션의 **화면 켜짐 유지**와 **미디어 자동 재생 허용**은 직접 켜야 적용됩니다. 화면 켜짐 유지는 배터리 소모를 늘릴 수 있고, 미디어 자동 재생은 소리를 포함해 재생을 시작할 수 있습니다. inspect는 실제 자동 재생 요소를 감지했을 때 제안만 표시하며 자동으로 적용하지 않습니다.
+고급 옵션의 **화면 켜짐 유지**, **미디어 자동 재생 허용**, **가상 D패드**는 모두 직접 켜야 적용됩니다. 화면 켜짐 유지는 배터리 소모를 늘릴 수 있고, 미디어 자동 재생은 소리를 포함해 재생을 시작할 수 있습니다. inspect는 자동 재생 요소나 키보드 전용 조작을 감지해 관련 옵션을 제안할 수 있지만 자동으로 적용하지 않습니다.
 
-웹 UI 대신 CLI에서 바로 빌드하려면 다음 명령을 사용합니다.
+CLI는 HTML 파일, 프로젝트 폴더 또는 ZIP을 입력으로 받을 수 있습니다. 프로젝트에 HTML이 여러 개라면 프로젝트 상대 경로로 `--entry`를 지정합니다.
 
 ```bash
 c2a build ./my-app.html --name "My App" --out ./out
+c2a build ./my-project/ --entry pages/main.html --name "My App" --out ./out
+c2a build ./my-project.zip --entry pages/main.html --name "My App" --out ./out
 ```
 
 `c2a setup`은 공식 배포처에서 Android Build Tools 36.0.0과 Temurin JRE 17을 설치합니다. Android Studio를 사용 중이면 SDK Manager에서 필요한 도구를 설치할 수 있습니다. [Android SDK 안내](https://developer.android.com/tools)를 참고하세요. 신뢰할 수 있는 HTML만 패키지하세요. HTML 앱은 외부 스크립트와 원격 리소스를 불러와 실행할 수 있습니다.
