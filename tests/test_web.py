@@ -13,6 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
+from c2a import i18n as i18n_module
 from c2a.errors import C2AError
 from c2a.web import server as server_module
 from c2a.web.jobs import MAX_HTML_BYTES, JobManager
@@ -848,6 +849,14 @@ def test_ui_and_preview_csp_allow_only_actual_ui_origin(tmp_path: Path) -> None:
         assert 'id="projectFolderBrowseButton"' in html and 'id="projectZipBrowseButton"' in html
         assert '"Choose project folder":"프로젝트 폴더 선택"' in html
         assert '"Choose project ZIP":"프로젝트 ZIP 선택"' in html
+        assert '<button class="file-button" id="projectFolderBrowseButton"' in html
+        assert '<button class="file-button" id="projectZipBrowseButton"' in html
+        assert 'data-i18n-source="Choose project folder"' in html
+        assert 'data-i18n-source="Choose project ZIP"' in html
+        assert i18n_module.translate("Choose project folder", "en") == "Choose project folder"
+        assert i18n_module.translate("Choose project folder", "ko") == "프로젝트 폴더 선택"
+        assert i18n_module.translate("Choose project ZIP", "en") == "Choose project ZIP"
+        assert i18n_module.translate("Choose project ZIP", "ko") == "프로젝트 ZIP 선택"
         assert "$('projectFolderBrowseButton').addEventListener('click',()=>projectFolderInput.click())" in html
         assert "$('projectZipBrowseButton').addEventListener('click',()=>projectZipInput.click())" in html
         assert "apk.versionCode" in html and "apk.versionName" in html
