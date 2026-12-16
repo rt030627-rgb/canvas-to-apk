@@ -111,8 +111,9 @@ def test_p5_project_upload_reaches_device_plan_confirmation_without_silent_error
                 page.locator("#projectZip").set_input_files(
                     {"name": "project.zip", "mimeType": "application/zip", "buffer": archive_buffer.getvalue()}
                 )
-                page.wait_for_function("document.querySelector('#entrySelect').value === 'index.html'", timeout=8000)
-                page.wait_for_function("document.querySelector('#buildInstallButton').disabled === false", timeout=5000)
+                page.locator('#entrySelect option[value="index.html"]').wait_for(state="attached", timeout=8000)
+                assert page.locator("#entrySelect").input_value() == "index.html"
+                assert not page.locator("#buildInstallButton").is_disabled()
                 page.evaluate("projectEntry=''; document.querySelector('#entrySelect').value=''")
                 page.locator("#buildInstallButton").click()
                 assert page.locator("#adbStatusMessage").inner_text() == "Choose an HTML entry file before building."
@@ -552,6 +553,212 @@ def test_p6_refresh_lists_preserves_only_valid_selection_and_shows_bilingual_gui
                     page.locator("#adbRefreshButton").click()
                 assert page.locator("#adbDeviceSelect").input_value() == ""
                 assert page.locator('#adbDeviceSelect option[value="USB-P6"]').is_disabled()
+            finally:
+                browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
+
+def test_p5_new_app_build_completion_selects_profile_for_immediate_install(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    playwright_api = pytest.importorskip("playwright.sync_api")
+    browser_path = shutil.which("chromium") or shutil.which("google-chrome")
+    if browser_path is None:
+        pytest.skip("Chromium is not installed")
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.setenv("C2A_LANG", "en")
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": True, "missing": [], "tools": {}, "metadata": None},
+    )
+    port = _free_port()
+    token = "p5-new-app-immediate-install-token"
+    app = create_app(host="127.0.0.1", port=port, token=token, storage_root=tmp_path / "web")
+    package = "app.c2a.playwrightfreshapp"
+    profile = {
+        "profile_id": "p5-fresh-app-profile",
+        "package_id": package,
+        "display_name": "Fresh App",
+        "options": {},
+    }
+    job_completed = False
+    plans: list[dict] = []
+    server, thread = _serve(app, port)
+
+    def profiles_route(route) -> None:
+        profiles = [profile] if job_completed else []
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"profiles": profiles, "recoveryCandidates": []}),
+        )
+
+    def adb_route(route) -> None:
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps(
+                {
+                    "adb": {
+                        "available": True,
+                        "path": "/opt/android/platform-tools/adb",
+                        "source": "system",
+                        "devices": [{"serial": "USB-P5-NEW", "status": "device", "model": "Pixel_8"}],
+                    },
+                    "setup": None,
+                }
+            ),
+        )
+
+    def jobs_route(route) -> None:
+        nonlocal job_completed
+        path = route.request.url.split("?", 1)[0]
+        if route.request.method == "POST" and path.endswith("/api/jobs"):
+            route.fulfill(status=202, content_type="application/json", body='{"id":"p5-new-app-job"}')
+        elif path.endswith("/api/jobs/p5-new-app-job/report"):
+            job_completed = True
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps({"build": {"name": "Fresh App", "package": package, "versionCode": 1}}),
+            )
+        else:
+            route.continue_()
+
+    def plan_route(route) -> None:
+        plans.append(json.loads(route.request.post_data or "{}"))
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps(
+                {
+                    "planId": "p5-fresh-plan",
+                    "plan": {
+                        "serial": "USB-P5-NEW",
+                        "model": "Pixel_8",
+                        "package": package,
+                        "versionCode": 1,
+                        "requiresDowngrade": False,
+                    },
+                }
+            ),
+        )
+
+    try:
+        with playwright_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, executable_path=browser_path, args=["--no-sandbox"])
+            try:
+                page = browser.new_page()
+                page_errors: list[str] = []
+                page.on("pageerror", lambda error: page_errors.append(str(error)))
+                page.add_init_script(
+                    """window.EventSource=class{constructor(url){this.url=url;this.handlers={};window.__lastEventSource=this;}
+                    addEventListener(name,handler){this.handlers[name]=handler;} close(){this.closed=true;}
+                    async emit(name,value){return await this.handlers[name]({data:JSON.stringify(value)});}};"""
+                )
+                page.route("**/api/profiles**", profiles_route)
+                page.route("**/api/adb/status**", adb_route)
+                page.route("**/api/jobs**", jobs_route)
+                page.route("**/api/device/plan**", plan_route)
+                page.goto(f"http://127.0.0.1:{port}/?t={token}", wait_until="networkidle")
+                page.locator('#adbDeviceSelect option[value="USB-P5-NEW"]').wait_for(state="attached")
+                assert page.locator("#profileSelect").input_value() == ""
+
+                page.locator("#newAppButton").click()
+                assert page.locator("#newAppButton").inner_text() == "New app selected"
+                page.locator("#pasteTab").click()
+                page.locator("#htmlText").fill("<html><title>Fresh App</title></html>")
+                page.locator("#adbDeviceSelect").select_option("USB-P5-NEW")
+                with page.expect_response(
+                    lambda response: response.request.method == "POST" and response.url.split("?")[0].endswith("/api/jobs")
+                ):
+                    page.locator("#buildButton").click()
+                page.evaluate("window.reportCard=()=>{};window.showPreviewFrame=()=>{}")
+                page.wait_for_function("Boolean(window.__lastEventSource)")
+                page.evaluate(
+                    "async()=>await window.__lastEventSource.emit('done',{status:'done',progress:100})"
+                )
+                page.wait_for_function(
+                    "document.querySelector('#profileSelect').value === 'p5-fresh-app-profile'", timeout=8000
+                )
+                assert page.locator("#newAppButton").inner_text() == "Build as a new app"
+                assert page.locator("#profileSelect").input_value() == "p5-fresh-app-profile"
+
+                with (
+                    page.expect_event("dialog", timeout=10000) as dialog_info,
+                    page.expect_response(
+                        lambda response: response.request.method == "POST" and "/api/device/plan" in response.url,
+                        timeout=10000,
+                    ) as plan_response,
+                ):
+                    page.locator("#buildInstallButton").click()
+                dialog = dialog_info.value
+                assert plan_response.value.status == 200
+                assert package in dialog.message
+                dialog.dismiss()
+                assert plans and plans[0]["options"]["profile_id"] == "p5-fresh-app-profile"
+                assert page_errors == []
+            finally:
+                browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
+def test_p5_build_install_without_profile_shows_error_in_status_and_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    playwright_api = pytest.importorskip("playwright.sync_api")
+    browser_path = shutil.which("chromium") or shutil.which("google-chrome")
+    if browser_path is None:
+        pytest.skip("Chromium is not installed")
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    monkeypatch.setenv("C2A_LANG", "en")
+    monkeypatch.setattr(
+        "c2a.web.server.toolchain_module.toolchain_status",
+        lambda: {"ready": True, "missing": [], "tools": {}, "metadata": None},
+    )
+    port = _free_port()
+    token = "p5-profile-selection-error-token"
+    app = create_app(host="127.0.0.1", port=port, token=token, storage_root=tmp_path / "web")
+    server, thread = _serve(app, port)
+
+    try:
+        with playwright_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, executable_path=browser_path, args=["--no-sandbox"])
+            try:
+                page = browser.new_page()
+                page.route(
+                    "**/api/profiles**",
+                    lambda route: route.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body='{"profiles":[],"recoveryCandidates":[]}',
+                    ),
+                )
+                page.route(
+                    "**/api/adb/status**",
+                    lambda route: route.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body='{"adb":{"available":true,"path":"/opt/android/platform-tools/adb","source":"system","devices":[{"serial":"USB-P5-EMPTY","status":"device","model":"Pixel_8"}]},"setup":null}',
+                    ),
+                )
+                page.goto(f"http://127.0.0.1:{port}/?t={token}", wait_until="networkidle")
+                page.locator('#adbDeviceSelect option[value="USB-P5-EMPTY"]').wait_for(state="attached")
+                page.locator("#adbDeviceSelect").select_option("USB-P5-EMPTY")
+                assert page.locator("#profileSelect").input_value() == ""
+                assert page.locator("#newAppButton").inner_text() == "Build as a new app"
+
+                page.locator("#buildInstallButton").click()
+                expected = "Choose a profile or create a new app."
+                assert page.locator("#adbStatusMessage").inner_text() == expected
+                assert expected in page.locator("#log .error").inner_text()
             finally:
                 browser.close()
     finally:
