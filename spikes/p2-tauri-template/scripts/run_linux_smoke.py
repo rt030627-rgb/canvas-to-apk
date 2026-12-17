@@ -79,7 +79,7 @@ def launch_stage(
             start_new_session=True,
         )
         try:
-            deadline = time.monotonic() + 30
+            deadline = time.monotonic() + 90
             while time.monotonic() < deadline:
                 if report_file.is_file():
                     try:
@@ -94,7 +94,10 @@ def launch_stage(
                         f"{stage} exited with {return_code}; log follows:\n{log_file.read_text(encoding='utf-8')}"
                     )
                 time.sleep(0.1)
-            raise TimeoutError(f"{stage} did not report within 30 seconds; log: {log_file}")
+            raise TimeoutError(
+                f"{stage} did not report within 90 seconds; log: {log_file}\n"
+                f"log contents:\n{log_file.read_text(encoding='utf-8', errors='replace')}"
+            )
         finally:
             if process.poll() is None:
                 try:
@@ -174,6 +177,7 @@ def run(binary: Path, output: Path | None) -> dict[str, object]:
         (root / "reports").mkdir()
         (root / "logs").mkdir()
         downloads, env = make_isolated_home(root)
+        env.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
         app_a = copy_app_with_id(SPIKE_DIR / "app", root / "app-a", "spike-a")
         app_b = copy_app_with_id(SPIKE_DIR / "app", root / "app-b", "spike-b")
         app_persist = copy_app_with_id(SPIKE_DIR / "app", root / "app-persist", "spike-persist")

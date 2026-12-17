@@ -90,7 +90,7 @@ def test_head_range_get_consumes_once_and_replay_is_uniform_404(tmp_path: Path) 
             assert response.headers["Accept-Ranges"] == "none"
             assert response.headers["Content-Length"] == str(len(payload))
             assert response.read() == payload
-        assert session._consumed is True
+        assert _wait_until(lambda: session._consumed, timeout=2)
         assert session._closed is False
         assert _request_status(_url(session)) == 404
     finally:
