@@ -20,7 +20,10 @@
 
 ## Verification status
 
-Local test, lint and GitHub Actions results are to be recorded here after the final `origin/main` push. CI evidence will be reported separately from owner-PC physical testing.
+- After applying the CI-built templates, `uv lock --check`, `ruff check .`, and the full `pytest` suite passed (546 passed, 8 skipped, 1 Starlette deprecation warning). `git diff --check`, template manifest/hash checks, 16 targeted desktop-export tests, and sample Windows/Linux exports using the committed templates passed.
+- The Windows and Linux template binaries came from [GitHub Actions run 50113807077](https://github.com/rt030627-rgb/canvas-to-apk/actions/runs/50113807077), based on source commit `096d2dec83a14328361b1d657ed33045035bd287`; all three jobs passed. Binary SHA-256: Windows `4b6d5127c7d4f3aee8ece1887682727e4e00a6df155ca64bd6151dcb71049a96`; Linux `a5c2c2250934a82acc1396fb0e4206d84fc1c5289a6f581bb592beb27bd4775b`.
+- CI for the final template-import push is pending. Results will be recorded separately from owner-PC physical testing.
+- Owner-PC checks remain **not run — pending owner-PC physical testing**: Windows installation/launch smoke, SmartScreen/SAC, WebView2, and supported Linux distribution launch.
 
 ---
 
@@ -46,4 +49,7 @@ Local test, lint and GitHub Actions results are to be recorded here after the fi
 
 ## 검증 상태
 
-`origin/main` 최종 푸시 후 로컬 테스트·린트와 GitHub Actions 결과를 여기에 기록합니다. CI 근거와 소유자 PC 실기 검증은 별도로 구분합니다.
+- CI 템플릿을 반영한 뒤 `uv lock --check`, `ruff check .`, 전체 `pytest`가 통과했습니다(546 passed, 8 skipped, Starlette deprecation 경고 1건). `git diff --check`, 템플릿 manifest/해시 검사, 데스크톱 내보내기 대상 테스트 16개, 커밋 템플릿을 사용한 Windows/Linux 샘플 내보내기도 통과했습니다.
+- Windows/Linux 템플릿 바이너리는 기준 커밋 `096d2dec83a14328361b1d657ed33045035bd287`의 [GitHub Actions run 50113807077](https://github.com/rt030627-rgb/canvas-to-apk/actions/runs/50113807077)에서 가져왔으며 세 job이 모두 통과했습니다. 바이너리 SHA-256: Windows `4b6d5127c7d4f3aee8ece1887682727e4e00a6df155ca64bd6151dcb71049a96`; Linux `a5c2c2250934a82acc1396fb0e4206d84fc1c5289a6f581bb592beb27bd4775b`.
+- 템플릿 반영 최종 푸시의 CI는 대기 중입니다. CI 결과와 소유자 PC 실기 검증을 구분해 기록합니다.
+- 소유자 PC 검사는 계속 **미실행 — 소유자 PC 실기 대기**입니다: Windows 설치·실행 스모크, SmartScreen/SAC, WebView2, 지원 Linux 배포판 실행.
