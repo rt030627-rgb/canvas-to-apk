@@ -334,9 +334,9 @@ class LANShareSession:
         return DownloadHandler
 
     def _failure_attempts_locked(self, client_ip: str, now: float) -> deque[float]:
-        cutoff = now - FAILURE_WINDOW_SECONDS
         for tracked_ip, tracked_attempts in list(self._failures.items()):
-            while tracked_attempts and tracked_attempts[0] <= cutoff:
+            # Compare expiration deadlines directly; subtracting the window can round the boundary down.
+            while tracked_attempts and tracked_attempts[0] + FAILURE_WINDOW_SECONDS <= now:
                 tracked_attempts.popleft()
             if not tracked_attempts:
                 del self._failures[tracked_ip]

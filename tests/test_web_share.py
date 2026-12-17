@@ -148,7 +148,8 @@ def test_forged_other_path_expired_and_rate_limited_requests_return_404(tmp_path
 def test_failure_tracker_allows_exactly_ten_failures_per_minute(tmp_path: Path) -> None:
     session = _session(tmp_path)
     try:
-        now = time.monotonic()
+        # This timestamp reproduces rounding when computing (now + 60) - 60.
+        now = 500.667217881
         with session._lock:
             for _ in range(10):
                 assert session._record_failure_locked("192.0.2.1", now)

@@ -450,7 +450,7 @@ def test_kill_process_terminates_a_child_in_the_same_process_group() -> None:
         while time.monotonic() < deadline:
             try:
                 stat = Path(f"/proc/{child_pid}/stat").read_text(encoding="ascii")
-            except FileNotFoundError:
+            except (FileNotFoundError, ProcessLookupError):
                 break
             state_code = stat.rsplit(")", 1)[1].strip().split()[0]
             if state_code == "Z":
