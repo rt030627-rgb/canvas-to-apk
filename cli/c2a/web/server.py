@@ -41,6 +41,7 @@ from ..i18n import (
     write_persisted_language,
 )
 from ..paths import template_apk
+from .desktop_jobs import DesktopJobManager
 from .guide import guide_payload, template_apk_metadata
 from .guide import image_path as guide_image_path
 from .jobs import MAX_HTML_BYTES, JobManager, report_summary
@@ -50,6 +51,7 @@ SESSION_COOKIE = "c2a_sess"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_ICON_BYTES = 8 * 1024 * 1024
 MAX_REQUEST_BYTES = project_module.MAX_TOTAL_BYTES + MAX_ICON_BYTES + 2 * 1024 * 1024
+MAX_DESKTOP_REQUEST_BYTES = project_module.MAX_TOTAL_BYTES + MAX_ICON_BYTES + 2 * 1024 * 1024
 
 
 _ALLOWED_OPTIONS = {
@@ -544,6 +546,7 @@ def create_app(
     token: str | None = None,
     storage_root: Path | None = None,
     job_manager: JobManager | None = None,
+    desktop_job_manager: DesktopJobManager | None = None,
     language_override: str | None = None,
 ) -> FastAPI:
     if not is_loopback_host(host):
@@ -564,6 +567,7 @@ def create_app(
     app.state.tempdir = tempdir
     app.state.storage_root = Path(storage_root).resolve()
     app.state.jobs = job_manager or JobManager(app.state.storage_root)
+    app.state.desktop_jobs = desktop_job_manager or DesktopJobManager(app.state.storage_root)
     app.state.token = token or secrets.token_urlsafe(24)
     app.state.session_id = secrets.token_urlsafe(32)
     app.state.allowed_hosts = build_allowed_hosts(host, port)
@@ -598,6 +602,7 @@ def create_app(
         app.state.resources_closed = True
         stop_share()
         app.state.jobs.close()
+        app.state.desktop_jobs.close()
         if app.state.tempdir is not None:
             app.state.tempdir.cleanup()
 
@@ -628,7 +633,23 @@ def create_app(
     @app.middleware("http")
     async def bound_job_body(request: Request, call_next):
         """Bound /api/jobs request bytes before the JSON or multipart parser reads them."""
-        if request.url.path not in {"/api/jobs", "/api/inspect", "/api/device/plan"} or request.method != "POST":
+        is_desktop = request.url.path == "/api/desktop/jobs" and request.method == "POST"
+        if request.url.path not in {"/api/jobs", "/api/inspect", "/api/device/plan"} and not is_desktop:
+            return await call_next(request)
+        if is_desktop:
+            content_length = request.headers.get("content-length")
+            if content_length:
+                try:
+                    if int(content_length) > MAX_DESKTOP_REQUEST_BYTES:
+                        return _error("E0703", "request too large", 413)
+                except ValueError:
+                    return _error("E0104", "content-length", 400)
+            body = bytearray()
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > MAX_DESKTOP_REQUEST_BYTES:
+                    return _error("E0703", "request too large", 413)
+                body.extend(chunk)
+            request._body = bytes(body)
             return await call_next(request)
         content_type = request.headers.get("content-type", "")
         json_guard = _JSONHTMLSizeGuard(MAX_HTML_BYTES) if content_type.startswith("application/json") else None
@@ -1491,6 +1512,106 @@ def create_app(
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
             },
+        )
+
+    def desktop_job_or_error(job_id: str):
+        if len(job_id) != 32 or any(char not in "0123456789abcdef" for char in job_id):
+            return None, _error("E0001", "job id", 404)
+        job = app.state.desktop_jobs.get(job_id)
+        if job is None:
+            return None, _error("E0001", "job not found", 404)
+        return job, None
+
+    @app.post("/api/desktop/jobs", status_code=202)
+    async def create_desktop_job(request: Request):
+        content_type = request.headers.get("content-type", "")
+        html: str | None = None
+        project_files = None
+        entry_path = None
+        icon_bytes = None
+        if content_type.startswith("application/json"):
+            try:
+                payload = await request.json()
+            except (ValueError, UnicodeDecodeError):
+                return _error("E0104", "The desktop request JSON is invalid.", 400)
+            if not isinstance(payload, dict):
+                return _error("E0104", "The desktop request must be an object.", 422)
+        elif content_type.startswith("multipart/form-data"):
+            try:
+                form = await request.form()
+                uploaded = await _read_uploaded_project(form, allow_unselected=False)
+            except C2AError as exc:
+                return _error(exc.code, translate(exc.msg), 413 if exc.code == "E0703" else 422)
+            if uploaded is not None:
+                project_data, _folder_files, _zip_bytes = uploaded
+                project_files = project_data.files
+                entry_path = project_data.entry_path
+            else:
+                value = form.get("html")
+                html = value if isinstance(value, str) else None
+            name = form.get("name")
+            desktop_id = form.get("desktop_id")
+            platform = form.get("platform")
+            output_format = form.get("format")
+            lang = form.get("lang")
+            icon_upload = form.get("icon")
+            if icon_upload is not None and hasattr(icon_upload, "read"):
+                icon_bytes = await icon_upload.read(MAX_ICON_BYTES + 1)
+                if len(icon_bytes) > MAX_ICON_BYTES:
+                    return _error("E0703", "The icon file exceeds 8MB.", 413)
+            payload = None
+        else:
+            return _error("E0104", "The desktop request format is not supported.", 415)
+        if payload is not None:
+            html = payload.get("html")
+            name = payload.get("name")
+            desktop_id = payload.get("desktop_id")
+            platform = payload.get("platform")
+            output_format = payload.get("format")
+            lang = payload.get("lang")
+        try:
+            job = app.state.desktop_jobs.submit(
+                html=html,
+                project_files=project_files,
+                entry_path=entry_path,
+                icon_bytes=icon_bytes,
+                name=name,
+                desktop_id=desktop_id,
+                platform=platform,
+                format=output_format,
+                lang=lang,
+            )
+        except C2AError as exc:
+            return _error(exc.code, translate(exc.msg), 429 if exc.code == "E0701" else 422)
+        return JSONResponse({"id": job.id, "status": job.status}, status_code=202, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+    @app.get("/api/desktop/jobs/{job_id}")
+    async def desktop_job_status(job_id: str):
+        job, failure = desktop_job_or_error(job_id)
+        if failure:
+            return failure
+        return JSONResponse(app.state.desktop_jobs.snapshot(job), headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+    @app.get("/api/desktop/jobs/{job_id}/download")
+    async def desktop_job_download(job_id: str):
+        job, failure = desktop_job_or_error(job_id)
+        if failure:
+            return failure
+        if job.status != "done":
+            return _error("E0001", "Desktop output is not ready.", 409)
+        try:
+            archive, media_type = app.state.desktop_jobs.archive(job)
+        except (C2AError, OSError, ValueError) as exc:
+            if isinstance(exc, C2AError):
+                return _error(exc.code, exc.msg, 409)
+            return _error("E0001", "Desktop output could not be packaged.", 500)
+        safe_name = "".join(char if char.isalnum() or char in "._-" else "_" for char in job.name).strip("._") or "c2a-desktop"
+        suffix = ".tar.gz" if job.platform == "linux" else ".zip"
+        return FileResponse(
+            archive,
+            media_type=media_type,
+            filename=f"{safe_name}{suffix}",
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
         )
 
     return app

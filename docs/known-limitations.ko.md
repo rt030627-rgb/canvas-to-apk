@@ -64,3 +64,9 @@ v0.3.0은 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 �
 ### 2026-12-16 소유자 보고 실기 결과
 
 소유자는 2026-12-16 Windows + Samsung SM-S942N에서 ZIP/폴더 프로젝트 진입 파일 제안·빌드·QR 설치 및 휴대폰의 CSS/JS/SVG 리소스 동작, 가상 D패드 실기 터치(이동·Space 동작·키 고착 없음), 새 앱 생성 후 `[APK 만들기]` 완료 직후 `[빌드 및 설치]` 동작을 통과했다고 보고했습니다. 별도 로그나 화면 캡처로 대조한 결과는 아닙니다. 위에 적힌 v0.3.0 미실행 세 항목과 별도 P0 보류 상태는 변경되지 않습니다.
+
+## 10. P2 Windows/Linux 데스크톱 앱 출력
+
+데스크톱 템플릿은 x86_64 Windows 10 1709 이상(WebView2 포함), Windows 11, 그리고 Ubuntu 22.04+, Debian 12+, Fedora 37+ Linux를 대상으로 합니다. Windows 출력은 폴더 또는 ZIP이고, Linux 출력은 `tar.gz`이며 `run-linux.sh`로 실행합니다. 런처는 `libwebkit2gtk-4.1` 설치 여부를 확인하고 없으면 Ubuntu/Debian/Fedora 설치 명령을 안내합니다. 앱의 변경 불가 ID는 WebView 저장소 디렉터리를 고르므로 ID를 바꾸면 별도 저장소 공간이 만들어집니다. Windows 실행 파일 아이콘은 미리 빌드한 `.exe`에 포함되어 있어 내보내기마다 바꿀 수 없습니다. `app/icon.png`는 실행 중 창 아이콘만 바꾸며 `.exe` 파일 아이콘은 바꾸지 않습니다([P2 규격](v0.4-spec.md), [데스크톱 호스트](../desktop-template/src/main.rs), [출력기](../cli/c2a/desktop_export.py), [출력기 테스트](../tests/test_p2_desktop_export.py)).
+
+제품 템플릿의 실기 승인 검사는 소유자 Windows 11 PC와 `libwebkit2gtk-4.1`이 없는 VM에서 아직 실행하지 않았습니다. Linux 배포판별 실행 검사도 대기 중입니다. 이전 Windows 스파이크의 CI artifact 및 소유자 보고 SmartScreen/SAC 관찰은 [P2 스파이크 기록](v0.4-p2-spike.md)에 별도 기록되어 있으며 제품 템플릿의 실기 검증으로 간주하지 않습니다. 소유자가 직접 검사할 때까지 해당 항목은 **미실행 — 소유자 PC 실기 대기**로 표시합니다. Rust/Python CI와 패키지 artifact 해시는 자동화 근거이며 실기 실행 근거가 아닙니다.

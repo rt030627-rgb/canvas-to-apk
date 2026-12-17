@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "platform": "windows",
+  "architecture": "x86_64",
+  "executable": "c2a-desktop.exe",
+  "files": [
+    {
+      "path": "c2a-desktop.exe",
+      "sha256": "3de69fc503abef7f7cb55a8888a306d79ed29e2701d3009c119aa2000adf78cc",
+      "executable": true
+    }
+  ]
+}

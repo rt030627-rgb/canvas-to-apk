@@ -85,7 +85,7 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
     section_sequences = [
         tuple(re.findall(r"^## (\d+)\.", text, flags=re.MULTILINE)) for text in (english, korean)
     ]
-    assert section_sequences == [tuple(str(index) for index in range(1, 10))] * 2
+    assert section_sequences == [tuple(str(index) for index in range(1, 11))] * 2
     assert _inspect_codes(english) == EXPECTED_INSPECT_CODES
     assert _inspect_codes(korean) == EXPECTED_INSPECT_CODES
     assert _numeric_facts(english) == _numeric_facts(korean)
@@ -100,6 +100,12 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
         for code in EXPECTED_INSPECT_CODES:
             row = next(line for line in text.splitlines() if line.startswith(f"| `{code}` |"))
             assert "analyze.py" in row and "test_analyze.py" in row
+    assert "Windows 10 1709+" in _section(english, 10)
+    assert "Windows 10 1709 이상" in _section(korean, 10)
+    assert "Ubuntu 22.04+" in _section(english, 10) and "Debian 12+" in _section(english, 10)
+    assert "Fedora 37+" in _section(english, 10)
+    assert "Ubuntu 22.04+" in _section(korean, 10) and "Debian 12+" in _section(korean, 10)
+    assert "Fedora 37+" in _section(korean, 10)
 
 
 def test_known_limitations_describe_shipped_v030_inputs_and_virtual_dpad() -> None:

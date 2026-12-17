@@ -782,6 +782,12 @@ def test_api_language_snapshot_sse_localization_and_svg_serving(tmp_path, monkey
     assert web_ko["Portrait"] == "세로"
     assert web_ko["Landscape"] == "가로"
     assert web_ko["Ready"] == "준비됨"
+    icon_limit = "app/icon.png changes the running window icon only; the Windows executable's embedded file icon is unchanged."
+    icon_limit_ko = "app/icon.png는 실행 중 창 아이콘만 바꾸며 Windows 실행 파일에 포함된 파일 아이콘은 바뀌지 않습니다."
+    assert i18n.EN[icon_limit] == icon_limit
+    assert i18n.KO[icon_limit] == icon_limit_ko
+    assert web_ko[icon_limit] == icon_limit_ko
+    assert f'data-i18n-source="{icon_limit}"' in html
     assert web_ko["Switch to landscape mode"] == "가로 모드로 전환"
     assert web_ko["Switch to portrait mode"] == "세로 모드로 전환"
     assert web_ko["Add HTML to see\n{width}×{height} approximate preview"] == (

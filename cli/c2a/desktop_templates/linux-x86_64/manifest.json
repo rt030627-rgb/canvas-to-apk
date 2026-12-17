@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "platform": "linux",
+  "architecture": "x86_64",
+  "executable": "c2a-desktop",
+  "files": [
+    {
+      "path": "c2a-desktop",
+      "sha256": "84026b387cbbf0bad929dd56192e441ec232f499c3f6d238998fa9c237db7bfe",
+      "executable": true
+    }
+  ]
+}

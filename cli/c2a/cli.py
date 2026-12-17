@@ -12,6 +12,7 @@ from . import adb as adb_module
 from . import analyze as analyze_module
 from . import build as build_module
 from . import doctor as doctor_module
+from . import metadata as metadata_module
 from . import project as project_module
 from . import state as state_module
 from . import toolchain as toolchain_module
@@ -102,7 +103,7 @@ def _parser() -> argparse.ArgumentParser:
         parents=[language_parent],
     )
     parser.add_argument("--version", action="version", version=f"c2a {__version__}")
-    commands = parser.add_subparsers(dest="command", parser_class=_I18nArgumentParser)
+    commands = parser.add_subparsers(dest="command", parser_class=_I18nArgumentParser, metavar="COMMAND")
 
     doctor_parser = commands.add_parser("doctor", parents=[language_parent], help="Check the build environment and templates")
     doctor_parser.add_argument("--json", action="store_true", help="Output as NDJSON event")
@@ -197,6 +198,22 @@ def _parser() -> argparse.ArgumentParser:
         default=False,
         help=translate("Enable the optional on-screen keyboard controls."),
     )
+
+    desktop_parser = commands.add_parser("desktop", parents=[language_parent], help="Export a Windows/Linux desktop app")
+    desktop_parser.add_argument("input", help="HTML file, project folder, or ZIP archive to export")
+    desktop_parser.add_argument("--entry", help="Project-relative entry HTML path when the project has multiple HTML files")
+    desktop_parser.add_argument("--platform", choices=("windows", "linux"), required=True)
+    desktop_parser.add_argument("--format", choices=("folder", "zip", "tar.gz"), required=True)
+    desktop_parser.add_argument("--desktop-id", required=True, help="Stable app storage ID (1–64 lowercase ASCII letters, digits, . _ -)")
+    desktop_parser.add_argument("--name", help="App name shown in the desktop window")
+    desktop_parser.add_argument("--icon", help="PNG or JPEG window icon image")
+    desktop_parser.add_argument("--out", required=True, help="Output folder or archive path")
+    desktop_parser.add_argument("--encoding", help="Input character encoding (e.g., utf-8, cp949)")
+    desktop_parser.add_argument("--jsx", choices=("auto", "off", "runtime"), default="auto")
+    desktop_parser.add_argument("--transpiler", choices=("esbuild", "none"), default="esbuild")
+    desktop_parser.add_argument("--strict-jsx", action="store_true")
+    desktop_parser.add_argument("--react", choices=("auto", "inject", "off", "esm"), default="auto")
+    desktop_parser.add_argument("--react-version", default="18.3.1")
 
     state_parser = commands.add_parser("state", parents=[language_parent], help="Manage the status and keys for each package")
     actions = state_parser.add_mutually_exclusive_group()
@@ -467,6 +484,39 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
     return 0
 
 
+def _desktop_command(args: argparse.Namespace) -> int:
+    from .desktop_export import export_desktop
+
+    project = project_module.load_project(Path(args.input).expanduser(), args.entry)
+    if project.entry_path is None:
+        raise C2AError("E0104", "An entry HTML file must be selected.", "Specify --entry with a project-relative HTML path.")
+    metadata = metadata_module.extract_metadata(project.files[project.entry_path])
+    name = args.name.strip() if isinstance(args.name, str) and args.name.strip() else metadata.name_value()[0]
+    icon_bytes = Path(args.icon).expanduser().read_bytes() if args.icon else None
+    result = export_desktop(
+        project.files,
+        project.entry_path,
+        Path(args.out).expanduser(),
+        platform=args.platform,
+        format=args.format,
+        desktop_id=args.desktop_id,
+        name=name,
+        icon_bytes=icon_bytes,
+        patch_options={
+            "encoding": args.encoding,
+            "jsx": args.jsx,
+            "jsx_transpiler": args.transpiler,
+            "strict_jsx": args.strict_jsx,
+            "react": args.react,
+            "react_version": args.react_version,
+        },
+    )
+    print(translate("Desktop app exported: ") + str(result.output_path))
+    print(translate("Platform: ") + f"{result.platform}; {result.format}")
+    print(translate("Template executable SHA-256: ") + result.executable_sha256)
+    return 0
+
+
 def _serve_command(args: argparse.Namespace) -> int:
     if not 1 <= args.port <= 65535:
         raise C2AError("E0001", "The port must be in the range of 1–65535.", "-- Check the port value")
@@ -619,6 +669,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return _inspect_command(args)
             if args.command == "build":
                 return _build_command(args, explicit_option_keys=_explicit_profile_option_keys(parser, arguments))
+            if args.command == "desktop":
+                return _desktop_command(args)
             if args.command == "serve":
                 return _serve_command(args)
             if args.command == "state":

@@ -239,3 +239,19 @@ process.stdout.write(JSON.stringify(calls));
         env={**os.environ, "C2A_PRELUDE": script},
     )
     assert json.loads(completed.stdout) == [["blob:fixture-csv", "tasks.csv"]]
+
+
+def test_desktop_prelude_selects_desktop_and_excludes_android_bridge_and_virtual_dpad():
+    result = patch_fixture("01", platform="desktop", virtual_dpad=True)
+    assert "platform: 'desktop'" in result.html
+    assert "window.C2A" not in result.html
+    assert "saveChunk" not in result.html
+    assert result.config["virtualDpad"] is False
+    assert "user-select:none" not in result.html
+    repatched = patch_html(result.html, PatchOptions(**FIXED, platform="desktop"))
+    assert repatched.html_bytes == result.html_bytes
+
+
+def test_patch_rejects_unknown_platform():
+    with pytest.raises(ValueError, match="Unsupported patch platform"):
+        patch_html("<html><head></head><body></body></html>", PatchOptions(platform="server"))

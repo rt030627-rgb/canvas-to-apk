@@ -26,7 +26,7 @@ from urllib.parse import (
 )
 
 from .errors import C2AError
-from .i18n import KEYBOARD_ONLY_GUIDANCE_KO_RE
+from .i18n import KEYBOARD_ONLY_GUIDANCE_KO_RE, TOUCH_ONLY_GUIDANCE_KO_RE
 
 MAX_INPUT_BYTES = 30 * 1024 * 1024
 
@@ -86,8 +86,8 @@ _API_KEY_VALUE_PATTERNS = {
 _KEY_PROMPT_RE = re.compile(r"(?is)\b(?:window\.)?prompt\s*\(\s*([\"'`])([^\"'`\n]{0,240})\1")
 _KEYBOARD_LISTENER_RE = re.compile(r"(?i)\baddEventListener\s*\(\s*(['\"])(?:keydown|keyup|keypress)\1")
 _KEYBOARD_CODE_RE = re.compile(r"(?i)\bon(?:keydown|keyup|keypress)\s*=|\b(?:event|e)\.key\b|\bkeyCode\b")
-_POINTER_LISTENER_RE = re.compile(r"(?i)\baddEventListener\s*\(\s*(['\"])(?:click|pointer(?:down|up|move)|mouse(?:down|up|move)|touch(?:start|end))\1")
-_POINTER_CODE_RE = re.compile(r"(?i)\bon(?:click|pointerdown|pointerup|mousedown|mouseup|touchstart|touchend)\s*=")
+_POINTER_LISTENER_RE = re.compile(r"(?i)\baddEventListener\s*\(\s*(['\"])(?:click|pointer(?:down|up|move|cancel)|mouse(?:down|up|move|cancel))\1")
+_POINTER_CODE_RE = re.compile(r"(?i)\bon(?:click|pointerdown|pointerup|pointermove|pointercancel|mousedown|mouseup|mousemove|mousecancel)\s*=")
 _DOM_INTERACTION_RE = re.compile(
     r"(?i)\bdocument\.(?:getElementById|querySelector(?:All)?)\b|\b(?:innerHTML|innerText|textContent|classList)\b|\.style\s*\."
 )
@@ -95,6 +95,9 @@ _DOM_GAME_NAME_RE = re.compile(r"(?i)\b(?:game|board|puzzle|play|stage|world|maz
 _KEYBOARD_ONLY_GUIDANCE_RE = re.compile(
     r"(?i)keyboard[\s-]*only|only\s+keyboard|no\s+(?:mouse|touch)|"
     r"(?:use|press)[^.!?]{0,80}\b(?:arrow\s+keys?|WASD|spacebar)\b[^.!?]{0,80}\b(?:move|control|play|jump)\b"
+)
+_TOUCH_ONLY_GUIDANCE_RE = re.compile(
+    r"(?i)touch\s*-?\s*only|tap\s+the\s+screen"
 )
 _EVENT_LISTENER_HEAD_RE = re.compile(r"(?i)\baddEventListener\s*\(")
 _RESPONSIVE_LAYOUT_RE = re.compile(r"(?i)(?:@media\s*\([^)]*(?:max-width|min-width)\s*:\s*\d+px|(?:width|max-width)\s*:\s*(?:100%|100vw)|width\s*:\s*min\([^;{}]*100vw)")
@@ -211,7 +214,7 @@ def _strip_js_strings(source: str) -> str:
     return "".join(chars)
 
 
-def _javascript_input_signals(source: str) -> tuple[bool, bool]:
+def _javascript_input_signals(source: str) -> tuple[bool, bool, bool]:
     comment_free = _strip_js_comments(source)
     code_only = _strip_js_strings(comment_free)
     keyboard_listener = any(
@@ -222,9 +225,19 @@ def _javascript_input_signals(source: str) -> tuple[bool, bool]:
         _EVENT_LISTENER_HEAD_RE.match(code_only, match.start())
         for match in _POINTER_LISTENER_RE.finditer(comment_free)
     )
+    touch_listener = any(
+        _EVENT_LISTENER_HEAD_RE.match(code_only, match.start())
+        for match in re.finditer(
+            r"(?i)\baddEventListener\s*\(\s*(['\"])(?:touchstart|touchend|touchmove|touchcancel)\1",
+            comment_free,
+        )
+    )
     keyboard = bool(keyboard_listener or _KEYBOARD_CODE_RE.search(code_only))
     pointer = bool(pointer_listener or _POINTER_CODE_RE.search(code_only))
-    return keyboard, pointer
+    touch = bool(touch_listener or re.search(
+        r"(?i)\bon(?:touchstart|touchend|touchmove|touchcancel)\s*=", code_only
+    ))
+    return keyboard, pointer, touch
 
 
 def _javascript_string_literals(source: str) -> list[tuple[int, int, str]]:
@@ -904,7 +917,7 @@ def _analyze_document(
                 "counter_signals": [],
             },
         ))
-    keyboard_signal, pointer_signal = _javascript_input_signals(full_script_text)
+    keyboard_signal, non_touch_signal, touch_signal = _javascript_input_signals(full_script_text)
     keyboard_signal = keyboard_signal or any(
         name.casefold() in {"onkeydown", "onkeyup", "onkeypress"}
         for _, attrs in document.attributes
@@ -916,8 +929,16 @@ def _analyze_document(
         or (attrs.get("role") or "").casefold() == "button"
         for tag, attrs in document.attributes
     )
-    pointer_signal = pointer_signal or pointer_control or any(
-        name.casefold() in {"onclick", "onpointerdown", "onmousedown", "ontouchstart"}
+    non_touch_signal = non_touch_signal or pointer_control or any(
+        name.casefold() in {
+            "onclick", "onpointerdown", "onpointerup", "onpointermove", "onpointercancel",
+            "onmousedown", "onmouseup", "onmousemove", "onmouseenter", "onmouseleave",
+        }
+        for _, attrs in document.attributes
+        for name in attrs
+    )
+    touch_signal = touch_signal or any(
+        name.casefold() in {"ontouchstart", "ontouchend", "ontouchmove", "ontouchcancel"}
         for _, attrs in document.attributes
         for name in attrs
     )
@@ -944,12 +965,21 @@ def _analyze_document(
     explicit_keyboard_guidance = bool(
         _KEYBOARD_ONLY_GUIDANCE_RE.search(guidance_text) or KEYBOARD_ONLY_GUIDANCE_KO_RE.search(guidance_text)
     )
-    if keyboard_signal and interactive_surface and not pointer_signal:
+    if keyboard_signal and interactive_surface and not non_touch_signal and not touch_signal:
         warnings.append(AnalysisWarning(
             "KEYBOARD_ONLY", "warn",
             "The interactive surface appears keyboard-only; no pointer or touch control was detected.",
             confidence="high" if explicit_keyboard_guidance else "medium",
             params={"input_modes": ["keyboard"], "counter_signals": []},
+        ))
+    if touch_signal and not keyboard_signal and not non_touch_signal:
+        warnings.append(AnalysisWarning(
+            "TOUCH_ONLY", "warn",
+            "The interactive surface appears touch-only; desktop pointer or keyboard control was not detected.",
+            confidence="high"
+            if _TOUCH_ONLY_GUIDANCE_RE.search(guidance_text) or TOUCH_ONLY_GUIDANCE_KO_RE.search(guidance_text)
+            else "medium",
+            params={"source": "touch-events", "counter_signals": []},
         ))
     warnings.extend(_api_key_warnings(document))
     if fixed_width:

@@ -389,6 +389,35 @@ def test_dom_keyboard_only_detection_defaults_medium_and_explicit_guidance_is_hi
     assert korean_warning.confidence == "high"
 
 
+@pytest.mark.parametrize(
+    "source",
+    [
+        '<html><body><div id="game"></div><script>game.addEventListener("touchstart", play)</script></body></html>',
+        '<html><body><div id="game"></div><script>game.ontouchmove = play; game.ontouchcancel = stop</script></body></html>',
+    ],
+)
+def test_touch_only_detection_warns_for_touch_listeners_and_properties(source):
+    result = analyze_bytes(source.encode())
+    warning = next(item for item in result.warnings if item.code == "TOUCH_ONLY")
+    assert warning.severity == "warn"
+    assert warning.params == {"source": "touch-events", "counter_signals": []}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '<html><body><div id="game"></div><script>addEventListener("keydown", play); addEventListener("touchstart", tap)</script></body></html>',
+        '<html><body><div id="game"></div><script>addEventListener("click", play); addEventListener("touchend", tap)</script></body></html>',
+        '<html><body><div id="game"></div><script>addEventListener("mousedown", play); addEventListener("touchmove", tap)</script></body></html>',
+        '<html><body><div id="game"></div><script>addEventListener("pointerdown", play); addEventListener("touchcancel", tap)</script></body></html>',
+        '<html><body><p>Tap the screen</p></body></html>',
+    ],
+)
+def test_touch_only_requires_no_keyboard_or_desktop_input_signal(source):
+    result = analyze_bytes(source.encode())
+    assert not any(item.code == "TOUCH_ONLY" for item in result.warnings)
+
+
 def test_api_key_values_are_redacted_from_warning_params_cleartext_and_json_report():
     secret = "sk-proj-1234567890abcdefghijklmnopqrst"
     html = (

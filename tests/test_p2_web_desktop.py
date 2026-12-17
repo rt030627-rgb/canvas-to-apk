@@ -1,0 +1,163 @@
+from __future__ import annotations
+
+import io
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+
+from c2a.web.desktop_jobs import DesktopJobManager
+from c2a.web.server import create_app
+from fastapi.testclient import TestClient
+from PIL import Image
+
+TOKEN = "p2-desktop-test-token"
+BASE = "http://127.0.0.1:9000"
+
+
+def _headers() -> dict[str, str]:
+    return {"Host": "127.0.0.1:9000", "Authorization": f"Bearer {TOKEN}"}
+
+
+def test_desktop_multipart_project_preserves_assets_and_icon_in_download(
+    tmp_path: Path,
+) -> None:
+    calls: list[dict[str, object]] = []
+
+    def fake_export(project_files, entry_path, output_path, icon_bytes=None, **kwargs):
+        calls.append({"files": dict(project_files), "entry": entry_path, "icon": icon_bytes})
+        output_path.mkdir(parents=True)
+        (output_path / "app" / "www" / "assets").mkdir(parents=True)
+        (output_path / "app" / "www" / "index.html").write_bytes(project_files[entry_path])
+        (output_path / "app" / "www" / "assets" / "app.js").write_bytes(project_files["assets/app.js"])
+        (output_path / "app" / "desktop.json").write_text(
+            '{"id":"demo","name":"Desktop Demo","entry":"index.html"}\n',
+            encoding="utf-8",
+        )
+        return SimpleNamespace(output_path=output_path)
+
+    manager = DesktopJobManager(tmp_path / "jobs", export_callable=fake_export)
+    app = create_app(
+        host="127.0.0.1",
+        port=9000,
+        token=TOKEN,
+        storage_root=tmp_path / "web",
+        desktop_job_manager=manager,
+    )
+    icon_buffer = io.BytesIO()
+    Image.new("RGBA", (8, 8), "blue").save(icon_buffer, format="PNG")
+    html = b"<html><head><title>Desktop Demo</title></head><body></body></html>"
+    javascript = b"window.ready=true;"
+    with TestClient(app, base_url=BASE) as client:
+        response = client.post(
+            "/api/desktop/jobs",
+            headers=_headers(),
+            data={
+                "entry": "index.html",
+                "name": "Desktop Demo",
+                "desktop_id": "demo",
+                "platform": "windows",
+                "format": "folder",
+                "lang": "en",
+            },
+            files=[
+                ("project_file", ("index.html", html, "text/html")),
+                ("project_file", ("assets/app.js", javascript, "text/javascript")),
+                ("icon", ("icon.png", icon_buffer.getvalue(), "image/png")),
+            ],
+        )
+        assert response.status_code == 202
+        job_id = response.json()["id"]
+        manager.wait(job_id, timeout=10)
+        status = client.get(f"/api/desktop/jobs/{job_id}", headers=_headers())
+        assert status.status_code == 200
+        assert status.json()["status"] == "done"
+        download = client.get(f"/api/desktop/jobs/{job_id}/download", headers=_headers())
+        assert download.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
+            assert archive.read("output/app/www/index.html") == html
+            assert archive.read("output/app/www/assets/app.js") == javascript
+            assert json_from_bytes(archive.read("output/app/desktop.json"))["entry"] == "index.html"
+    assert calls[0]["files"]["assets/app.js"] == javascript
+    assert calls[0]["icon"] == icon_buffer.getvalue()
+
+
+def json_from_bytes(data: bytes) -> dict[str, str]:
+    import json
+
+    return json.loads(data)
+
+
+def test_desktop_json_single_html_request_is_supported(tmp_path: Path) -> None:
+    def fake_export(project_files, entry_path, output_path, **_kwargs):
+        if output_path.name.endswith(".tar.gz"):
+            output_path.write_bytes(b"fake tar.gz")
+        else:
+            output_path.mkdir(parents=True)
+            (output_path / "app").mkdir()
+            (output_path / "app" / "entry.txt").write_text(entry_path, encoding="utf-8")
+        return SimpleNamespace(output_path=output_path)
+
+    manager = DesktopJobManager(tmp_path / "jobs", export_callable=fake_export)
+    app = create_app(
+        host="127.0.0.1",
+        port=9000,
+        token=TOKEN,
+        storage_root=tmp_path / "web",
+        desktop_job_manager=manager,
+    )
+    with TestClient(app, base_url=BASE) as client:
+        response = client.post(
+            "/api/desktop/jobs",
+            headers=_headers(),
+            json={
+                "html": "<html><body>single</body></html>",
+                "name": "Single",
+                "desktop_id": "single",
+                "platform": "linux",
+                "format": "tar.gz",
+                "lang": "en",
+            },
+        )
+        assert response.status_code == 202
+        job_id = response.json()["id"]
+        manager.wait(job_id, timeout=10)
+        status = client.get(f"/api/desktop/jobs/{job_id}", headers=_headers())
+        assert status.json()["status"] == "done", status.json()
+
+
+def test_desktop_job_rejects_exporter_result_without_a_path(tmp_path: Path) -> None:
+    manager = DesktopJobManager(tmp_path / "jobs", export_callable=lambda **_kwargs: object())
+    try:
+        job = manager.submit(
+            html="<html><body>demo</body></html>",
+            name="Demo",
+            desktop_id="demo",
+            platform="windows",
+            format="zip",
+            lang="en",
+        )
+        manager.wait(job.id, timeout=10)
+        assert job.status == "error"
+        assert job.error == {"code": "E0506", "message": "Desktop exporter returned an invalid output path."}
+    finally:
+        manager.close()
+
+
+def test_desktop_job_rejects_exporter_result_outside_job_directory(tmp_path: Path) -> None:
+    outside = tmp_path / "outside.zip"
+    outside.write_bytes(b"not a desktop export")
+    manager = DesktopJobManager(tmp_path / "jobs", export_callable=lambda **_kwargs: outside)
+    try:
+        job = manager.submit(
+            html="<html><body>demo</body></html>",
+            name="Demo",
+            desktop_id="demo",
+            platform="windows",
+            format="zip",
+            lang="en",
+        )
+        manager.wait(job.id, timeout=10)
+        assert job.status == "error"
+        assert job.error == {"code": "E0506", "message": "Desktop exporter returned an invalid output path."}
+    finally:
+        manager.close()

@@ -70,6 +70,7 @@ class PatchOptions:
     allow_multifile: bool = False
     project_files: Mapping[str, bytes] | None = None
     entry_path: str | None = None
+    platform: str = "android"
 
 
 @dataclass(frozen=True)
@@ -239,7 +240,14 @@ def _select_style(options: PatchOptions) -> str:
 
 def _base_block(options: PatchOptions) -> str:
     viewport = _viewport_content(options)
-    style = """<style id="c2a-base">
+    if options.platform == "desktop":
+        style = """<style id="c2a-base">
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body{ margin:0; }
+  img,svg,video,canvas{ max-width:100%; }
+</style>"""
+    else:
+        style = """<style id="c2a-base">
   :root{
     --c2a-inset-top: env(safe-area-inset-top, 0px);
     --c2a-inset-right: env(safe-area-inset-right, 0px);
@@ -278,7 +286,8 @@ def _base_block(options: PatchOptions) -> str:
     onBack: function(fn){ this.backHandlers.push(fn); },
     _back: function(){ for (var i=this.backHandlers.length-1;i>=0;i--){ try{ if(this.backHandlers[i]()===true) return true; }catch(e){} } return false; }
   };
-  window.__c2a.platform = 'android';
+  window.__c2a.platform = '__C2A_PLATFORM__';
+  if (window.__c2a.platform === 'desktop') return;
   /* intercept blob:/data: downloads and download-attribute anchors (a path DownloadListener cannot catch) */
   document.addEventListener('click', function(ev){
     var a = ev.target && ev.target.closest ? ev.target.closest('a[download],a[href^="blob:"],a[href^="data:"]') : null;
@@ -326,6 +335,19 @@ def _base_block(options: PatchOptions) -> str:
         B.saveChunk(name, mime, b64(buf.subarray(off, off + CH)), off + CH >= buf.length, tid);
       }
     }catch(e){ if (window.C2A && C2A.toast) C2A.toast('Save failed: ' + e.message); }
+  };
+})();
+</script>""".replace("__C2A_PLATFORM__", options.platform)
+    if options.platform == "desktop":
+        prelude = """<script id="c2a-prelude">
+(function(){
+  document.documentElement.classList.add('c2a');
+  window.__c2a = {
+    version: 1,
+    platform: 'desktop',
+    backHandlers: [],
+    onBack: function(fn){ this.backHandlers.push(fn); },
+    _back: function(){ for (var i=this.backHandlers.length-1;i>=0;i--){ try{ if(this.backHandlers[i]()===true) return true; }catch(e){} } return false; }
   };
 })();
 </script>"""
@@ -402,6 +424,8 @@ def patch_html(
     options = options or PatchOptions()
     if options.react not in {"auto", "inject", "off", "esm"}:
         raise ValueError(f"Unsupported React mode: {options.react}")
+    if options.platform not in {"android", "desktop"}:
+        raise ValueError(f"Unsupported patch platform: {options.platform}")
     if options.safe not in {"pad", "immersive"}:
         raise ValueError(f"Unsupported safe mode: {options.safe}")
     if options.zoom not in {"free", "lock"}:
@@ -495,7 +519,7 @@ def patch_html(
         selectable=options.selectable,
         keep_screen_on=options.keep_screen_on,
         media_autoplay=options.media_autoplay,
-        virtual_dpad=options.virtual_dpad,
+        virtual_dpad=options.virtual_dpad if options.platform == "android" else False,
         theme=theme,
         build_id=build_id,
         built_at=built_at,

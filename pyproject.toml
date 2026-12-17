@@ -30,7 +30,7 @@ where = ["cli"]
 include = ["c2a*"]
 
 [tool.setuptools.package-data]
-"c2a" = ["patch.py", "icon/fonts/*.ttf", "icon/fonts/*.txt", "templates/template.apk", "templates/manifest.json", "web/static/*", "web/static/guide/*"]
+"c2a" = ["patch.py", "icon/fonts/*.ttf", "icon/fonts/*.txt", "templates/template.apk", "templates/manifest.json", "web/static/*", "web/static/guide/*", "desktop_templates/windows-x86_64/*", "desktop_templates/linux-x86_64/*", "desktop_templates/common/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

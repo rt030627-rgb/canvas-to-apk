@@ -208,3 +208,42 @@ jobs:
           path: dist-p2-spike-windows/
           if-no-files-found: error
           retention-days: 14
+
+  p2-product-linux:
+    name: Build production P2 desktop host for Linux (CI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Install Tauri Linux prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev xvfb
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Verify and build production P2 desktop host
+        run: |
+          cargo fmt --manifest-path desktop-template/Cargo.toml -- --check
+          cargo test --locked --manifest-path desktop-template/Cargo.toml
+          cargo clippy --locked --manifest-path desktop-template/Cargo.toml --all-targets -- -D warnings
+          cargo build --locked --release --manifest-path desktop-template/Cargo.toml
+
+  p2-product-windows:
+    name: Build production P2 desktop host for Windows (CI)
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Verify and build production P2 desktop host
+        run: |
+          cargo fmt --manifest-path desktop-template/Cargo.toml -- --check
+          cargo test --locked --manifest-path desktop-template/Cargo.toml
+          cargo clippy --locked --manifest-path desktop-template/Cargo.toml --all-targets -- -D warnings
+          cargo build --locked --release --manifest-path desktop-template/Cargo.toml
