@@ -1,20 +1,10 @@
 from __future__ import annotations
 
 import base64
-import importlib.util
-import sys
 from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
-SPIKE_DIR = ROOT / "spikes" / "p3-cdn-offline-bundle"
-BUNDLER_PATH = SPIKE_DIR / "bundler.py"
-SPEC = importlib.util.spec_from_file_location("p3_cdn_bundler", BUNDLER_PATH)
-assert SPEC is not None and SPEC.loader is not None
-bundler = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = bundler
-SPEC.loader.exec_module(bundler)
+from c2a import offline_bundle as bundler
 
 
 def response(body: bytes, *, status: int = 200, headers: dict[str, str] | None = None):
@@ -115,7 +105,9 @@ def test_stylesheet_relative_css_url_query_and_local_rewrite() -> None:
     assert result.successful
     assert [request[0] for request in client.requests] == [stylesheet, image]
     rewritten_css = next(data.decode() for path, data in result.assets.items() if path.endswith("main.css"))
-    assert "url(\"assets/" in rewritten_css
+    assert "url(\"" in rewritten_css
+    assert "c2a-offline-assets/" not in rewritten_css
+    assert "url(\"./" not in rewritten_css
     assert "color=blue" not in rewritten_css
     assert len(result.assets) == 2
 
@@ -367,17 +359,65 @@ def test_unresolved_bundle_cannot_be_written_as_a_partial_success(tmp_path: Path
     assert not destination.exists()
 
 
-def test_default_spike_cli_is_opt_out_and_performs_no_bundle_or_output(tmp_path: Path) -> None:
-    fixture = SPIKE_DIR / "fixtures" / "tailwind-play-cdn.html"
-    output = tmp_path / "should-not-exist"
-    import subprocess
+def test_default_report_is_disabled_without_network_or_html_rewrite(monkeypatch) -> None:
+    original = html_for("https://cdnjs.cloudflare.com/app.js")
+    called = False
 
-    completed = subprocess.run(
-        [sys.executable, str(SPIKE_DIR / "spike_cli.py"), str(fixture), "--output", str(output)],
-        capture_output=True,
-        text=True,
-        check=True,
+    def forbidden(*args, **kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError("disabled mode must not bundle or connect")
+
+    monkeypatch.setattr(bundler, "bundle_html", forbidden)
+    report = bundler.disabled_report()
+    assert report["enabled"] is False
+    assert report["downloads"] == []
+    assert report["unresolved"] == []
+    assert report["requests"] == 0
+    assert original == html_for("https://cdnjs.cloudflare.com/app.js")
+    assert called is False
+
+
+def test_external_css_paths_are_relative_to_css_but_html_styles_use_html_asset_paths() -> None:
+    stylesheet = "https://cdn.jsdelivr.net/npm/demo@1.0.0/dist/css/main.css"
+    css_image = "https://cdn.jsdelivr.net/npm/demo@1.0.0/dist/css/images/bg.svg"
+    inline_image = "https://cdnjs.cloudflare.com/assets/inline.svg"
+    css_body = b".hero{background:url(images/bg.svg)}"
+    client = bundler.MockResponseClient(
+        {
+            stylesheet: response(css_body, headers={"Content-Type": "text/css"}),
+            css_image: response(b"<svg id='css'></svg>"),
+            inline_image: response(b"<svg id='html'></svg>"),
+        }
     )
-    assert '"enabled": false' in completed.stdout
-    assert '"downloads": []' in completed.stdout
-    assert not output.exists()
+    html = (
+        f'<link rel="stylesheet" href="{stylesheet}">'
+        f'<style>.inline{{background:url("{inline_image}")}}</style>'
+        f'<div style="background:url({inline_image})"></div>'
+    )
+    result = bundler.bundle_html(html, client=client)
+    assert result.successful
+    css_path = next(path for path in result.assets if path.endswith("main.css"))
+    rewritten_css = result.assets[css_path].decode()
+    css_image_path = next(path for path in result.assets if path.endswith("bg.svg"))
+    assert f'url("{Path(css_image_path).name}")' in rewritten_css
+    assert "c2a-offline-assets/c2a-offline-assets/" not in rewritten_css
+    assert "c2a-offline-assets/" in result.html
+    assert "c2a-offline-assets/c2a-offline-assets/" not in result.html
+    assert len(result.assets) == 3
+
+
+def test_external_media_are_warnings_not_unresolved_failures() -> None:
+    html = (
+        '<img src="https://images.example.test/image.png">'
+        '<iframe src="https://video.example.test/embed/1"></iframe>'
+        '<video poster="https://images.example.test/poster.jpg">'
+        '<source src="https://media.example.test/movie.mp4">'
+        '<audio src="https://media.example.test/audio.mp3"></audio>'
+    )
+    result = bundler.bundle_html(html, client=bundler.MockResponseClient({}))
+    report = offline_report(result)
+    assert result.successful
+    assert report["unresolved"] == []
+    assert len(report["warnings"]) == 5
+    assert all("may not work offline" in item["detail"] for item in report["warnings"])

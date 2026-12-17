@@ -96,6 +96,7 @@ def _fake_build(options, *, on_step=None):
                 "input_is_dir": input_path.is_dir(),
                 "input_files": input_files,
                 "entry": getattr(options, "entry", None),
+                "offline_bundle": getattr(options, "offline_bundle", False),
             }
         ),
         encoding="utf-8",
@@ -112,7 +113,11 @@ def _fake_build(options, *, on_step=None):
         "input": {"title": "Test page"},
         "analysis": {"hosts": ["cdn.example"]},
         "warnings": [{"severity": "warn", "code": "CLEARTEXT_CDN", "detail": "http resource"}],
-        "offline": {"hosts": ["cdn.example"]},
+        "offline": {
+            "enabled": bool(getattr(options, "offline_bundle", False)),
+            "hosts": ["cdn.example"],
+            "warnings": [],
+        },
         "icon": {"source": "emoji"},
         "apk": {"bytes": len(b"signed-apk"), "versionCode": 1, "versionName": "1.0"},
         "patches": {},
@@ -144,6 +149,22 @@ def _wait_done(client: TestClient, job_id: str) -> dict:
             return body
         time.sleep(0.01)
     raise AssertionError("job did not finish in 5 seconds")
+
+
+def _offline_failure_build(_options, *, on_step=None):
+    error = C2AError("E0201", "Mock offline bundle failure.")
+    error.offline_report = {
+        "enabled": True,
+        "user_agent": "Chrome/131.0.0.0",
+        "unresolved": [{"url": "https://cdnjs.cloudflare.com/app.js", "reason": "mock HTTP error"}],
+        "warnings": [],
+        "downloads": [],
+        "removed_sri": [],
+        "removed_attributes": [],
+        "total_bytes": 0,
+        "requests": 1,
+    }
+    raise error
 
 
 def test_build_allowed_hosts_follow_bind_and_port(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1335,6 +1356,7 @@ def test_json_and_multipart_jobs_stream_events_report_and_apk(tmp_path: Path) ->
         captured = json.loads((tmp_path / "jobs" / job_id / "out" / "captured.json").read_text())
         assert captured["engine"] == "c"
         assert captured["name"] == "JSON test"
+        assert captured["offline_bundle"] is False
         preview_html = (tmp_path / "jobs" / job_id / "preview" / "index.html").read_bytes()
         assert b"body.style.setProperty(\"zoom\"" in preview_html
         events = client.get(f"/api/jobs/{job_id}/events", headers=_headers())
@@ -1345,6 +1367,7 @@ def test_json_and_multipart_jobs_stream_events_report_and_apk(tmp_path: Path) ->
         assert report.json()["warnings"][0]["code"] == "CLEARTEXT_CDN"
         assert report.json()["apk"]["versionCode"] == 1
         assert report.json()["apk"]["versionName"] == "1.0"
+        assert report.json()["offline"]["enabled"] is False
         apk = client.get(f"/api/jobs/{job_id}/apk", headers=_headers())
         assert apk.status_code == 200
         assert apk.headers["content-type"] == "application/vnd.android.package-archive"
@@ -1371,7 +1394,64 @@ def test_json_and_multipart_jobs_stream_events_report_and_apk(tmp_path: Path) ->
         assert captured_multipart["name"] == "Multipart test"
         assert captured_multipart["emoji"] is None
         assert captured_multipart["glyph"] is None
+        assert captured_multipart["offline_bundle"] is False
         assert Path(captured_multipart["icon"]).read_bytes() == b"png"
+
+        offline_job = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            json={
+                "html": '<script src="https://cdnjs.cloudflare.com/app.js"></script>',
+                "name": "Opt-in offline test",
+                "options": {"offline_bundle": True},
+            },
+        )
+        assert offline_job.status_code == 202
+        opt_in_id = offline_job.json()["id"]
+        assert _wait_done(client, opt_in_id)["report"]["offline"]["enabled"] is True
+        opt_in_report = client.get(f"/api/jobs/{opt_in_id}/report", headers=_headers())
+        assert opt_in_report.json()["offline"]["enabled"] is True
+
+
+def test_offline_bundle_failure_is_exposed_in_job_snapshot_without_apk(
+    tmp_path: Path,
+) -> None:
+    manager = JobManager(tmp_path / "jobs", max_workers=1, build_callable=_offline_failure_build)
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, job_manager=manager)
+    with TestClient(app, base_url=BASE) as client:
+        client.get("/?t=" + TOKEN, follow_redirects=False)
+        response = client.post(
+            "/api/jobs",
+            headers={"Origin": BASE, "Sec-Fetch-Site": "same-origin"},
+            json={
+                "html": '<script src="https://cdnjs.cloudflare.com/app.js"></script>',
+                "name": "Offline failure",
+                "options": {"offline_bundle": True},
+            },
+        )
+        assert response.status_code == 202
+        job_id = response.json()["id"]
+        snapshot = _wait_done(client, job_id)
+        assert snapshot["status"] == "error"
+        assert snapshot["report"]["offline"]["unresolved"][0]["reason"] == "mock HTTP error"
+        assert not list((tmp_path / "jobs" / job_id / "out").glob("*.apk"))
+        events = client.get(f"/api/jobs/{job_id}/events", headers=_headers())
+        assert '"offlineReport"' in events.text
+        assert "mock HTTP error" in events.text
+
+
+def test_offline_bundle_ui_controls_are_unchecked_and_explain_cdn_access() -> None:
+    html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    for identifier in ("offlineBundle", "desktopOfflineBundle"):
+        match = re.search(rf'<input id="{identifier}"[^>]*>', html)
+        assert match is not None
+        assert "checked" not in match.group(0)
+    assert "c2a connects to allowlisted CDNs" in html
+    assert "Tailwind Play CDN is for development only" in html
+    assert "external images and media are not bundled and may not work offline" in html
+    assert "offline_bundle:$('offlineBundle').checked" in html
+    assert "form.append('offline_bundle',String($('desktopOfflineBundle').checked))" in html
+    assert "function renderOfflineWarnings" in html
 
 
 def test_api_glyph_mapping_and_cli_icon_source_exclusivity(tmp_path: Path) -> None:

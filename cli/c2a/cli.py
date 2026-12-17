@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -181,6 +182,11 @@ def _parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--strict-runtime", action="store_true")
     build_parser.add_argument("--strict-imports", action="store_true")
     build_parser.add_argument(
+        "--offline-bundle",
+        action="store_true",
+        help="Opt in to fetch supported CDN resources and bundle them for offline use",
+    )
+    build_parser.add_argument(
         "--keep-screen-on",
         action=argparse.BooleanOptionalAction,
         default=False,
@@ -214,6 +220,11 @@ def _parser() -> argparse.ArgumentParser:
     desktop_parser.add_argument("--strict-jsx", action="store_true")
     desktop_parser.add_argument("--react", choices=("auto", "inject", "off", "esm"), default="auto")
     desktop_parser.add_argument("--react-version", default="18.3.1")
+    desktop_parser.add_argument(
+        "--offline-bundle",
+        action="store_true",
+        help="Opt in to fetch supported CDN resources and bundle them for offline use",
+    )
 
     state_parser = commands.add_parser("state", parents=[language_parent], help="Manage the status and keys for each package")
     actions = state_parser.add_mutually_exclusive_group()
@@ -366,6 +377,8 @@ def _explicit_profile_option_keys(parser: argparse.ArgumentParser, argv: Sequenc
 
 
 def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[str] = frozenset()) -> int:
+    if args.offline_bundle:
+        print(translate("Offline bundling is enabled; c2a will connect to allowlisted external CDNs to retrieve resources."))
     options = build_module.BuildOptions(
         input_path=args.input,
         entry=args.entry,
@@ -412,6 +425,7 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
         keep_screen_on=args.keep_screen_on,
         media_autoplay=args.media_autoplay,
         virtual_dpad=args.virtual_dpad,
+        offline_bundle=args.offline_bundle,
     )
     preflight = _analyze_project_input(
         args.input,
@@ -460,6 +474,10 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
             and (warning.get("code", ""), warning.get("severity", ""), warning.get("detail", "")) not in preflight_keys
         )
         rows.extend(CheckResult("package", "warn", notice) for notice in result.notices)
+        rows.extend(
+            CheckResult("offline", "warn", warning.get("detail", ""), warning.get("code"))
+            for warning in result.report.get("offline", {}).get("warnings", [])
+        )
         print_ndjson(rows, ok=True, exit_code=0, report=str(result.report_path))
         return 0
 
@@ -469,6 +487,9 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
         warning_key = (warning.get("code", ""), warning.get("severity", ""), warning.get("detail", ""))
         if warning.get("severity") in {"warn", "error"} and warning_key not in preflight_keys:
             print(f"[{warning['severity']}] {warning['code']}: {translate(warning['detail'])}")
+    for warning in result.report.get("offline", {}).get("warnings", []):
+        if isinstance(warning, dict):
+            print(f"[warn] {warning.get('code', 'OFFLINE')}: {translate(warning.get('detail', ''))}")
     if result.fresh_salt:
         print(f"package salt: {result.fresh_salt}")
     if result.apk_path:
@@ -493,6 +514,8 @@ def _desktop_command(args: argparse.Namespace) -> int:
     metadata = metadata_module.extract_metadata(project.files[project.entry_path])
     name = args.name.strip() if isinstance(args.name, str) and args.name.strip() else metadata.name_value()[0]
     icon_bytes = Path(args.icon).expanduser().read_bytes() if args.icon else None
+    if args.offline_bundle:
+        print(translate("Offline bundling is enabled; c2a will connect to allowlisted external CDNs to retrieve resources."))
     result = export_desktop(
         project.files,
         project.entry_path,
@@ -502,6 +525,7 @@ def _desktop_command(args: argparse.Namespace) -> int:
         desktop_id=args.desktop_id,
         name=name,
         icon_bytes=icon_bytes,
+        offline_bundle=args.offline_bundle,
         patch_options={
             "encoding": args.encoding,
             "jsx": args.jsx,
@@ -514,6 +538,11 @@ def _desktop_command(args: argparse.Namespace) -> int:
     print(translate("Desktop app exported: ") + str(result.output_path))
     print(translate("Platform: ") + f"{result.platform}; {result.format}")
     print(translate("Template executable SHA-256: ") + result.executable_sha256)
+    offline_report = getattr(result, "offline_report", {})
+    if isinstance(offline_report, dict):
+        for warning in offline_report.get("warnings", []):
+            if isinstance(warning, dict):
+                print(f"[warn] {warning.get('code', 'OFFLINE')}: {warning.get('detail', '')}")
     return 0
 
 
@@ -676,6 +705,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.command == "state":
                 return _state_command(args)
         except C2AError as exc:
+            offline_report = getattr(exc, "offline_report", None)
+            if isinstance(offline_report, dict):
+                if bool(getattr(args, "json", False)):
+                    print(json.dumps({"t": "offline_report", "report": {"offline": offline_report}}, ensure_ascii=False))
+                else:
+                    for warning in offline_report.get("warnings", []):
+                        if isinstance(warning, dict):
+                            print(f"[warn] {warning.get('code', 'OFFLINE')}: {warning.get('detail', '')}", file=sys.stderr)
+                    for unresolved in offline_report.get("unresolved", []):
+                        if isinstance(unresolved, dict):
+                            print(f"[offline unresolved] {unresolved.get('url', '')}: {unresolved.get('reason', '')}", file=sys.stderr)
+                    if offline_report.get("limit_exceeded"):
+                        print(f"[offline limit] {offline_report['limit_exceeded']}", file=sys.stderr)
             print_error(exc.code, exc.msg, exc.hint, json_mode=bool(getattr(args, "json", False)))
             return exc.exit_code
         except (OSError, ValueError) as exc:

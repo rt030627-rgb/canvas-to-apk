@@ -1,0 +1,976 @@
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import http.client
+import ipaddress
+import json
+import posixpath
+import re
+import socket
+import ssl
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Protocol
+from urllib.parse import urljoin, urlsplit, urlunsplit
+
+from .errors import C2AError
+
+ALLOWED_HOSTS = frozenset(
+    {
+        "cdnjs.cloudflare.com",
+        "cdn.jsdelivr.net",
+        "unpkg.com",
+        "ajax.googleapis.com",
+        "cdn.tailwindcss.com",
+    }
+)
+CHROME_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+MIB = 1024 * 1024
+
+
+@dataclass(frozen=True)
+class Limits:
+    max_resource_bytes: int = 5 * MIB
+    max_total_bytes: int = 20 * MIB
+    max_requests: int = 150
+    max_seconds: float = 60.0
+    max_redirects: int = 10
+    max_html_bytes: int = 5 * MIB
+
+
+@dataclass(frozen=True)
+class ClientResponse:
+    status: int
+    headers: dict[str, str]
+    body: bytes
+    peer_ip: str | None = None
+
+
+class RequestClient(Protocol):
+    def request_once(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str],
+        timeout: float,
+        max_bytes: int,
+        check_deadline: Callable[[], None],
+    ) -> ClientResponse: ...
+
+
+class BundleFailure(Exception):
+    """A limit or fatal failure that invalidates the entire output."""
+
+
+class NetworkPolicyError(Exception):
+    """A URL or socket destination violates the fail-closed policy."""
+
+
+class ResourceLimitError(BundleFailure):
+    """A hard resource or time budget was exceeded."""
+
+
+def _header(headers: dict[str, str], key: str) -> str | None:
+    wanted = key.lower()
+    return next((value for name, value in headers.items() if name.lower() == wanted), None)
+
+
+def _public_ip(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    try:
+        address = ipaddress.ip_address(value.split("%", 1)[0])
+    except ValueError as exc:
+        raise NetworkPolicyError(f"invalid peer IP: {value}") from exc
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    if (
+        not address.is_global
+        or address.is_private
+        or address.is_loopback
+        or address.is_link_local
+        or address.is_multicast
+        or address.is_reserved
+        or address.is_unspecified
+    ):
+        raise NetworkPolicyError(f"non-public destination IP blocked: {address}")
+    return address
+
+
+def validate_url(url: str) -> tuple[str, int, str]:
+    """Validate a single HTTPS hop and return host, port, request target."""
+    try:
+        parts = urlsplit(url)
+        raw_host = parts.hostname or ""
+        if raw_host.endswith("."):
+            raise NetworkPolicyError("trailing-dot hostnames are not allowed")
+        host = raw_host.lower()
+        port = parts.port if parts.port is not None else 443
+    except ValueError as exc:
+        raise NetworkPolicyError("malformed URL or port") from exc
+    if parts.scheme.lower() != "https":
+        raise NetworkPolicyError("HTTPS is required")
+    if parts.username is not None or parts.password is not None:
+        raise NetworkPolicyError("URL user-info is not allowed")
+    if host not in ALLOWED_HOSTS:
+        if host in {"fonts.googleapis.com", "fonts.gstatic.com"} or host.endswith(".googleapis.com"):
+            raise NetworkPolicyError("Google Fonts and non-approved Google hosts are out of scope")
+        raise NetworkPolicyError(f"host is not allowlisted: {host or '(empty)'}")
+    if port != 443:
+        raise NetworkPolicyError("non-default HTTPS ports are not allowed")
+    target = parts.path or "/"
+    if parts.query:
+        target += "?" + parts.query
+    return host, port, target
+
+
+def resolve_public_ips(host: str, port: int) -> list[str]:
+    """Resolve once, reject any unsafe answer, then pin the selected address."""
+    try:
+        answers = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise NetworkPolicyError(f"DNS resolution failed for {host}: {exc}") from exc
+    addresses: list[str] = []
+    for answer in answers:
+        raw_address = answer[4][0]
+        address = str(_public_ip(raw_address))
+        if address not in addresses:
+            addresses.append(address)
+    if not addresses:
+        raise NetworkPolicyError(f"DNS returned no addresses for {host}")
+    return addresses
+
+
+class PinnedHTTPSClient:
+    """One-hop HTTPS transport with pinned DNS and peer-IP revalidation.
+
+    It deliberately does not use urllib, requests, proxy environment variables,
+    automatic redirects, or connection pooling. TLS SNI and the Host header use
+    the original allowlisted hostname while TCP connects to the pinned IP.
+    """
+
+    def __init__(
+        self,
+        *,
+        resolver: Callable[[str, int], list[str]] = resolve_public_ips,
+        socket_factory: Callable[..., socket.socket] = socket.create_connection,
+        tls_context: ssl.SSLContext | None = None,
+    ) -> None:
+        self.resolver = resolver
+        self.socket_factory = socket_factory
+        self.tls_context = tls_context or ssl.create_default_context()
+
+    def request_once(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str],
+        timeout: float,
+        max_bytes: int,
+        check_deadline: Callable[[], None],
+    ) -> ClientResponse:
+        host, port, target = validate_url(url)
+        pinned_ips = self.resolver(host, port)
+        if not pinned_ips:
+            raise NetworkPolicyError(f"DNS returned no address for {host}")
+        pinned_ip = str(_public_ip(pinned_ips[0]))
+        raw_socket: socket.socket | None = None
+        tls_socket: socket.socket | None = None
+        connection: http.client.HTTPConnection | None = None
+        try:
+            check_deadline()
+            raw_socket = self.socket_factory((pinned_ip, port), timeout=timeout)
+            peer_ip = raw_socket.getpeername()[0]
+            actual_peer = str(_public_ip(peer_ip))
+            if actual_peer != pinned_ip:
+                raise NetworkPolicyError(
+                    f"connected peer {actual_peer} differs from pinned IP {pinned_ip}"
+                )
+            tls_socket = self.tls_context.wrap_socket(raw_socket, server_hostname=host)
+            raw_socket = None
+            peer_ip = tls_socket.getpeername()[0]
+            actual_peer = str(_public_ip(peer_ip))
+            if actual_peer != pinned_ip:
+                raise NetworkPolicyError(
+                    f"TLS peer {actual_peer} differs from pinned IP {pinned_ip}"
+                )
+            connection = http.client.HTTPConnection(host, port=port, timeout=timeout)
+            connection.sock = tls_socket
+            tls_socket = None
+            connection.request("GET", target, headers=headers)
+            response = connection.getresponse()
+            response_headers = {name: value for name, value in response.getheaders()}
+            content_length = _header(response_headers, "Content-Length")
+            if content_length is not None:
+                try:
+                    if int(content_length) > max_bytes:
+                        raise ResourceLimitError(
+                            f"response Content-Length exceeds remaining byte budget ({max_bytes})"
+                        )
+                except ValueError:
+                    pass
+            body = bytearray()
+            while True:
+                check_deadline()
+                chunk = response.read(min(64 * 1024, max_bytes - len(body) + 1))
+                if not chunk:
+                    break
+                body.extend(chunk)
+                if len(body) > max_bytes:
+                    raise ResourceLimitError(
+                        f"response body exceeds remaining byte budget ({max_bytes})"
+                    )
+            return ClientResponse(
+                status=response.status,
+                headers=response_headers,
+                body=bytes(body),
+                peer_ip=actual_peer,
+            )
+        finally:
+            if connection is not None:
+                connection.close()
+            if tls_socket is not None:
+                tls_socket.close()
+            if raw_socket is not None:
+                raw_socket.close()
+
+
+@dataclass
+class BundleResult:
+    html: str
+    assets: dict[str, bytes]
+    report: dict[str, object]
+
+    @property
+    def successful(self) -> bool:
+        offline = self.report.get("offline", {})
+        return isinstance(offline, dict) and not offline.get("unresolved") and not offline.get("limit_exceeded")
+
+    def write(self, output_dir: Path) -> None:
+        if not self.successful:
+            raise BundleFailure("refusing to write a partial or unresolved offline bundle")
+        output_dir.mkdir(parents=True, exist_ok=False)
+        (output_dir / "index.html").write_text(self.html, encoding="utf-8")
+        for relative_path, data in self.assets.items():
+            destination = output_dir / relative_path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+        (output_dir / "report.json").write_text(
+            json.dumps(self.report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+
+
+@dataclass
+class _Resource:
+    url: str
+    path: str
+    original_bytes: bytes
+    output_bytes: bytes
+    content_sha256: str
+    headers: dict[str, str]
+    kind: str
+
+
+@dataclass
+class _Budget:
+    limits: Limits
+    clock: Callable[[], float]
+    started: float = field(init=False)
+    deadline: float = field(init=False)
+    request_count: int = 0
+    downloaded_bytes: int = 0
+
+    def __post_init__(self) -> None:
+        self.started = self.clock()
+        self.deadline = self.started + self.limits.max_seconds
+
+    def check_time(self) -> None:
+        if self.clock() >= self.deadline:
+            raise ResourceLimitError("overall download time limit exceeded (60-second budget)")
+
+    def request_slot(self) -> None:
+        self.check_time()
+        if self.request_count >= self.limits.max_requests:
+            raise ResourceLimitError("request limit exceeded (150-request budget)")
+        self.request_count += 1
+
+    def remaining_bytes(self, resource_bytes: int) -> int:
+        self.check_time()
+        resource_remaining = self.limits.max_resource_bytes - resource_bytes
+        total_remaining = self.limits.max_total_bytes - self.downloaded_bytes
+        if resource_remaining < 0:
+            raise ResourceLimitError("single-resource limit exceeded (5 MiB budget)")
+        if total_remaining < 0:
+            raise ResourceLimitError("total download limit exceeded (20 MiB budget)")
+        return min(resource_remaining, total_remaining)
+
+
+class Bundler:
+    def __init__(
+        self,
+        client: RequestClient | None = None,
+        *,
+        limits: Limits | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.client = client or PinnedHTTPSClient()
+        self.limits = limits or Limits()
+        self.clock = clock
+        self.budget = _Budget(self.limits, clock)
+        self.assets: dict[str, bytes] = {}
+        self.resources: dict[str, _Resource] = {}
+        self.download_records: list[dict[str, object]] = []
+        self.unresolved: list[dict[str, str]] = []
+        self.warnings: list[dict[str, str]] = []
+        self._html_base_url = ""
+        self._result: BundleResult | None = None
+
+    def bundle(self, html: str, *, base_url: str = "https://cdnjs.cloudflare.com/") -> BundleResult:
+        encoded = html.encode("utf-8")
+        report = self._new_report()
+        if len(encoded) > self.limits.max_html_bytes:
+            self._unresolved(base_url, "input HTML exceeds parser size limit")
+            return self._finish("", report)
+        self._html_base_url = base_url
+        parser = _HTMLRewriter(self)
+        try:
+            parser.feed(html)
+            parser.close()
+            self.budget.check_time()
+            return self._finish(parser.output(), report)
+        except BundleFailure as exc:
+            if not self.unresolved:
+                self._unresolved(base_url, str(exc))
+            offline = report["offline"]
+            assert isinstance(offline, dict)
+            offline["limit_exceeded"] = str(exc)
+            return self._finish("", report)
+
+    def _new_report(self) -> dict[str, object]:
+        return {
+            "schema": 1,
+            "offline": {
+                "enabled": True,
+                "user_agent": CHROME_USER_AGENT,
+                "unresolved": self.unresolved,
+                "warnings": self.warnings,
+                "downloads": self.download_records,
+                "removed_sri": [],
+                "removed_attributes": [],
+                "total_bytes": 0,
+                "requests": 0,
+                "elapsed_seconds": 0.0,
+                "tailwind_play_cdn_dev_only": False,
+                "cdn_access_notice": "When opted in, c2a connects to allowlisted external CDNs to retrieve resources.",
+            },
+        }
+
+    def _finish(self, rewritten_html: str, report: dict[str, object]) -> BundleResult:
+        offline = report["offline"]
+        assert isinstance(offline, dict)
+        offline["total_bytes"] = self.budget.downloaded_bytes
+        offline["requests"] = self.budget.request_count
+        offline["elapsed_seconds"] = round(max(0.0, self.clock() - self.budget.started), 3)
+        offline["tailwind_play_cdn_dev_only"] = any(
+            record.get("host") == "cdn.tailwindcss.com" for record in self.download_records
+        )
+        offline["removed_sri"] = [
+            {"url": record["url"], "integrity": value}
+            for record in self.download_records
+            for value in record.get("removed_sri", [])
+        ]
+        offline["removed_attributes"] = [
+            {"url": record["url"], "attribute": value}
+            for record in self.download_records
+            for value in record.get("removed_attributes", [])
+        ]
+        if offline["tailwind_play_cdn_dev_only"]:
+            self._warn(
+                "TAILWIND_PLAY_CDN_DEV_ONLY",
+                "Tailwind Play CDN is for development only and is not intended for production.",
+            )
+        result = BundleResult(rewritten_html, self.assets, report)
+        self._result = result
+        return result
+
+    def _unresolved(self, url: str, reason: str) -> None:
+        self.unresolved.append({"url": url, "reason": reason})
+
+    def _warn(self, code: str, detail: str, url: str = "") -> None:
+        warning = {"code": code, "detail": detail}
+        if url:
+            warning["url"] = url
+        if warning not in self.warnings:
+            self.warnings.append(warning)
+
+    def _record_removed_attribute(self, url: str, attribute: str) -> None:
+        for record in self.download_records:
+            if record.get("url") == url:
+                removed = record.setdefault("removed_attributes", [])
+                assert isinstance(removed, list)
+                if attribute not in removed:
+                    removed.append(attribute)
+
+    def _absolute_reference(self, reference: str, base_url: str) -> str | None:
+        value = reference.strip().strip("\"'")
+        if not value or value.startswith(("#", "data:", "blob:", "javascript:")):
+            return None
+        if value.startswith("//"):
+            return "https:" + value
+        parts = urlsplit(value)
+        if not parts.scheme and not parts.netloc:
+            base_parts = urlsplit(base_url)
+            base_host = (base_parts.hostname or "").lower()
+            if base_parts.scheme.lower() != "https" or base_host not in ALLOWED_HOSTS:
+                return None
+        if parts.scheme and parts.scheme.lower() not in {"http", "https"}:
+            return None
+        absolute = urljoin(base_url, value)
+        absolute_parts = urlsplit(absolute)
+        # Fragments are not sent in HTTP requests, but remain part of the source URL
+        # only when the HTML itself is not rewritten (the fragment has no asset bytes).
+        return urlunsplit(
+            (absolute_parts.scheme, absolute_parts.netloc, absolute_parts.path, absolute_parts.query, "")
+        )
+
+    def _is_module_url(self, url: str) -> bool:
+        parts = urlsplit(url)
+        path = parts.path.lower()
+        query = parts.query.lower()
+        return "+esm" in path or path.endswith(".mjs") or bool(
+            re.search(r"(?:^|&)module(?:=|&|$)", query)
+        )
+
+    def _request(self, url: str, *, resource_bytes: int) -> ClientResponse:
+        visited: set[str] = set()
+        current = url
+        redirect_count = 0
+        while True:
+            self.budget.check_time()
+            try:
+                host, _, _ = validate_url(current)
+            except NetworkPolicyError as exc:
+                raise NetworkPolicyError(str(exc)) from exc
+            if self._is_module_url(current) and host in {"cdn.jsdelivr.net", "unpkg.com"}:
+                raise NetworkPolicyError("ESM/module URL is out of scope")
+            if current in visited:
+                raise NetworkPolicyError("redirect loop detected")
+            visited.add(current)
+            self.budget.request_slot()
+            remaining = self.budget.remaining_bytes(resource_bytes)
+            headers = {
+                "User-Agent": CHROME_USER_AGENT,
+                "Accept-Encoding": "identity",
+                "Accept": "*/*",
+                "Connection": "close",
+            }
+            response = self.client.request_once(
+                current,
+                headers=headers,
+                timeout=max(0.05, min(10.0, self.budget.deadline - self.clock())),
+                max_bytes=remaining,
+                check_deadline=self.budget.check_time,
+            )
+            self.budget.check_time()
+            body_size = len(response.body)
+            resource_bytes += body_size
+            self.budget.downloaded_bytes += body_size
+            if body_size > self.limits.max_resource_bytes:
+                raise ResourceLimitError("single-resource limit exceeded (5 MiB budget)")
+            if self.budget.downloaded_bytes > self.limits.max_total_bytes:
+                raise ResourceLimitError("total download limit exceeded (20 MiB budget)")
+            response_headers = dict(response.headers)
+            if response.status in {301, 302, 303, 307, 308}:
+                location = _header(response_headers, "Location")
+                if not location:
+                    raise NetworkPolicyError("redirect response is missing Location")
+                redirect_count += 1
+                if redirect_count > self.limits.max_redirects:
+                    raise NetworkPolicyError("redirect hop limit exceeded")
+                current = urljoin(current, location)
+                # validate the next hop before opening any socket to it.
+                validate_url(current)
+                continue
+            if response.status != 200:
+                raise NetworkPolicyError(f"CDN returned HTTP {response.status}")
+            encoding = _header(response_headers, "Content-Encoding")
+            if encoding and encoding.lower() not in {"identity"}:
+                raise NetworkPolicyError("compressed Content-Encoding is unsupported")
+            return ClientResponse(response.status, response_headers, response.body, response.peer_ip)
+
+    def _local_path(self, url: str) -> str:
+        name = Path(urlsplit(url).path).name
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._-") or "resource.bin"
+        if safe_name in {".", ".."}:
+            safe_name = "resource.bin"
+        token = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
+        return f"c2a-offline-assets/{token}-{safe_name}"
+
+    def _verify_sri(self, url: str, body: bytes, integrity: str | None) -> str | None:
+        if not integrity:
+            return None
+        candidates: list[tuple[str, bytes]] = []
+        supported = {"sha256": hashlib.sha256, "sha384": hashlib.sha384, "sha512": hashlib.sha512}
+        for token in integrity.split():
+            digest_token = token.split("?", 1)[0]
+            algorithm, separator, encoded_digest = digest_token.partition("-")
+            if not separator or algorithm not in supported:
+                continue
+            try:
+                digest = base64.b64decode(encoded_digest, validate=True)
+            except (ValueError, base64.binascii.Error):
+                continue
+            candidates.append((algorithm, digest))
+        if not candidates:
+            raise NetworkPolicyError("SRI has no supported sha256/sha384/sha512 digest")
+        matched = any(
+            hmac.compare_digest(supported[algorithm](body).digest(), expected)
+            for algorithm, expected in candidates
+        )
+        if not matched:
+            raise NetworkPolicyError("SRI mismatch: downloaded bytes match no declared supported digest")
+        return integrity
+
+    def _resource(
+        self,
+        url: str,
+        *,
+        kind: str,
+        integrity: str | None = None,
+        css_level: int = 0,
+    ) -> str | None:
+        try:
+            host, _, _ = validate_url(url)
+            if self._is_module_url(url) and host in {"cdn.jsdelivr.net", "unpkg.com"}:
+                raise NetworkPolicyError("ESM/module URL is out of scope")
+            existing = self.resources.get(url)
+            if existing is None:
+                response = self._request(url, resource_bytes=0)
+                body = response.body
+                if kind == "script" and _looks_like_esm(body):
+                    raise NetworkPolicyError("downloaded JavaScript appears to be an ESM module")
+                path = self._local_path(url)
+                resource = _Resource(
+                    url=url,
+                    path=path,
+                    original_bytes=body,
+                    output_bytes=body,
+                    content_sha256=hashlib.sha256(body).hexdigest(),
+                    headers=response.headers,
+                    kind=kind,
+                )
+                self.resources[url] = resource
+                self.assets[path] = body
+                record: dict[str, object] = {
+                    "url": url,
+                    "original_url": url,
+                    "host": host,
+                    "status": 200,
+                    "bytes": len(body),
+                    "content_sha256": resource.content_sha256,
+                    "local_path": path,
+                    "removed_sri": [],
+                    "removed_attributes": [],
+                    "user_agent": CHROME_USER_AGENT,
+                }
+                self.download_records.append(record)
+                if kind == "css":
+                    try:
+                        css_text = body.decode("utf-8")
+                    except UnicodeDecodeError as exc:
+                        raise NetworkPolicyError("stylesheet is not valid UTF-8") from exc
+                    transformed = self._rewrite_css(
+                        css_text,
+                        base_url=url,
+                        css_level=css_level,
+                        css_path=path,
+                    )
+                    resource.output_bytes = transformed.encode("utf-8")
+                    self.assets[path] = resource.output_bytes
+            else:
+                resource = existing
+            removed_sri = self._verify_sri(url, resource.original_bytes, integrity)
+            if removed_sri is not None:
+                for record in self.download_records:
+                    if record.get("url") == url:
+                        values = record.get("removed_sri")
+                        assert isinstance(values, list)
+                        if removed_sri not in values:
+                            values.append(removed_sri)
+                        record["sri_verified"] = True
+            return resource.path
+        except ResourceLimitError as exc:
+            self._unresolved(url, str(exc))
+            raise
+        except (NetworkPolicyError, OSError, ssl.SSLError, http.client.HTTPException) as exc:
+            self._unresolved(url, str(exc))
+            return None
+
+    def _rewrite_css(
+        self,
+        css_text: str,
+        *,
+        base_url: str,
+        css_level: int,
+        css_path: str | None = None,
+    ) -> str:
+        import_patterns = list(
+            re.finditer(
+                r"@import\s+(?:url\(\s*)?(?:['\"])?([^'\"\s)]+)",
+                css_text,
+                flags=re.IGNORECASE,
+            )
+        )
+        import_spans: list[tuple[int, int]] = []
+        for match in import_patterns:
+            url = self._absolute_reference(match.group(1), base_url) or match.group(1)
+            reason = "CSS @import / recursive stylesheet imports are out of scope"
+            self._unresolved(url, reason)
+            import_spans.append(match.span())
+
+        url_pattern = re.compile(r"url\(\s*(?P<quote>['\"]?)(?P<url>.*?)(?P=quote)\s*\)", re.IGNORECASE)
+        replacements: list[tuple[int, int, str]] = []
+        for match in url_pattern.finditer(css_text):
+            if any(start <= match.start() < end for start, end in import_spans):
+                continue
+            reference = match.group("url").strip()
+            absolute = self._absolute_reference(reference, base_url)
+            if absolute is None:
+                continue
+            try:
+                host, _, _ = validate_url(absolute)
+                if self._is_module_url(absolute) and host in {"cdn.jsdelivr.net", "unpkg.com"}:
+                    raise NetworkPolicyError("ESM/module URL is out of scope")
+                if _looks_like_google_fonts(absolute):
+                    raise NetworkPolicyError("Google Fonts are out of scope")
+                looks_css = urlsplit(absolute).path.lower().endswith(".css")
+                if looks_css and css_level >= 2:
+                    raise NetworkPolicyError("CSS traversal exceeds the two-level limit")
+                path = self._resource(
+                    absolute,
+                    kind="css" if looks_css else "asset",
+                    css_level=css_level + 1 if looks_css else 0,
+                )
+                if path is None:
+                    continue
+                local_reference = (
+                    posixpath.relpath(path, start=posixpath.dirname(css_path) or ".")
+                    if css_path
+                    else path
+                )
+                replacements.append((match.start(), match.end(), f'url("{local_reference}")'))
+            except NetworkPolicyError as exc:
+                self._unresolved(absolute, str(exc))
+        transformed = css_text
+        for start, end, value in reversed(replacements):
+            transformed = transformed[:start] + value + transformed[end:]
+        return transformed
+
+
+class _HTMLRewriter(HTMLParser):
+    def __init__(self, bundler: Bundler) -> None:
+        super().__init__(convert_charrefs=False)
+        self.bundler = bundler
+        self.parts: list[str] = []
+        self.style_depth = 0
+        self.in_importmap = False
+
+    def output(self) -> str:
+        return "".join(self.parts)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        raw = self.get_starttag_text() or f"<{tag}>"
+        normalized = {name.lower(): value for name, value in attrs}
+        replacements: dict[str, str] = {}
+        removals: set[str] = set()
+        if tag.lower() in {"img", "iframe", "video", "audio", "source"}:
+            for attr in ("src", "poster"):
+                reference = normalized.get(attr)
+                if reference and self._is_external(reference):
+                    self.bundler._warn(
+                        "OFFLINE_SCOPE_MEDIA",
+                        f"External <{tag.lower()}> {attr} is outside offline-bundling scope and may not work offline.",
+                        reference,
+                    )
+            srcset = normalized.get("srcset")
+            if srcset:
+                for candidate in srcset.split(","):
+                    reference = candidate.strip().split(None, 1)[0] if candidate.strip() else ""
+                    if reference and self._is_external(reference):
+                        self.bundler._warn(
+                            "OFFLINE_SCOPE_MEDIA",
+                            f"External <{tag.lower()}> srcset is outside offline-bundling scope and may not work offline.",
+                            reference,
+                        )
+        if tag.lower() == "script":
+            script_type = (normalized.get("type") or "").strip().lower()
+            if script_type == "importmap":
+                self.in_importmap = True
+                self.bundler._unresolved("inline:importmap", "embedded importmap is out of scope")
+            src = normalized.get("src")
+            if src:
+                absolute = self.bundler._absolute_reference(src, self.bundler._html_base_url)
+                if absolute is not None:
+                    if script_type == "module":
+                        self.bundler._unresolved(absolute, "HTML module scripts are out of scope")
+                    else:
+                        local = self.bundler._resource(
+                            absolute, kind="script", integrity=normalized.get("integrity")
+                        )
+                        if local is not None:
+                            replacements["src"] = local
+                            if normalized.get("integrity"):
+                                removals.add("integrity")
+                            if normalized.get("crossorigin") is not None:
+                                removals.add("crossorigin")
+                                self.bundler._record_removed_attribute(absolute, "crossorigin")
+        elif tag.lower() == "link":
+            rel_tokens = set((normalized.get("rel") or "").lower().split())
+            href = normalized.get("href")
+            if href and "stylesheet" in rel_tokens:
+                absolute = self.bundler._absolute_reference(href, self.bundler._html_base_url)
+                if absolute is not None:
+                    local = self.bundler._resource(
+                        absolute, kind="css", integrity=normalized.get("integrity"), css_level=1
+                    )
+                    if local is not None:
+                        replacements["href"] = local
+                        if normalized.get("integrity"):
+                            removals.add("integrity")
+                        if normalized.get("crossorigin") is not None:
+                            removals.add("crossorigin")
+                            self.bundler._record_removed_attribute(absolute, "crossorigin")
+        style = normalized.get("style")
+        if style and "url(" in style.lower():
+            rewritten = self.bundler._rewrite_css(
+                style, base_url=self.bundler._html_base_url, css_level=0
+            )
+            if rewritten != style:
+                replacements["style"] = rewritten
+        if replacements or removals:
+            raw = _edit_tag_attributes(raw, replacements, removals)
+        self.parts.append(raw)
+        if tag.lower() == "style":
+            self.style_depth += 1
+
+    @staticmethod
+    def _is_external(reference: str) -> bool:
+        value = reference.strip()
+        return value.startswith("//") or urlsplit(value).scheme.lower() in {"http", "https"}
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.handle_starttag(tag, attrs)
+        if tag.lower() == "style":
+            self.style_depth = max(0, self.style_depth - 1)
+
+    def handle_endtag(self, tag: str) -> None:
+        self.parts.append(f"</{tag}>")
+        if tag.lower() == "style":
+            self.style_depth = max(0, self.style_depth - 1)
+        if tag.lower() == "script":
+            self.in_importmap = False
+
+    def handle_data(self, data: str) -> None:
+        if self.style_depth:
+            data = self.bundler._rewrite_css(
+                data, base_url=self.bundler._html_base_url, css_level=0
+            )
+        self.parts.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        self.parts.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        self.parts.append(f"&#{name};")
+
+    def handle_comment(self, data: str) -> None:
+        self.parts.append(f"<!--{data}-->")
+
+    def handle_decl(self, decl: str) -> None:
+        self.parts.append(f"<!{decl}>")
+
+    def unknown_decl(self, data: str) -> None:
+        self.parts.append(f"<![{data}]>")
+
+    def handle_pi(self, data: str) -> None:
+        self.parts.append(f"<?{data}>")
+
+
+def _edit_tag_attributes(
+    tag_text: str, replacements: dict[str, str], removals: set[str]
+) -> str:
+    attr_pattern = re.compile(
+        r"(?P<space>\s+)(?P<name>[^\s=/>]+)(?:\s*=\s*(?P<value>\"[^\"]*\"|'[^']*'|[^\s>]+))?"
+    )
+    patches: list[tuple[int, int, str]] = []
+    seen: set[str] = set()
+    for match in attr_pattern.finditer(tag_text):
+        name = match.group("name").lower()
+        if name in removals:
+            patches.append((match.start(), match.end(), ""))
+        elif name in replacements and match.group("value") is not None:
+            value = match.group("value")
+            quote = value[0] if value.startswith(("\"", "'")) else '"'
+            escaped = replacements[name].replace("&", "&amp;").replace(quote, "&#34;" if quote == '"' else "&#39;")
+            patches.append((match.start("value"), match.end("value"), f"{quote}{escaped}{quote}"))
+            seen.add(name)
+    edited = tag_text
+    for start, end, value in reversed(patches):
+        edited = edited[:start] + value + edited[end:]
+    # Attributes in scope are expected to exist because the parser supplied them.
+    return edited
+
+
+def _looks_like_esm(body: bytes) -> bool:
+    sample = body[:512 * 1024].decode("utf-8", errors="ignore")
+    tokens = _javascript_tokens(sample)
+    for index, (kind, value) in enumerate(tokens):
+        if kind != "identifier" or value not in {"import", "export"}:
+            continue
+        previous = tokens[index - 1] if index else None
+        following = tokens[index + 1] if index + 1 < len(tokens) else None
+        if previous in {("punctuation", "."), ("punctuation", "?.")} or following is None:
+            continue
+        if value == "import":
+            if following[0] == "string" or following[1] in {"(", "*", "{", "."}:
+                return True
+            if following[0] == "identifier":
+                return True
+        elif following[1] in {"default", "*", "{", "const", "let", "var", "function", "class"} or (
+            following[1] == "async"
+            and index + 2 < len(tokens)
+            and tokens[index + 2][1] == "function"
+        ):
+            return True
+    return False
+
+
+def _javascript_tokens(source: str) -> list[tuple[str, str]]:
+    """Tokenize enough JavaScript syntax to ignore comments and string contents."""
+    tokens: list[tuple[str, str]] = []
+    index = 0
+    while index < len(source):
+        char = source[index]
+        if char.isspace():
+            index += 1
+            continue
+        if source.startswith("//", index):
+            newline = source.find("\n", index + 2)
+            index = len(source) if newline < 0 else newline + 1
+            continue
+        if source.startswith("/*", index):
+            end = source.find("*/", index + 2)
+            index = len(source) if end < 0 else end + 2
+            continue
+        if char in "'\"`":
+            quote = char
+            index += 1
+            while index < len(source):
+                if source[index] == "\\":
+                    index += 2
+                elif source[index] == quote:
+                    index += 1
+                    break
+                else:
+                    index += 1
+            tokens.append(("string", ""))
+            continue
+        if char.isalpha() or char in "_$":
+            end = index + 1
+            while end < len(source) and (source[end].isalnum() or source[end] in "_$"):
+                end += 1
+            tokens.append(("identifier", source[index:end]))
+            index = end
+            continue
+        if source.startswith("?.", index):
+            tokens.append(("punctuation", "?."))
+            index += 2
+            continue
+        tokens.append(("punctuation", char))
+        index += 1
+    return tokens
+
+
+def _looks_like_google_fonts(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    return host in {"fonts.googleapis.com", "fonts.gstatic.com"}
+
+
+def bundle_html(
+    html: str,
+    *,
+    base_url: str = "https://cdnjs.cloudflare.com/",
+    client: RequestClient | None = None,
+    limits: Limits | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> BundleResult:
+    return Bundler(client=client, limits=limits, clock=clock).bundle(html, base_url=base_url)
+
+
+def disabled_report() -> dict[str, object]:
+    """Describe the default no-network mode without parsing or rewriting HTML."""
+    return {
+        "enabled": False,
+        "user_agent": CHROME_USER_AGENT,
+        "unresolved": [],
+        "warnings": [],
+        "downloads": [],
+        "removed_sri": [],
+        "removed_attributes": [],
+        "total_bytes": 0,
+        "requests": 0,
+        "elapsed_seconds": 0.0,
+        "tailwind_play_cdn_dev_only": False,
+        "cdn_access_notice": "CDN access is disabled unless offline bundling is explicitly enabled.",
+    }
+
+
+def require_complete(result: BundleResult) -> None:
+    """Turn any unresolved or limited bundle into a fail-closed build error."""
+    if result.successful:
+        return
+    error = C2AError(
+        "E0201",
+        "Offline CDN bundling did not resolve every supported resource; the build was stopped.",
+        "Review report.offline.unresolved and correct the resource references before rebuilding.",
+    )
+    offline = result.report.get("offline", {})
+    error.offline_report = offline if isinstance(offline, dict) else {}
+    raise error
+
+
+def write_result(result: BundleResult, output_dir: Path) -> None:
+    """Write a complete bundle only; unresolved resources never leave partial output."""
+    result.write(output_dir)
+
+
+class MockResponseClient:
+    """Deterministic in-process transport for tests; never opens a network socket."""
+
+    def __init__(self, responses: dict[str, ClientResponse]) -> None:
+        self.responses = responses
+        self.requests: list[tuple[str, dict[str, str]]] = []
+
+    def request_once(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str],
+        timeout: float,
+        max_bytes: int,
+        check_deadline: Callable[[], None],
+    ) -> ClientResponse:
+        check_deadline()
+        self.requests.append((url, dict(headers)))
+        if url not in self.responses:
+            raise OSError(f"no local mock fixture for {url}")
+        response = self.responses[url]
+        if len(response.body) > max_bytes:
+            raise ResourceLimitError("mock response exceeds byte budget")
+        return response

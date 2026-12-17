@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from c2a import desktop_export
-from c2a.cli import main
+from c2a.cli import _parser, main
 
 
 def test_desktop_cli_exports_project_assets_and_forwards_desktop_patch_options(
@@ -56,6 +56,7 @@ def test_desktop_cli_exports_project_assets_and_forwards_desktop_patch_options(
             "none",
             "--react",
             "off",
+            "--offline-bundle",
         ]
     )
 
@@ -66,6 +67,7 @@ def test_desktop_cli_exports_project_assets_and_forwards_desktop_patch_options(
     assert call["project_files"]["assets/app.js"] == b"window.ready=true;"
     assert call["name"] == "CLI Desktop"
     assert call["desktop_id"] == "demo-app"
+    assert call["offline_bundle"] is True
     assert call["patch_options"] == {
         "encoding": None,
         "jsx": "off",
@@ -75,6 +77,24 @@ def test_desktop_cli_exports_project_assets_and_forwards_desktop_patch_options(
         "react_version": "18.3.1",
     }
     assert "Template executable SHA-256:" in capsys.readouterr().out
+
+
+def test_desktop_cli_offline_bundle_defaults_to_false(tmp_path: Path) -> None:
+    args = _parser().parse_args(
+        [
+            "desktop",
+            str(tmp_path / "input.html"),
+            "--platform",
+            "windows",
+            "--format",
+            "zip",
+            "--desktop-id",
+            "demo",
+            "--out",
+            str(tmp_path / "demo.zip"),
+        ]
+    )
+    assert args.offline_bundle is False
 
 
 def test_desktop_cli_explicit_name_overrides_html_title(tmp_path: Path, monkeypatch) -> None:

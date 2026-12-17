@@ -6,6 +6,7 @@ import hmac
 import http.client
 import ipaddress
 import json
+import posixpath
 import re
 import socket
 import ssl
@@ -553,7 +554,12 @@ class Bundler:
                         css_text = body.decode("utf-8")
                     except UnicodeDecodeError as exc:
                         raise NetworkPolicyError("stylesheet is not valid UTF-8") from exc
-                    transformed = self._rewrite_css(css_text, base_url=url, css_level=css_level)
+                    transformed = self._rewrite_css(
+                        css_text,
+                        base_url=url,
+                        css_level=css_level,
+                        css_path=path,
+                    )
                     resource.output_bytes = transformed.encode("utf-8")
                     self.assets[path] = resource.output_bytes
             else:
@@ -575,7 +581,14 @@ class Bundler:
             self._unresolved(url, str(exc))
             return None
 
-    def _rewrite_css(self, css_text: str, *, base_url: str, css_level: int) -> str:
+    def _rewrite_css(
+        self,
+        css_text: str,
+        *,
+        base_url: str,
+        css_level: int,
+        css_path: str | None = None,
+    ) -> str:
         import_patterns = list(
             re.finditer(
                 r"@import\s+(?:url\(\s*)?(?:['\"])?([^'\"\s)]+)",
@@ -615,7 +628,14 @@ class Bundler:
                 )
                 if path is None:
                     continue
-                replacements.append((match.start(), match.end(), f'url("{path}")'))
+                local_reference = (
+                    posixpath.relpath(path, start=posixpath.dirname(css_path) or ".")
+                    if css_path
+                    else path
+                )
+                replacements.append(
+                    (match.start(), match.end(), f'url("{local_reference}")')
+                )
             except NetworkPolicyError as exc:
                 self._unresolved(absolute, str(exc))
         transformed = css_text

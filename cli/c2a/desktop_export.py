@@ -21,6 +21,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw
 
+from . import offline_bundle as offline_bundle_module
 from .errors import C2AError
 from .metadata import extract_metadata
 
@@ -57,6 +58,7 @@ class DesktopExportResult:
     format: str
     executable_sha256: str
     files: tuple[str, ...]
+    offline_report: dict[str, Any]
 
     @property
     def path(self) -> Path:
@@ -251,7 +253,8 @@ def _write_common(
     name: str,
     icon: bytes,
     patch_options: Mapping[str, Any] | None = None,
-) -> None:
+    offline_bundle: bool = False,
+) -> dict[str, Any]:
     app = stage / "app"
     (app / "www").mkdir(parents=True, exist_ok=True)
     (app / "desktop.json").write_text(json.dumps({"id": desktop_id, "name": name, "entry": entry_path}, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
@@ -264,12 +267,34 @@ def _write_common(
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(bytes(data))
     patched = _patch_entry(project_files, entry_path, patch_options)
+    offline_report = offline_bundle_module.disabled_report()
+    if offline_bundle:
+        try:
+            patched_html = patched.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise C2AError("E0201", "The patched desktop HTML is not valid UTF-8 for offline bundling.") from exc
+        bundle_result = offline_bundle_module.bundle_html(
+            patched_html,
+            base_url="https://c2a.invalid/",
+        )
+        offline_bundle_module.require_complete(bundle_result)
+        offline_report = bundle_result.report["offline"]
+        patched = bundle_result.html.encode("utf-8")
+        entry_directory = PurePosixPath(entry_path).parent.as_posix()
+        for relative, contents in bundle_result.assets.items():
+            project_relative = f"{entry_directory}/{relative}" if entry_directory != "." else relative
+            if project_relative in project_files:
+                raise C2AError("E0201", f"Offline bundle path conflicts with a project file: {project_relative}")
+            target = app / "www" / _safe_relative(project_relative)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(contents)
     (app / "www" / _safe_relative(entry_path)).write_bytes(patched)
     common = Path(__file__).parent / "desktop_templates" / "common"
     notices = common / "THIRD_PARTY_NOTICES"
     if not notices.is_file():
         _fail("The desktop THIRD_PARTY_NOTICES file is missing.", "Restore the packaged common desktop resources.")
     shutil.copyfile(notices, stage / "THIRD_PARTY_NOTICES")
+    return offline_report
 
 
 def _archive_zip(stage: Path, output: Path) -> None:
@@ -306,6 +331,7 @@ def export_desktop(
     icon_bytes: bytes | None = None,
     template_root: Path | None = None,
     patch_options: Mapping[str, Any] | None = None,
+    offline_bundle: bool = False,
 ) -> DesktopExportResult:
     """Validate a native template, patch the web entry, and package a desktop app."""
     if platform not in _ALLOWED_PLATFORMS or format not in _ALLOWED_FORMATS.get(platform, set()):
@@ -330,7 +356,7 @@ def export_desktop(
         copied = stage / executable.relative_to(root)
         if _sha256(copied.read_bytes()) != executable_hash:
             _fail("The copied desktop executable changed unexpectedly.")
-        _write_common(
+        offline_report = _write_common(
             stage,
             project_files,
             safe_entry,
@@ -338,6 +364,7 @@ def export_desktop(
             name,
             _icon(project_files, safe_entry, icon_bytes),
             patch_options,
+            offline_bundle,
         )
         if platform == "linux":
             launcher = stage / "run-linux.sh"
@@ -353,4 +380,4 @@ def export_desktop(
             _archive_zip(stage, output)
         else:
             _archive_tar(stage, output)
-    return DesktopExportResult(output, platform, format, executable_hash, tuple(sorted(p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file())) if output.is_dir() else ())
+    return DesktopExportResult(output, platform, format, executable_hash, tuple(sorted(p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file())) if output.is_dir() else (), offline_report)

@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import shutil
 import sys
@@ -26,6 +27,7 @@ from urllib.parse import quote
 
 from . import analyze as analyze_module
 from . import metadata as metadata_module
+from . import offline_bundle as offline_bundle_module
 from . import profiles as profiles_module
 from . import project as project_module
 from . import state
@@ -122,6 +124,7 @@ class BuildOptions:
     work_root: str | None = None
     max_apk_bytes: int | None = None
     entry: str | None = None
+    offline_bundle: bool = False
 
 
 @dataclass(frozen=True)
@@ -490,6 +493,7 @@ def _build_report(
     apk_info: dict[str, Any] | None,
     profile_id: str | None = None,
     metadata_info: dict[str, Any] | None = None,
+    offline_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     transform_source = patched.report["transform"]
     transform = {
@@ -521,7 +525,7 @@ def _build_report(
         "analysis": analysis.analysis.to_dict(),
         "transform": transform,
         "patches": _report_patches(patched),
-        "offline": patched.report["offline"],
+        "offline": offline_report if offline_report is not None else patched.report["offline"],
         "warnings": warnings,
         "theme": patched.report["theme"],
         "icon": icon_info,
@@ -1008,6 +1012,28 @@ def _build_apk_unlocked(
     timings["patch"] = max(0, patch_elapsed - int(timings["jsx"] or 0))
     emit_step(CheckResult("patch", "ok", f"HTML patch complete; JSX={patched.report['transform']['jsx'].get('mode', 'none')}"))
 
+    offline_report = offline_bundle_module.disabled_report()
+    build_html_bytes = patched.html_bytes
+    offline_assets: dict[str, bytes] = {}
+    if options.offline_bundle:
+        bundle_result = offline_bundle_module.bundle_html(
+            patched.html,
+            # Relative project files are already packaged locally; only absolute
+            # allowlisted CDN references should be fetched from the HTML entry.
+            base_url="https://c2a.invalid/",
+        )
+        offline_bundle_module.require_complete(bundle_result)
+        offline_report = bundle_result.report["offline"]
+        build_html_bytes = bundle_result.html.encode("utf-8")
+        offline_assets = bundle_result.assets
+        emit_step(
+            CheckResult(
+                "offline_bundle",
+                "ok",
+                f"Bundled {len(offline_assets)} CDN resources; {offline_report.get('total_bytes', 0)} bytes downloaded.",
+            )
+        )
+
     theme = patched.report["theme"]
     icon_background = bg_override or theme["color"]
     icon_started = time.perf_counter()
@@ -1072,6 +1098,7 @@ def _build_apk_unlocked(
             input_path=str(input_path),
             analysis=analysis,
             patched=patched,
+            offline_report=offline_report,
             warnings=warnings,
             icon_info=icon_info,
             apk_info=None,
@@ -1122,7 +1149,7 @@ def _build_apk_unlocked(
     work_root = Path(options.work_root).expanduser() if options.work_root else None
     with _work_directory(build_id, keep=options.keep_work, root=work_root) as work:
         if options.keep_work:
-            (work / "index.html").write_bytes(patched.html_bytes)
+            (work / "index.html").write_bytes(build_html_bytes)
             (work / "c2a_config.json").write_bytes(patched.config_bytes)
         unsigned_apk = work / "unsigned.apk"
         aligned_apk = work / "aligned.apk"
@@ -1131,9 +1158,20 @@ def _build_apk_unlocked(
         project_entries: dict[str, tuple[bytes, str]] = {}
         if is_project_input:
             index_html = _project_bootstrap(entry_path)
-            project_entries = _project_asset_entries(project_data.files, entry_path, patched.html_bytes)
+            project_entries = _project_asset_entries(project_data.files, entry_path, build_html_bytes)
+            entry_directory = posixpath.dirname(entry_path)
+            for relative, contents in offline_assets.items():
+                project_relative = posixpath.join(entry_directory, relative) if entry_directory else relative
+                archive_path = f"assets/app/{project_relative}"
+                if archive_path in project_entries:
+                    raise C2AError("E0201", f"Offline bundle path conflicts with a project file: {project_relative}")
+                project_entries[archive_path] = (contents, "deflate")
         else:
-            index_html = patched.html_bytes
+            index_html = build_html_bytes
+            project_entries = {
+                f"assets/{relative}": (contents, "deflate")
+                for relative, contents in offline_assets.items()
+            }
         replacements: dict[str, tuple[bytes, str]] = {
             "AndroidManifest.xml": (replacements_manifest, "deflate"),
             "assets/index.html": (index_html, "deflate"),
@@ -1248,6 +1286,7 @@ def _build_apk_unlocked(
             input_path=str(input_path),
             analysis=analysis,
             patched=patched,
+            offline_report=offline_report,
             warnings=warnings,
             icon_info=icon_info,
             apk_info=apk_info,

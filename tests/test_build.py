@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 from c2a import build as build_module
+from c2a import offline_bundle as offline_bundle_module
 from c2a import project as project_module
 from c2a import state
 from c2a.apk import verify_alignment, verify_apk
@@ -18,6 +19,7 @@ from c2a.apk.tools import find_tool
 from c2a.apk.verify import _PACKAGE_RE as VERIFY_PACKAGE_RE
 from c2a.apk.zipops import rewrite_zip
 from c2a.build import (
+    BuildOptions,
     _project_asset_entries,
     _project_bootstrap,
     _saved_version_code,
@@ -169,10 +171,80 @@ def test_build_parser_exposes_canonical_command_and_defaults() -> None:
     assert args.jsx == "auto"
     assert args.react == "auto"
     assert args.out == "./out"
+    assert args.offline_bundle is False
+    assert _parser().parse_args(["build", str(FIXTURE), "--offline-bundle"]).offline_bundle is True
     entry_args = _parser().parse_args(["build", str(FIXTURE), "--name", "앱", "--entry", "sub/game.html"])
     assert entry_args.entry == "sub/game.html"
     with pytest.raises(SystemExit):
         _parser().parse_args(["build", str(FIXTURE), "--name", "앱", "--icon", "a.png", "--emoji", "🎨"])
+
+
+def test_build_default_does_not_call_bundler_and_reports_disabled_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("offline_bundle=false must not call the network bundler")
+
+    monkeypatch.setattr(offline_bundle_module, "bundle_html", forbidden)
+    result = build_module._build_apk_unlocked(
+        BuildOptions(
+            input_path=str(FIXTURE),
+            name="Offline default",
+            package=package_for_name("Offline default"),
+            dry_run=True,
+            out=str(tmp_path / "out"),
+        )
+    )
+
+    assert result.report["offline"]["enabled"] is False
+    assert result.report["offline"]["requests"] == 0
+    assert result.report["offline"]["downloads"] == []
+
+
+def test_offline_bundle_failure_stops_build_before_any_apk_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    out = tmp_path / "out"
+
+    def unresolved(html: str, **_kwargs):
+        return offline_bundle_module.BundleResult(
+            html,
+            {"c2a-offline-assets/partial.js": b"partial"},
+            {
+                "schema": 1,
+                "offline": {
+                    "enabled": True,
+                    "user_agent": offline_bundle_module.CHROME_USER_AGENT,
+                    "unresolved": [{"url": "https://cdnjs.cloudflare.com/app.js", "reason": "mock failure"}],
+                    "warnings": [],
+                    "downloads": [],
+                    "removed_sri": [],
+                    "removed_attributes": [],
+                    "total_bytes": 0,
+                    "requests": 1,
+                    "limit_exceeded": "mock failure",
+                },
+            },
+        )
+
+    monkeypatch.setattr(offline_bundle_module, "bundle_html", unresolved)
+    with pytest.raises(C2AError, match="Offline CDN bundling") as caught:
+        build_module._build_apk_unlocked(
+            BuildOptions(
+                input_path=str(FIXTURE),
+                name="Offline failure",
+                package=package_for_name("Offline failure"),
+                offline_bundle=True,
+                out=str(out),
+            )
+        )
+
+    assert caught.value.offline_report["unresolved"][0]["reason"] == "mock failure"
+    assert not out.exists()
+    assert not list(tmp_path.rglob("*.apk"))
 
 
 def test_cli_dry_run_accepts_folder_and_zip_with_explicit_nested_entry(

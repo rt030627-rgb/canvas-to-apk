@@ -44,7 +44,9 @@ class DesktopJob:
     lang: str
     created_at: float
     status: str = "queued"
-    error: dict[str, str] | None = None
+    error: dict[str, Any] | None = None
+    offline_bundle: bool = False
+    offline_report: dict[str, Any] | None = None
     result_path: Path | None = None
     future: Future[Any] | None = None
 
@@ -79,6 +81,7 @@ class DesktopJobManager:
         platform: str,
         format: str,
         lang: str | None = None,
+        offline_bundle: bool = False,
     ) -> DesktopJob:
         # Reuse the project's path, size, duplicate and entry validation for every
         # desktop input, while keeping the resulting package separate from APK.
@@ -96,6 +99,8 @@ class DesktopJobManager:
             raise C2AError("E0104", "A desktop identifier is required.")
         if platform not in {"windows", "linux"}:
             raise C2AError("E0104", "Unsupported desktop platform.")
+        if type(offline_bundle) is not bool:
+            raise C2AError("E0104", "offline_bundle must be a boolean.")
         if format not in {"folder", "zip", "tar.gz"}:
             raise C2AError("E0104", "Unsupported desktop output format.")
         selected_lang = resolve_language(lang) if lang is not None else "en"
@@ -111,7 +116,17 @@ class DesktopJobManager:
             (directory / "input.html").write_bytes(project.files[project.entry_path])
             created_at = time.time()
             (directory / ".created_at").write_text(str(created_at), encoding="ascii")
-            job = DesktopJob(job_id, directory, name.strip(), desktop_id.strip(), platform, format, selected_lang, created_at)
+            job = DesktopJob(
+                job_id,
+                directory,
+                name.strip(),
+                desktop_id.strip(),
+                platform,
+                format,
+                selected_lang,
+                created_at,
+                offline_bundle=offline_bundle,
+            )
             self._jobs[job_id] = job
             job.future = self._executor.submit(self._run, job, project, icon_bytes)
             return job
@@ -137,6 +152,7 @@ class DesktopJobManager:
             "output_path": output_path,
             "lang": job.lang,
             "icon_bytes": icon_bytes,
+            "offline_bundle": job.offline_bundle,
         }
         try:
             signature = inspect.signature(exporter)
@@ -151,6 +167,9 @@ class DesktopJobManager:
         token = set_language(job.lang)
         try:
             result = self._run_exporter(job, project, icon_bytes)
+            offline_report = getattr(result, "offline_report", None)
+            if isinstance(offline_report, dict):
+                job.offline_report = offline_report
             expected = job.directory / ("output.tar.gz" if job.format == "tar.gz" else "output.zip" if job.format == "zip" else "output")
             if result is None:
                 candidate = expected
@@ -184,6 +203,9 @@ class DesktopJobManager:
             code = str(getattr(exc, "code", "E0001"))
             message = str(getattr(exc, "msg", str(exc))) or type(exc).__name__
             job.error = {"code": code, "message": message}
+            offline_report = getattr(exc, "offline_report", None)
+            if isinstance(offline_report, dict):
+                job.offline_report = offline_report
             job.status = "error"
         finally:
             reset_language(token)
@@ -196,6 +218,8 @@ class DesktopJobManager:
         result: dict[str, Any] = {"id": job.id, "status": job.status}
         if job.error is not None:
             result["error"] = dict(job.error)
+        if job.offline_report is not None:
+            result["report"] = {"offline": job.offline_report}
         return result
 
     def wait(self, job_id: str, timeout: float = 10.0) -> DesktopJob | None:

@@ -231,7 +231,11 @@ def _job_build_process(
         code = getattr(exc, "code", "E0001")
         message = getattr(exc, "msg", str(exc)) or str(exc)
         try:
-            _atomic_json(result_path, {"ok": False, "error": {"code": str(code), "message": str(message)}})
+            error = {"code": str(code), "message": str(message)}
+            offline_report = getattr(exc, "offline_report", None)
+            if isinstance(offline_report, dict):
+                error["offline_report"] = offline_report
+            _atomic_json(result_path, {"ok": False, "error": error})
         except OSError:
             pass
     finally:
@@ -301,7 +305,8 @@ class Job:
     progress: int = 0
     report: dict[str, Any] | None = None
     apk_path: Path | None = None
-    error: dict[str, str] | None = None
+    error: dict[str, Any] | None = None
+    offline_report: dict[str, Any] | None = None
     events: list[dict[str, Any]] = field(default_factory=list)
     future: Future[dict[str, Any]] | None = None
     worker_pid: int | None = None
@@ -551,14 +556,28 @@ class JobManager:
             error = result.get("error") or {}
             code = str(error.get("code") or "E0001")
             message = str(error.get("message") or f"The worker process exited unexpectedly (exit={result.get('exitcode')}).")
-            self._fail_locked(job, code, message)
+            offline_report = error.get("offline_report")
+            self._fail_locked(
+                job,
+                code,
+                message,
+                offline_report=offline_report if isinstance(offline_report, dict) else None,
+            )
 
-    def _fail_locked(self, job: Job, code: str, message: str) -> None:
+    def _fail_locked(
+        self,
+        job: Job,
+        code: str,
+        message: str,
+        *,
+        offline_report: dict[str, Any] | None = None,
+    ) -> None:
         if job.status in {"done", "error"}:
             return
         job.status = "error"
         message = translate(message, job.lang)
         job.error = {"code": code, "message": message}
+        job.offline_report = offline_report
         self._publish_locked(
             job,
             "error",
@@ -566,6 +585,7 @@ class JobManager:
             progress=job.progress,
             code=code,
             message=message,
+            offlineReport=offline_report,
         )
         self._publish_locked(job, "done", step="done", status="error", progress=job.progress)
 
@@ -671,6 +691,8 @@ class JobManager:
                 result["report"] = job.report
             if job.error is not None:
                 result["error"] = dict(job.error)
+            if job.offline_report is not None:
+                result["report"] = {"offline": job.offline_report}
             return result
 
     def events_since(self, job_id: str, offset: int, timeout: float = 15.0) -> tuple[list[dict[str, Any]], bool]:

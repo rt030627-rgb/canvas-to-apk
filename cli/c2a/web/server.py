@@ -86,6 +86,7 @@ _ALLOWED_OPTIONS = {
     "virtual_dpad",
     "explicit_option_keys",
     "version_code",
+    "offline_bundle",
 }
 
 
@@ -243,7 +244,7 @@ def _options_from_payload(value: Any) -> dict[str, Any]:
         if not isinstance(options["select_scope"], list) or not all(isinstance(item, str) for item in options["select_scope"]):
             raise C2AError("E0104", "select_scope must be an array of strings.", "Check the option values.")
         options["select_scope"] = tuple(options["select_scope"])
-    for key in ("keep_screen_on", "media_autoplay", "virtual_dpad"):
+    for key in ("keep_screen_on", "media_autoplay", "virtual_dpad", "offline_bundle"):
         if key in options and type(options[key]) is not bool:
             raise C2AError("E0104", f"{key} must be a boolean.", "Check the option values.")
     if "version_code" in options and (
@@ -1529,6 +1530,7 @@ def create_app(
         project_files = None
         entry_path = None
         icon_bytes = None
+        offline_bundle = False
         if content_type.startswith("application/json"):
             try:
                 payload = await request.json()
@@ -1554,6 +1556,10 @@ def create_app(
             platform = form.get("platform")
             output_format = form.get("format")
             lang = form.get("lang")
+            offline_value = form.get("offline_bundle", "false")
+            if offline_value not in {"true", "false"}:
+                return _error("E0104", "offline_bundle must be a boolean.", 422)
+            offline_bundle = offline_value == "true"
             icon_upload = form.get("icon")
             if icon_upload is not None and hasattr(icon_upload, "read"):
                 icon_bytes = await icon_upload.read(MAX_ICON_BYTES + 1)
@@ -1569,6 +1575,9 @@ def create_app(
             platform = payload.get("platform")
             output_format = payload.get("format")
             lang = payload.get("lang")
+            offline_bundle = payload.get("offline_bundle", False)
+            if type(offline_bundle) is not bool:
+                return _error("E0104", "offline_bundle must be a boolean.", 422)
         try:
             job = app.state.desktop_jobs.submit(
                 html=html,
@@ -1580,6 +1589,7 @@ def create_app(
                 platform=platform,
                 format=output_format,
                 lang=lang,
+                offline_bundle=offline_bundle,
             )
         except C2AError as exc:
             return _error(exc.code, translate(exc.msg), 429 if exc.code == "E0701" else 422)

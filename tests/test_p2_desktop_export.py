@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from c2a import desktop_export as desktop_export_module
+from c2a import offline_bundle as offline_bundle_module
 from c2a.desktop_export import export_desktop
 from c2a.errors import C2AError
 from PIL import Image
@@ -75,6 +77,70 @@ def test_windows_zip_calls_desktop_patch_and_reencodes_icon(tmp_path: Path, monk
         assert archive.read("app/www/assets/data.txt") == b"asset"
         assert archive.read("app/desktop.json") == b'{"entry":"index.html","id":"demo","name":"Demo"}\n'
         assert archive.read("app/icon.png").startswith(b"\x89PNG")
+
+
+def test_desktop_opt_in_packages_offline_asset_and_report_with_mock_transport(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    template, _ = _template(tmp_path, platform="windows")
+    url = "https://cdnjs.cloudflare.com/ajax/libs/demo/1/app.js"
+    body = b"window.offlineReady=true;"
+    client = offline_bundle_module.MockResponseClient(
+        {url: offline_bundle_module.ClientResponse(200, {"Content-Type": "text/javascript"}, body)}
+    )
+
+    class Result:
+        html_bytes = f'<script src="{url}"></script>'.encode()
+
+    original_bundle = desktop_export_module.offline_bundle_module.bundle_html
+    monkeypatch.setattr(desktop_export_module, "patch_html", lambda *_args, **_kwargs: Result())
+    monkeypatch.setattr(
+        desktop_export_module.offline_bundle_module,
+        "bundle_html",
+        lambda html, **kwargs: original_bundle(html, client=client, **kwargs),
+    )
+    output = tmp_path / "offline.zip"
+    result = export_desktop(
+        _files(), "index.html", output, platform="windows", format="zip",
+        desktop_id="offline", name="Offline", template_root=template, offline_bundle=True,
+    )
+
+    assert result.offline_report["enabled"] is True
+    assert result.offline_report["downloads"][0]["original_url"] == url
+    assert result.offline_report["downloads"][0]["content_sha256"] == hashlib.sha256(body).hexdigest()
+    with zipfile.ZipFile(output) as archive:
+        entry = archive.read("app/www/index.html").decode()
+        asset_path = result.offline_report["downloads"][0]["local_path"]
+        assert url not in entry
+        assert asset_path in entry
+        assert archive.read(f"app/www/{asset_path}") == body
+
+
+def test_desktop_offline_bundle_failure_does_not_emit_partial_archive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    template, _ = _template(tmp_path, platform="windows")
+    url = "https://cdnjs.cloudflare.com/ajax/libs/demo/1/missing.js"
+    client = offline_bundle_module.MockResponseClient({})
+
+    class Result:
+        html_bytes = f'<script src="{url}"></script>'.encode()
+
+    original_bundle = desktop_export_module.offline_bundle_module.bundle_html
+    monkeypatch.setattr(desktop_export_module, "patch_html", lambda *_args, **_kwargs: Result())
+    monkeypatch.setattr(
+        desktop_export_module.offline_bundle_module,
+        "bundle_html",
+        lambda html, **kwargs: original_bundle(html, client=client, **kwargs),
+    )
+    output = tmp_path / "partial.zip"
+    with pytest.raises(C2AError, match="Offline CDN bundling") as caught:
+        export_desktop(
+            _files(), "index.html", output, platform="windows", format="zip",
+            desktop_id="offline", name="Offline", template_root=template, offline_bundle=True,
+        )
+    assert caught.value.offline_report["unresolved"][0]["url"] == url
+    assert not output.exists()
 
 
 @pytest.mark.parametrize(

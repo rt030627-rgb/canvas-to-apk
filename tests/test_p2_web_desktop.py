@@ -5,6 +5,7 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
+from c2a.errors import C2AError
 from c2a.web.desktop_jobs import DesktopJobManager
 from c2a.web.server import create_app
 from fastapi.testclient import TestClient
@@ -24,7 +25,7 @@ def test_desktop_multipart_project_preserves_assets_and_icon_in_download(
     calls: list[dict[str, object]] = []
 
     def fake_export(project_files, entry_path, output_path, icon_bytes=None, **kwargs):
-        calls.append({"files": dict(project_files), "entry": entry_path, "icon": icon_bytes})
+        calls.append({"files": dict(project_files), "entry": entry_path, "icon": icon_bytes, "offline_bundle": kwargs.get("offline_bundle", False)})
         output_path.mkdir(parents=True)
         (output_path / "app" / "www" / "assets").mkdir(parents=True)
         (output_path / "app" / "www" / "index.html").write_bytes(project_files[entry_path])
@@ -79,6 +80,77 @@ def test_desktop_multipart_project_preserves_assets_and_icon_in_download(
             assert json_from_bytes(archive.read("output/app/desktop.json"))["entry"] == "index.html"
     assert calls[0]["files"]["assets/app.js"] == javascript
     assert calls[0]["icon"] == icon_buffer.getvalue()
+    assert calls[0]["offline_bundle"] is False
+
+
+def test_desktop_api_opt_in_success_and_failure_keep_offline_reports(tmp_path: Path) -> None:
+    calls: list[bool] = []
+    failure_report = {
+        "enabled": True,
+        "user_agent": "Chrome/131.0.0.0",
+        "unresolved": [{"url": "https://cdnjs.cloudflare.com/missing.js", "reason": "mock failure"}],
+        "warnings": [],
+        "downloads": [],
+    }
+
+    def fake_export(project_files, entry_path, output_path, *, offline_bundle=False, **_kwargs):
+        calls.append(offline_bundle)
+        if len(calls) == 2:
+            error = C2AError("E0201", "Offline bundle failed.")
+            error.offline_report = failure_report
+            raise error
+        output_path.mkdir(parents=True)
+        return SimpleNamespace(
+            output_path=output_path,
+            offline_report={"enabled": offline_bundle, "warnings": [], "downloads": []},
+        )
+
+    manager = DesktopJobManager(tmp_path / "jobs", export_callable=fake_export)
+    app = create_app(
+        host="127.0.0.1",
+        port=9000,
+        token=TOKEN,
+        storage_root=tmp_path / "web",
+        desktop_job_manager=manager,
+    )
+    with TestClient(app, base_url=BASE) as client:
+        first = client.post(
+            "/api/desktop/jobs",
+            headers=_headers(),
+            json={
+                "html": "<html><body>ok</body></html>",
+                "name": "Offline desktop",
+                "desktop_id": "offline",
+                "platform": "windows",
+                "format": "folder",
+                "offline_bundle": True,
+            },
+        )
+        assert first.status_code == 202
+        first_id = first.json()["id"]
+        assert manager.wait(first_id, timeout=10).status == "done"
+        first_snapshot = client.get(f"/api/desktop/jobs/{first_id}", headers=_headers()).json()
+        assert first_snapshot["report"]["offline"]["enabled"] is True
+
+        second = client.post(
+            "/api/desktop/jobs",
+            headers=_headers(),
+            json={
+                "html": "<html><body>fail</body></html>",
+                "name": "Offline desktop failure",
+                "desktop_id": "offline-fail",
+                "platform": "windows",
+                "format": "folder",
+                "offline_bundle": True,
+            },
+        )
+        assert second.status_code == 202
+        second_id = second.json()["id"]
+        assert manager.wait(second_id, timeout=10).status == "error"
+        second_snapshot = client.get(f"/api/desktop/jobs/{second_id}", headers=_headers()).json()
+        assert second_snapshot["report"]["offline"]["unresolved"] == failure_report["unresolved"]
+        assert not (manager.get(second_id).directory / "output").exists()
+    assert calls == [True, True]
 
 
 def json_from_bytes(data: bytes) -> dict[str, str]:
