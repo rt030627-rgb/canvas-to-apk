@@ -99,3 +99,10 @@
 | Linux `libwebkit2gtk-4.1` 미설치 환경 | 미실행 | 후속 실기 확인 필요 |
 
 이 재게이트 결과는 위에 기록된 Android P0 및 기타 실기 항목의 상태를 변경하지 않는다. 미실행 네 항목은 계속 미실행으로 둔다.
+
+## Gate 4 실기 통과 — 2026-12-18 (소유자 보고)
+
+- 환경: Windows 11 소유자 PC + Samsung SM-S942N, 기준 커밋 `e5bd576529759eab6d492dca98de60b8e9362eb4`.
+- 실행 명령: `uv run c2a build .\spikes\p3-cdn-offline-bundle\fixtures\tailwind-play-cdn.html --offline-bundle --fresh-package --out p3-tailwind.apk`.
+- 결과: APK 빌드 및 설치 성공. 앱을 열지 않고 비행기 모드로 전환한 뒤 첫 실행에서 Tailwind 스타일이 정상 적용된 것을 소유자 스크린샷으로 확인했다.
+- 상태: **PASS — 소유자 보고 실기 결과**. CI 자동 검증과 구분해 기록하며, 보고된 범위 밖의 동작은 주장하지 않는다.
