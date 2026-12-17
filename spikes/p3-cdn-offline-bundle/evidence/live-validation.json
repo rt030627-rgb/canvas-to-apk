@@ -1,0 +1,104 @@
+{
+  "recorded_at_utc": "2026-12-17T08:47:31.326179+00:00",
+  "repository": "rt030627-rgb/canvas-to-apk",
+  "commit": "uncommitted-worktree-based-on-13eaa9f0cbc6d2688ecf0e5a7e587a184fbff6d1",
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-6.18.38+-x86_64-with-glibc2.39",
+    "chromium_executable": "/usr/bin/chromium"
+  },
+  "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "gate_1_tailwind": {
+    "source_fixture": "spikes/p3-cdn-offline-bundle/fixtures/tailwind-play-cdn.html",
+    "report": {
+      "schema": 1,
+      "offline": {
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "unresolved": [],
+        "downloads": [
+          {
+            "url": "https://cdn.tailwindcss.com?plugins=forms",
+            "host": "cdn.tailwindcss.com",
+            "status": 200,
+            "bytes": 417708,
+            "content_sha256": "a90e9cc52f24b40f704ae5fd47310bd6493267c2d6f3b7cb2cc0621a48cb3811",
+            "local_path": "assets/59c0d9e5dac9c897-resource.bin",
+            "removed_sri": [],
+            "removed_attributes": [],
+            "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          }
+        ],
+        "total_bytes": 417708,
+        "requests": 2,
+        "elapsed_seconds": 5.373,
+        "tailwind_play_cdn_dev_only": true
+      }
+    },
+    "offline_render": {
+      "offline_mode": true,
+      "requested_urls": [
+        "file:///tmp/c2a-p3-live-validation-20261217-final/tailwind/index.html",
+        "file:///tmp/c2a-p3-live-validation-20261217-final/tailwind/assets/59c0d9e5dac9c897-resource.bin"
+      ],
+      "non_file_requests": [],
+      "console_errors": [],
+      "page_errors": [],
+      "render_observation": {
+        "background": "rgb(37, 99, 235)",
+        "padding": "24px"
+      }
+    },
+    "render_gate": "PASS",
+    "play_cdn_notice": "development only; not for production"
+  },
+  "gate_2_sri_resource": {
+    "source_fixture": "spikes/p3-cdn-offline-bundle/fixtures/bootstrap-sri.html",
+    "report": {
+      "schema": 1,
+      "offline": {
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "unresolved": [],
+        "downloads": [
+          {
+            "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css",
+            "host": "cdn.jsdelivr.net",
+            "status": 200,
+            "bytes": 232360,
+            "content_sha256": "9caac977a0af0c2229abd397eee3345899c4020da2a1a0b711c1cc543fe3719d",
+            "local_path": "assets/2ce54ba03fab8cd0-bootstrap.min.css",
+            "removed_sri": [
+              "sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+            ],
+            "removed_attributes": [
+              "crossorigin"
+            ],
+            "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "sri_verified": true
+          }
+        ],
+        "total_bytes": 232360,
+        "requests": 1,
+        "elapsed_seconds": 0.082,
+        "tailwind_play_cdn_dev_only": false
+      }
+    },
+    "offline_render": {
+      "offline_mode": true,
+      "requested_urls": [
+        "file:///tmp/c2a-p3-live-validation-20261217-final/sri/index.html",
+        "file:///tmp/c2a-p3-live-validation-20261217-final/sri/assets/2ce54ba03fab8cd0-bootstrap.min.css"
+      ],
+      "non_file_requests": [],
+      "console_errors": [],
+      "page_errors": [],
+      "render_observation": {
+        "paddingLeft": "12px",
+        "buttonColor": "#fff"
+      }
+    },
+    "sri_gate": "PASS",
+    "render_gate": "PASS",
+    "source_reference": "https://getbootstrap.com/docs/5.3/getting-started/introduction/"
+  },
+  "gate_4_android_device_airplane_mode": "미실행(본구현 후 Android 실기 대기)"
+}
