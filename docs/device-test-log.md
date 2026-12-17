@@ -80,3 +80,22 @@
 | 새 앱 및 `[APK 만들기]` 완료 직후 `[빌드 및 설치]` 정상 동작 | PASS — 소유자 보고 | 2026-12-16, Windows + Samsung SM-S942N |
 
 이 보완 결과는 위 표의 미실행 세 항목(Windows 릴리스 인스톨러 설치·실행·삭제 스모크, WebView `localStorage` 삭제·재설치, 패키징된 Tauri 앱에서 휴대폰으로 QR 다운로드·설치 E2E)과 P0 G0-4/G0-5 상태를 변경하지 않는다.
+
+## P2 Windows 11 제품 실기 재게이트 — 2026-12-17 (소유자 보고)
+
+- 환경: Windows 11 소유자 PC, 커밋 `ef2cec9b191a3650be8ed5f3f5c4b42ddec3762a`; `c2a-desktop.exe` SHA-256 `c9a62e6a4ba3e180aac3e3e58522d3f09eb732842d14c3dc82a6c9d453bb8bd8`.
+- 픽스처: `fixtures/05-localstorage-csv.html`, `--desktop-id test-app-a`.
+- 아래 결과는 소유자 보고이며 별도 로그나 화면 캡처를 대조하거나 이 환경에서 재실행한 결과가 아니다.
+
+| 확인 항목 | 상태 | 근거 |
+|---|---|---|
+| 앱 정상 실행 및 창 제목 `Test App A` 표시 | PASS — 소유자 보고 | `WebView2Loader.dll` 오류 해소 확인 |
+| 할 일 추가 후 Export CSV 다운로드 | PASS — 소유자 보고 | 다운로드 성공 |
+| 창 닫고 재실행 후 `localStorage` 유지 | PASS — 소유자 보고 | 재실행 후 값 유지 |
+| `app/desktop.json`의 `id`를 `"../bad"`로 변경한 경우 Windows 오류 대화상자 표시 | PASS — 소유자 보고 | 무음 종료 해소 확인 |
+| `test-app-b` 저장소 격리 | 미실행 | 후속 실기 확인 필요 |
+| 같은 앱 이중 실행 | 미실행 | 후속 실기 확인 필요 |
+| ZIP/MOTW SmartScreen | 미실행 | 후속 실기 확인 필요 |
+| Linux `libwebkit2gtk-4.1` 미설치 환경 | 미실행 | 후속 실기 확인 필요 |
+
+이 재게이트 결과는 위에 기록된 Android P0 및 기타 실기 항목의 상태를 변경하지 않는다. 미실행 네 항목은 계속 미실행으로 둔다.
