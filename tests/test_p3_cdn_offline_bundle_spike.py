@@ -41,3 +41,18 @@ def test_spike_external_css_url_is_relative_to_css_asset_directory() -> None:
     assert f'url(&#34;assets/{Path(image_path).name}&#34;)' in result.html
     assert "assets/assets/" not in result.html
     assert len(result.assets) == 2
+
+
+def test_spike_keeps_crossorigin_when_sri_is_absent() -> None:
+    url = "https://cdnjs.cloudflare.com/ajax/libs/demo/1/library.js"
+    html = f'<script src="{url}" crossorigin="anonymous"></script>'
+    client = spike.MockResponseClient(
+        {url: spike.ClientResponse(200, {"Content-Type": "text/javascript"}, b"window.ok=true;")}
+    )
+
+    result = spike.bundle_html(html, client=client)
+
+    assert result.successful
+    assert 'crossorigin="anonymous"' in result.html
+    offline = result.report["offline"]
+    assert offline["downloads"][0]["removed_attributes"] == []

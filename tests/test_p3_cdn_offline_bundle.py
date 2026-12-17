@@ -168,6 +168,22 @@ def test_sri_sha384_passes_before_local_rewrite_and_is_reported() -> None:
     assert record["sri_verified"] is True
 
 
+def test_crossorigin_is_preserved_when_resource_has_no_sri() -> None:
+    script_url = "https://cdnjs.cloudflare.com/ajax/libs/demo/1/library.js"
+    style_url = "https://cdn.jsdelivr.net/npm/demo@1.0.0/dist/library.css"
+    cases = (
+        (script_url, html_for(script_url, crossorigin="anonymous"), b"window.ok=true;"),
+        (style_url, f'<link rel="stylesheet" href="{style_url}" crossorigin="anonymous">', b".ok{color:green}"),
+    )
+    for url, html, body in cases:
+        client = bundler.MockResponseClient({url: response(body)})
+        result = bundler.bundle_html(html, client=client)
+        assert result.successful
+        assert 'crossorigin="anonymous"' in result.html
+        assert offline_report(result)["removed_attributes"] == []
+        assert offline_report(result)["removed_sri"] == []
+
+
 def test_sri_mismatch_or_unsupported_algorithm_fails_closed_without_rewrite() -> None:
     url = "https://cdnjs.cloudflare.com/ajax/libs/demo/1/library.js"
     body = b"window.libraryReady=true;"

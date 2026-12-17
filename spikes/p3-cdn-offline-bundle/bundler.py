@@ -679,7 +679,7 @@ class _HTMLRewriter(HTMLParser):
                             replacements["src"] = local
                             if normalized.get("integrity"):
                                 removals.add("integrity")
-                            if normalized.get("crossorigin") is not None:
+                            if normalized.get("integrity") and normalized.get("crossorigin") is not None:
                                 removals.add("crossorigin")
                                 self.bundler._record_removed_attribute(absolute, "crossorigin")
         elif tag.lower() == "link":
@@ -695,7 +695,7 @@ class _HTMLRewriter(HTMLParser):
                         replacements["href"] = local
                         if normalized.get("integrity"):
                             removals.add("integrity")
-                        if normalized.get("crossorigin") is not None:
+                        if normalized.get("integrity") and normalized.get("crossorigin") is not None:
                             removals.add("crossorigin")
                             self.bundler._record_removed_attribute(absolute, "crossorigin")
         style = normalized.get("style")
