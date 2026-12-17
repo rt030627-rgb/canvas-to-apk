@@ -112,6 +112,9 @@ pub fn resolve_asset_path(www_root: &Path, uri_path: &str) -> Result<PathBuf, As
         root.join(relative)
     };
     let resolved = requested.canonicalize().map_err(|_| AssetError::NotFound)?;
+    if relative.ends_with('/') && !resolved.is_dir() {
+        return Err(AssetError::NotFound);
+    }
     let resolved = if resolved.is_dir() {
         resolved
             .join("index.html")
