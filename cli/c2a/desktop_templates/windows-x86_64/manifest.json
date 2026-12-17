@@ -6,9 +6,9 @@
   "files": [
     {
       "path": "c2a-desktop.exe",
-      "sha256": "3de69fc503abef7f7cb55a8888a306d79ed29e2701d3009c119aa2000adf78cc",
-      "executable": true,
-      "size": 25079597
+      "sha256": "c9a62e6a4ba3e180aac3e3e58522d3f09eb732842d14c3dc82a6c9d453bb8bd8",
+      "size": 8809984,
+      "executable": true
     }
   ]
 }
