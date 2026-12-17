@@ -197,6 +197,14 @@ def test_desktop_json_single_html_request_is_supported(tmp_path: Path) -> None:
         assert status.json()["status"] == "done", status.json()
 
 
+def test_desktop_id_ui_warns_that_apps_can_share_webview_storage() -> None:
+    html = (Path(__file__).resolve().parents[1] / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    english = "Different apps with the same desktop ID share WebView storage (including localStorage). Use a different ID for each app to keep their data separate."
+    korean = "desktop ID가 같은 서로 다른 앱은 WebView 저장소(localStorage 등)를 공유합니다. 앱별 데이터를 분리하려면 각 앱에 서로 다른 ID를 사용하세요."
+    assert f'data-i18n-source="{english}"' in html
+    assert korean in html
+
+
 def test_desktop_job_rejects_exporter_result_without_a_path(tmp_path: Path) -> None:
     manager = DesktopJobManager(tmp_path / "jobs", export_callable=lambda **_kwargs: object())
     try:

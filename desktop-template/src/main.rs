@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use c2a_desktop_template::{read_manifest, resolve_asset_path, resolve_icon_path, AssetError};
+use c2a_desktop_template::{
+    entry_url_path, read_manifest, resolve_asset_path, resolve_icon_path, AssetError,
+};
 use http::{header, Method, Request, Response, StatusCode};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -171,7 +173,8 @@ fn run() -> Result<(), String> {
     let entry = manifest.entry;
     c2a_desktop_template::validate_entry(&entry)
         .map_err(|error| format!("invalid app/desktop.json entry: {error}"))?;
-    let entry_url_path = format!("/{entry}");
+    let entry_url_path = entry_url_path(&entry)
+        .map_err(|error| format!("invalid app/desktop.json entry: {error}"))?;
     resolve_asset_path(&www_root, &entry_url_path)
         .map_err(|error| format!("app/www/entry is unavailable: {error:?}"))?;
     let id = manifest.id;

@@ -99,6 +99,22 @@ pub fn validate_entry(entry: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Return an absolute URL path with each filesystem path segment encoded once.
+/// The manifest keeps the readable POSIX path; URL delimiters are escaped here.
+pub fn entry_url_path(entry: &str) -> Result<String, String> {
+    validate_entry(entry)?;
+    let mut url = url::Url::parse("c2a-desktop://localhost/")
+        .expect("the built-in desktop origin is a valid base URL");
+    {
+        let mut segments = url
+            .path_segments_mut()
+            .map_err(|_| "desktop origin cannot contain path segments".to_owned())?;
+        segments.pop_if_empty();
+        segments.extend(entry.split('/'));
+    }
+    Ok(url.path().to_owned())
+}
+
 pub fn resolve_icon_path(app_dir: &Path) -> Result<PathBuf, AssetError> {
     let root = app_dir.canonicalize().map_err(|_| AssetError::NotFound)?;
     canonical_child(&root, "icon.png")
@@ -187,8 +203,8 @@ fn decode_path(path: &str) -> Result<String, AssetError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        data_directory_for, read_manifest, resolve_asset_path, resolve_icon_path, validate_app_id,
-        validate_entry, AssetError,
+        data_directory_for, entry_url_path, read_manifest, resolve_asset_path, resolve_icon_path,
+        validate_app_id, validate_entry, AssetError,
     };
     use std::fs;
     use tempfile::tempdir;
@@ -362,6 +378,25 @@ mod tests {
         ] {
             assert!(validate_entry(entry).is_err(), "{entry}");
         }
+    }
+
+    #[test]
+    fn entry_url_path_percent_encodes_segments_and_resolves_unicode_assets() {
+        let encoded = entry_url_path("pages/한글 파일 #?%.html").unwrap();
+        assert!(encoded.starts_with("/pages/"));
+        assert!(encoded.contains("%ED%95%9C%EA%B8%80%20%ED%8C%8C%EC%9D%BC"));
+        assert!(encoded.contains("%23%3F%25"));
+
+        let dir = tempdir().unwrap();
+        let www = dir.path().join("www");
+        fs::create_dir_all(www.join("pages")).unwrap();
+        let file = www.join("pages/한글 파일 #%.html");
+        fs::write(&file, "ok").unwrap();
+        let asset_url = entry_url_path("pages/한글 파일 #%.html").unwrap();
+        assert_eq!(
+            resolve_asset_path(&www, &asset_url).unwrap(),
+            file.canonicalize().unwrap()
+        );
     }
 
     #[test]

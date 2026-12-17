@@ -195,7 +195,7 @@ dependencies = [
 
 [[package]]
 name = "c2a-desktop-template"
-version = "0.1.0"
+version = "0.4.0"
 dependencies = [
  "http",
  "percent-encoding",

@@ -85,7 +85,7 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
     section_sequences = [
         tuple(re.findall(r"^## (\d+)\.", text, flags=re.MULTILINE)) for text in (english, korean)
     ]
-    assert section_sequences == [tuple(str(index) for index in range(1, 11))] * 2
+    assert section_sequences == [tuple(str(index) for index in range(1, 12))] * 2
     assert _inspect_codes(english) == EXPECTED_INSPECT_CODES
     assert _inspect_codes(korean) == EXPECTED_INSPECT_CODES
     assert _numeric_facts(english) == _numeric_facts(korean)
@@ -110,8 +110,8 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
 
 def test_known_limitations_describe_shipped_v030_inputs_and_virtual_dpad() -> None:
     english, korean = (path.read_text(encoding="utf-8") for path in DOCS)
-    assert english.splitlines()[0] == "# Known limitations (c2a v0.3.0)"
-    assert korean.splitlines()[0] == "# 알려진 한계 (c2a v0.3.0)"
+    assert english.splitlines()[0] == "# Known limitations (c2a v0.4.0 preparation — unreleased)"
+    assert korean.splitlines()[0] == "# 알려진 한계 (c2a v0.4.0 준비본 — 미발행)"
     for text in (english, korean):
         section = _section(text, 5)
         for limit in ("50MB", "100MB", "30MB", "1,000", "10", "240", "100:1", "1MB"):
@@ -120,8 +120,8 @@ def test_known_limitations_describe_shipped_v030_inputs_and_virtual_dpad() -> No
     assert "독립 HTML 파일, 프로젝트 폴더 또는 ZIP 아카이브" in _section(korean, 5)
     assert "isTrusted === false" in _section(english, 7)
     assert "isTrusted` 값은 `false`" in _section(korean, 7)
-    assert "CDN offline bundling was not included in v0.3.0" in _section(english, 5)
-    assert "CDN 오프라인 번들링은 v0.3.0에 포함되지 않았으며" in _section(korean, 5)
+    assert "CDN bundling runs only when the user explicitly opts in" in _section(english, 5)
+    assert "CDN 번들링은 사용자가 `c2a build` 또는 `c2a desktop`에서 `--offline-bundle`을 명시할 때만 실행됩니다." in _section(korean, 5)
     for stale in (
         "현재 v0.2 빌드는",
         "승인된 v0.3 입력 계약에서는",
@@ -214,12 +214,12 @@ def test_v03_spec_and_known_limitations_share_scope_and_open_status() -> None:
         (
             english,
             ("virtual D-pad", "opt-in overlay", "project folder", "ZIP archive", "isTrusted === false"),
-            "CDN offline bundling was not included in v0.3.0",
+            "CDN bundling runs only when the user explicitly opts in",
         ),
         (
             korean,
             ("가상 D패드", "화면 키보드 조작 기능", "프로젝트 폴더 또는 ZIP 아카이브", "isTrusted"),
-            "CDN 오프라인 번들링은 v0.3.0에 포함되지 않았으며",
+            "CDN 번들링은 사용자가 `c2a build` 또는 `c2a desktop`에서 `--offline-bundle`을 명시할 때만 실행됩니다.",
         ),
     ):
         assert "v0.3.0" in text

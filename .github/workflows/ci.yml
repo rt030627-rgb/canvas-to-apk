@@ -44,20 +44,6 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Install Tauri Linux prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libwebkit2gtk-4.1-dev build-essential curl wget file \
-            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev xvfb
-
-      - name: Test isolated P2 Tauri spike
-        run: |
-          cargo fmt --manifest-path spikes/p2-tauri-template/Cargo.toml -- --check
-          cargo test --locked --manifest-path spikes/p2-tauri-template/Cargo.toml
-          cargo clippy --locked --manifest-path spikes/p2-tauri-template/Cargo.toml --all-targets -- -D warnings
-          cargo build --locked --manifest-path spikes/p2-tauri-template/Cargo.toml
-          xvfb-run -a python3 spikes/p2-tauri-template/scripts/run_linux_smoke.py
-
       - name: Set up Java 17
         uses: actions/setup-java@v6
         with:
@@ -153,65 +139,6 @@ jobs:
       - name: Verify the canonical Android template
         run: uv run --locked python tools/verify_template.py
 
-  p2-spike-windows:
-    name: Build P2 Tauri spike for Windows
-    runs-on: windows-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v7
-
-      - name: Set up Rust stable
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Set up Python for Windows resource icon
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-
-      - name: Generate Windows resource icon from spike PNG
-        run: |
-          python -m pip install --disable-pip-version-check --no-input Pillow==12.3.0
-          python -c "from PIL import Image; Image.open('spikes/p2-tauri-template/icons/icon.png').convert('RGBA').save('spikes/p2-tauri-template/icons/icon.ico', format='ICO', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
-
-      - name: Test isolated P2 Tauri spike
-        run: cargo test --locked --manifest-path spikes/p2-tauri-template/Cargo.toml
-
-      - name: Build release executable
-        run: cargo build --release --locked --manifest-path spikes/p2-tauri-template/Cargo.toml
-
-      - name: Stage Windows spike artifact
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $artifactDir = 'dist-p2-spike-windows'
-          $executable = 'spikes/p2-tauri-template/target/release/c2a-p2-tauri-spike.exe'
-
-          if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-            throw "Expected release executable was not produced: $executable"
-          }
-
-          New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
-          Copy-Item -LiteralPath $executable -Destination (Join-Path $artifactDir 'c2a-p2-tauri-spike.exe')
-          Copy-Item -LiteralPath 'spikes/p2-tauri-template/app' -Destination $artifactDir -Recurse
-
-          $stagedExecutable = Join-Path $artifactDir 'c2a-p2-tauri-spike.exe'
-          $sha256 = (Get-FileHash -LiteralPath $stagedExecutable -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$sha256  c2a-p2-tauri-spike.exe" | Set-Content -LiteralPath (Join-Path $artifactDir 'SHA256SUMS.txt') -Encoding utf8NoBOM
-
-          $sourceFiles = (Get-ChildItem -LiteralPath 'spikes/p2-tauri-template/app' -File -Recurse | Measure-Object).Count
-          $stagedFiles = (Get-ChildItem -LiteralPath (Join-Path $artifactDir 'app') -File -Recurse | Measure-Object).Count
-          if ($sourceFiles -ne $stagedFiles) {
-            throw "Staged app file count ($stagedFiles) does not match source app file count ($sourceFiles)."
-          }
-
-      - name: Upload Windows spike artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: p2-tauri-spike-windows-x64
-          path: dist-p2-spike-windows/
-          if-no-files-found: error
-          retention-days: 14
-
   p2-product-linux:
     name: Build production P2 desktop host for Linux (CI)
     runs-on: ubuntu-latest
@@ -233,6 +160,54 @@ jobs:
           cargo test --locked --manifest-path desktop-template/Cargo.toml
           cargo clippy --locked --manifest-path desktop-template/Cargo.toml --all-targets -- -D warnings
           cargo build --locked --release --manifest-path desktop-template/Cargo.toml
+
+      - name: Stage Linux product template artifact
+        run: |
+          set -euo pipefail
+          artifact_dir='dist-p2-product-linux-x64'
+          built_executable='desktop-template/target/release/c2a-desktop-template'
+          test -f "$built_executable"
+          mkdir -p "$artifact_dir"
+          staged_executable="$artifact_dir/c2a-desktop"
+          cp "$built_executable" "$staged_executable"
+          python3 - "$staged_executable" "$artifact_dir/manifest.json" <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import sys
+
+          executable = pathlib.Path(sys.argv[1])
+          manifest_path = pathlib.Path(sys.argv[2])
+          digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+          run_id = os.environ["GITHUB_RUN_ID"]
+          commit = os.environ["GITHUB_SHA"]
+          manifest = {
+              "schema_version": 1,
+              "platform": "linux",
+              "architecture": "x86_64",
+              "executable": executable.name,
+              "build_provenance": {
+                  "workflow": ".github/workflows/ci.yml",
+                  "run_id": int(run_id),
+                  "source_commit": commit,
+                  "artifact_name": "p2-desktop-template-linux-x64",
+                  "artifact_url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}",
+                  "binary_sha256": digest,
+              },
+              "files": [{"path": executable.name, "sha256": digest, "executable": True}],
+          }
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          PY
+          (cd "$artifact_dir" && sha256sum c2a-desktop > SHA256SUMS.txt)
+
+      - name: Upload Linux product template artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: p2-desktop-template-linux-x64
+          path: dist-p2-product-linux-x64/
+          if-no-files-found: error
+          retention-days: 14
 
   p2-product-windows:
     name: Build production P2 desktop host for Windows (CI)
@@ -275,6 +250,14 @@ jobs:
             platform = 'windows'
             architecture = 'x86_64'
             executable = 'c2a-desktop.exe'
+            build_provenance = [ordered]@{
+              workflow = '.github/workflows/ci.yml'
+              run_id = [long]$env:GITHUB_RUN_ID
+              source_commit = $env:GITHUB_SHA
+              artifact_name = 'p2-desktop-template-windows-x64'
+              artifact_url = "https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+              binary_sha256 = $sha256
+            }
             files = @(
               [ordered]@{
                 path = 'c2a-desktop.exe'

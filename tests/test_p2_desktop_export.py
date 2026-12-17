@@ -79,6 +79,34 @@ def test_windows_zip_calls_desktop_patch_and_reencodes_icon(tmp_path: Path, monk
         assert archive.read("app/icon.png").startswith(b"\x89PNG")
 
 
+def test_export_preserves_unicode_entry_as_raw_posix_path_for_host_url_encoding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    template, _ = _template(tmp_path, platform="windows")
+    entry = "pages/한글 파일 #%.html"
+
+    class Result:
+        html_bytes = b"<html>patched</html>"
+
+    monkeypatch.setattr("c2a.desktop_export.patch_html", lambda *_args, **_kwargs: Result())
+    output = tmp_path / "unicode-entry.zip"
+    export_desktop(
+        {entry: b"<html>source</html>"},
+        entry,
+        output,
+        platform="windows",
+        format="zip",
+        desktop_id="unicode-entry",
+        name="Unicode entry",
+        template_root=template,
+    )
+
+    with zipfile.ZipFile(output) as archive:
+        manifest = json.loads(archive.read("app/desktop.json"))
+        assert manifest["entry"] == entry
+        assert archive.read(f"app/www/{entry}") == b"<html>patched</html>"
+
+
 def test_desktop_opt_in_packages_offline_asset_and_report_with_mock_transport(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -1,4 +1,4 @@
-# 알려진 한계 (c2a v0.3.0)
+# 알려진 한계 (c2a v0.4.0 준비본 — 미발행)
 
 아래 내용은 현재 구현의 경계입니다. inspect 경고가 항상 실행 실패를 뜻하거나 원격 서비스의 접속 가능성을 보장하지는 않습니다. 각 항목에 코드·테스트 링크를 붙였습니다. 2026-12-15와 2026-12-16 Windows + Samsung SM-S942N 결과는 소유자 보고이며, 남은 실기 확인과 허용 위험은 9절과 [실기 테스트 로그](device-test-log.md)에 명시했습니다.
 
@@ -24,7 +24,7 @@ ADB 탐지와 설치는 USB만 지원합니다. 무선 ADB와 logcat 수집/스�
 
 v0.3.0은 독립 HTML 파일, 프로젝트 폴더 또는 ZIP 아카이브를 입력으로 받습니다. 프로젝트 내부의 상대 경로 구조를 보존하고 HTML 원본은 수정하지 않습니다. 프로젝트 루트에 `index.html`만 있으면 진입 파일로 제안할 수 있으며, HTML 파일이 여러 개이거나 다른 조건에서는 사용자가 진입 파일을 명시적으로 선택해야 합니다. 다음 한도 중 하나라도 초과하면 입력을 거부합니다: ZIP 압축 파일 크기 **50MB**, 총 해제 크기 **100MB**, 단일 파일 크기 **30MB**, 총 파일 수 **1,000개**, 디렉터리 중첩 깊이 **10단계**, 프로젝트 내부 상대 경로 길이 **240자**. 해제 크기가 **1MB 초과**인 파일 또는 아카이브의 압축비가 **100:1 초과**이면 거부하며, 더 작은 파일 또는 아카이브에는 압축비 검사를 적용하지 않습니다. ZIP 절대 경로, `..` 경로 탈출, 심볼릭 링크, 정규화 후 중복 경로, 암호화 ZIP, 손상 ZIP은 거부합니다. 프로젝트 루트 밖을 가리키는 참조는 따라가지 않고, 원격 URL을 프로젝트 파일로 가져오지 않으며, 한도 초과나 입력 오류는 부분 입력을 가져오거나 경고 후 계속하지 않고 fail-closed로 거부합니다([프로젝트 로더](../cli/c2a/project.py), [프로젝트 테스트](../tests/test_project.py), [폴더 업로드 테스트](../tests/test_folder_upload_playwright.py)).
 
-외부 CDN 리소스는 계속 원격에 남으므로 CDN에 의존하는 앱은 오프라인에서 해당 리소스를 불러올 수 없습니다. `CDN_DEPENDENCE`는 알려진 CDN 호스트 일부를 인식하는 검사 경고이지 오프라인 캐시나 접속 가능성 확인이 아닙니다. CDN 오프라인 번들링은 v0.3.0에 포함되지 않았으며 별도 스파이크로 남아 있고, 이후 마일스톤 채택 여부를 그 결과를 바탕으로 결정합니다. v0.3.0은 CDN 파일을 내려받거나 번들링하지 않습니다. 클라이언트 HTML/JavaScript에 넣은 키는 앱이나 소스를 볼 수 있는 사람이 추출할 수 있습니다. inspect는 키 필드의 제공자 형태 키에 일치하는 제공자/API 문맥 또는 명시적 API 헤더/query 사용이 있으면 `warn`, 맥락 없는 단독 하드코딩 할당이면 `info`를 표시합니다. 같은 공급자에서 두 형태가 함께 탐지되면 `warn` 한 건만 남으며, 키 값은 출력하지 않습니다. 클라이언트 자격 증명을 비밀로 만들어 주지는 않습니다([빌드 경로](../cli/c2a/build.py), [inspect 구현](../cli/c2a/analyze.py), [inspect 테스트](../tests/test_analyze.py)). 가상 D패드 오버레이는 선택 기능으로 사용할 수 있으며, 키보드 전용 앱을 감지한 `KEYBOARD_ONLY` 경고가 이를 제안해도 자동으로 켜지지 않습니다([오버레이 구현](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/VirtualDpad.kt), [D패드 테스트](../tests/test_virtual_dpad.py), [브라우저 테스트](../tests/test_virtual_dpad_playwright.py)).
+외부 CDN 리소스는 계속 원격에 남으므로 CDN에 의존하는 앱은 오프라인에서 해당 리소스를 불러올 수 없습니다. `CDN_DEPENDENCE`는 알려진 CDN 호스트 일부를 인식하는 검사 경고이지 오프라인 캐시나 접속 가능성 확인이 아닙니다. CDN 번들링은 사용자가 `c2a build` 또는 `c2a desktop`에서 `--offline-bundle`을 명시할 때만 실행됩니다. 허용 목록의 지원 리소스만 내려받으며, 외부 이미지와 미디어는 계속 원격에 남습니다. 처리할 수 없는 URL은 오프라인 보고서에 표시됩니다. 클라이언트 HTML/JavaScript에 넣은 키는 앱이나 소스를 볼 수 있는 사람이 추출할 수 있습니다. inspect는 키 필드의 제공자 형태 키에 일치하는 제공자/API 문맥 또는 명시적 API 헤더/query 사용이 있으면 `warn`, 맥락 없는 단독 하드코딩 할당이면 `info`를 표시합니다. 같은 공급자에서 두 형태가 함께 탐지되면 `warn` 한 건만 남으며, 키 값은 출력하지 않습니다. 클라이언트 자격 증명을 비밀로 만들어 주지는 않습니다([빌드 경로](../cli/c2a/build.py), [inspect 구현](../cli/c2a/analyze.py), [inspect 테스트](../tests/test_analyze.py)). 가상 D패드 오버레이는 선택 기능으로 사용할 수 있으며, 키보드 전용 앱을 감지한 `KEYBOARD_ONLY` 경고가 이를 제안해도 자동으로 켜지지 않습니다([오버레이 구현](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/VirtualDpad.kt), [D패드 테스트](../tests/test_virtual_dpad.py), [브라우저 테스트](../tests/test_virtual_dpad_playwright.py)).
 
 ## 6. Inspect 경고 코드와 근거
 
@@ -55,7 +55,7 @@ v0.3.0은 독립 HTML 파일, 프로젝트 폴더 또는 ZIP 아카이브를 입
 
 ## 8. 의도적으로 열지 않은 설정
 
-v0.3.0은 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 제공하지 않습니다. 빌드 옵션으로 cleartext 예외, mixed content, file/universal access, WebView debugging, JavaScript bridge 노출 확대도 열지 않습니다. 지원되는 선택형 셸 설정은 `keepScreenOn`, `mediaAutoplay`, `virtualDpad`입니다. `virtualDpad`는 화면 키보드 조작 기능이지 일반 WebView 입력이나 보안 설정이 아닙니다([v0.3 규격](v0.3-spec.md), [빌드 옵션](../cli/c2a/build.py), [WebView 셸](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
+v0.4.0 준비본도 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 제공하지 않습니다. 빌드 옵션으로 cleartext 예외, mixed content, file/universal access, WebView debugging, JavaScript bridge 노출 확대도 열지 않습니다. 지원되는 선택형 셸 설정은 `keepScreenOn`, `mediaAutoplay`, `virtualDpad`입니다. `virtualDpad`는 화면 키보드 조작 기능이지 일반 WebView 입력이나 보안 설정이 아닙니다([v0.3 규격](v0.3-spec.md), [빌드 옵션](../cli/c2a/build.py), [WebView 셸](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
 
 ## 9. 검증 기록
 
@@ -63,10 +63,14 @@ v0.3.0은 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 �
 
 ### 2026-12-16 소유자 보고 실기 결과
 
-소유자는 2026-12-16 Windows + Samsung SM-S942N에서 ZIP/폴더 프로젝트 진입 파일 제안·빌드·QR 설치 및 휴대폰의 CSS/JS/SVG 리소스 동작, 가상 D패드 실기 터치(이동·Space 동작·키 고착 없음), 새 앱 생성 후 `[APK 만들기]` 완료 직후 `[빌드 및 설치]` 동작을 통과했다고 보고했습니다. 별도 로그나 화면 캡처로 대조한 결과는 아닙니다. 위에 적힌 v0.3.0 미실행 세 항목과 별도 P0 보류 상태는 변경되지 않습니다.
+소유자는 2026-12-16 Windows + Samsung SM-S942N에서 ZIP/폴더 프로젝트 진입 파일 제안·빌드·QR 설치 및 휴대폰의 CSS/JS/SVG 리소스 동작, 가상 D패드 실기 터치(이동·Space 동작·키 고착 없음), 새 앱 생성 후 `[APK 만들기]` 완료 직후 `[빌드 및 설치]` 동작을 통과했다고 보고했습니다. 별도 로그나 화면 캡처로 대조한 결과는 아닙니다. 위 미실행 세 항목과 별도 P0 보류 상태는 변경되지 않습니다.
 
 ## 10. P2 Windows/Linux 데스크톱 앱 출력
 
-데스크톱 템플릿은 x86_64 Windows 10 1709 이상(WebView2 포함), Windows 11, 그리고 Ubuntu 22.04+, Debian 12+, Fedora 37+ Linux를 대상으로 합니다. Windows 출력은 폴더 또는 ZIP이고, Linux 출력은 `tar.gz`이며 `run-linux.sh`로 실행합니다. 런처는 `libwebkit2gtk-4.1` 설치 여부를 확인하고 없으면 Ubuntu/Debian/Fedora 설치 명령을 안내합니다. 앱의 변경 불가 ID는 WebView 저장소 디렉터리를 고르므로 ID를 바꾸면 별도 저장소 공간이 만들어집니다. Windows 실행 파일 아이콘은 미리 빌드한 `.exe`에 포함되어 있어 내보내기마다 바꿀 수 없습니다. `app/icon.png`는 실행 중 창 아이콘만 바꾸며 `.exe` 파일 아이콘은 바꾸지 않습니다([P2 규격](v0.4-spec.md), [데스크톱 호스트](../desktop-template/src/main.rs), [출력기](../cli/c2a/desktop_export.py), [출력기 테스트](../tests/test_p2_desktop_export.py)).
+데스크톱 템플릿은 x86_64 Windows 10 1709 이상(WebView2 포함), Windows 11, 그리고 Ubuntu 22.04+, Debian 12+, Fedora 37+ Linux를 대상으로 합니다. Windows 출력은 폴더 또는 ZIP이고, Linux 출력은 `tar.gz`이며 `run-linux.sh`로 실행합니다. 런처는 `libwebkit2gtk-4.1` 설치 여부를 확인하고 없으면 Ubuntu/Debian/Fedora 설치 명령을 안내합니다. 앱의 변경 불가 데스크톱 ID는 WebView 저장소 디렉터리를 고릅니다. 서로 다른 앱이 같은 ID를 쓰면 `localStorage` 등 WebView 데이터를 공유할 수 있으므로 데이터를 분리하려면 고유 ID를 사용하세요. ID를 바꾸면 별도 저장소 공간이 선택되어 기존 데이터가 보이지 않을 수 있습니다. Windows 실행 파일 아이콘은 미리 빌드한 `.exe`에 포함되어 있어 내보내기마다 바꿀 수 없습니다. `app/icon.png`는 실행 중 창 아이콘만 바꾸며 `.exe` 파일 아이콘은 바꾸지 않습니다([P2 규격](v0.4-spec.md), [데스크톱 호스트](../desktop-template/src/main.rs), [출력기](../cli/c2a/desktop_export.py), [출력기 테스트](../tests/test_p2_desktop_export.py)).
 
-제품 템플릿의 실기 승인 검사는 소유자 Windows 11 PC와 `libwebkit2gtk-4.1`이 없는 VM에서 아직 실행하지 않았습니다. Linux 배포판별 실행 검사도 대기 중입니다. 이전 Windows 스파이크의 CI artifact 및 소유자 보고 SmartScreen/SAC 관찰은 [P2 스파이크 기록](v0.4-p2-spike.md)에 별도 기록되어 있으며 제품 템플릿의 실기 검증으로 간주하지 않습니다. 소유자가 직접 검사할 때까지 해당 항목은 **미실행 — 소유자 PC 실기 대기**로 표시합니다. Rust/Python CI와 패키지 artifact 해시는 자동화 근거이며 실기 실행 근거가 아닙니다.
+제품 템플릿 실기 검사는 아직 실행하지 않았습니다: Windows 설치·실행 스모크, SmartScreen/SAC, WebView2 시작·동작, `libwebkit2gtk-4.1`이 없는 VM, Linux 배포판별 실행 검사는 모두 **미실행 — 소유자 PC 실기 대기**입니다. 이전 Windows 스파이크의 CI artifact 및 소유자 보고 SmartScreen/SAC 관찰은 [P2 스파이크 기록](v0.4-p2-spike.md)에 별도 기록되어 있으며 제품 템플릿의 실기 검증으로 간주하지 않습니다. 소유자가 직접 검사할 때까지 해당 항목은 **미실행 — 소유자 PC 실기 대기**로 표시합니다. Rust/Python CI와 패키지 artifact 해시는 자동화 근거이며 실기 실행 근거가 아닙니다.
+
+## 11. P1 휴대폰·태블릿 근사 프리뷰
+
+프리뷰는 휴대폰·태블릿 CSS 뷰포트 프리셋을 사용하는 격리된 브라우저 iframe입니다. Android WebView나 실제 기기 렌더링·런타임 검증을 대신하지 않으며, 브라우저 프리뷰에서는 `localStorage`를 지원하지 않습니다. WebView별 동작은 대상 기기에서 확인해야 합니다([프리뷰 UI](../cli/c2a/web/static/index.html), [브라우저 프리뷰 테스트](../tests/test_p2_web.py), [프리뷰 사양](v0.4-spec.md)).
