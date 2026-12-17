@@ -132,3 +132,49 @@ def test_non_allowlisted_entry_cannot_be_replaced() -> None:
     with pytest.raises(C2AError) as error:
         archive.replace("classes.dex", b"modified dex", "stored")
     assert error.value.code == "E0406"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "assets/app/index.html",
+        "assets/c2a-offline-assets/resource.bin",
+    ],
+)
+def test_add_accepts_only_allowlisted_regular_asset_files(entry: str, tmp_path: Path) -> None:
+    archive = SurgicalZip(TEMPLATE)
+
+    archive.add(entry, b"asset payload")
+
+    output = archive.write(tmp_path / "added-asset.apk")
+    with zipfile.ZipFile(output) as rewritten:
+        assert rewritten.read(entry) == b"asset payload"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "assets/other/resource.bin",
+        "assets/c2a-offline-assets/../app/escaped.bin",
+        "assets/app/..\\escaped.bin",
+        "assets/app//empty-segment.bin",
+        "assets/app/./dot-segment.bin",
+    ],
+)
+def test_add_rejects_unsafe_or_unlisted_asset_paths(entry: str) -> None:
+    archive = SurgicalZip(TEMPLATE)
+
+    with pytest.raises(C2AError, match="Unsafe project ZIP entry path") as error:
+        archive.add(entry, b"asset payload")
+
+    assert error.value.code == "E0406"
+
+
+def test_add_rejects_case_insensitive_duplicate_offline_asset_paths() -> None:
+    archive = SurgicalZip(TEMPLATE)
+    archive.add("assets/c2a-offline-assets/Resource.bin", b"first")
+
+    with pytest.raises(C2AError, match="Duplicate project ZIP entry") as error:
+        archive.add("assets/c2a-offline-assets/resource.bin", b"second")
+
+    assert error.value.code == "E0406"

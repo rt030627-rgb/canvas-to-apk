@@ -242,9 +242,10 @@ class SurgicalZip:
         self._replacements[name] = (data, method_id)
 
     def add(self, name: str, data: bytes, method: str = "deflate") -> None:
-        """Add one regular bundled-project file below assets/app/ only."""
-        prefix = "assets/app/"
-        relative = name[len(prefix) :] if name.startswith(prefix) else ""
+        """Add a regular file below an allowlisted project or offline-assets prefix."""
+        prefixes = ("assets/app/", "assets/c2a-offline-assets/")
+        prefix = next((candidate for candidate in prefixes if name.startswith(candidate)), None)
+        relative = name[len(prefix) :] if prefix is not None else ""
         parts = relative.split("/")
         if (
             not relative

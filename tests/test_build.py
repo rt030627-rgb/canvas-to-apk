@@ -445,6 +445,89 @@ def test_cli_builds_project_assets_with_default_multifile_setting(
             assert apk.read(f"assets/app/{relative}") == contents[relative]
 
 
+@pytest.mark.parametrize("input_kind", ["single_html", "folder_project", "zip_project"])
+def test_cli_builds_offline_cdn_assets_for_html_and_project_inputs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    input_kind: str,
+) -> None:
+    for tool in ("zipalign", "apksigner", "aapt2"):
+        try:
+            find_tool(tool)
+        except C2AError as exc:
+            pytest.skip(str(exc))
+
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    url = "https://cdn.tailwindcss.com?plugins=forms"
+    body = b"window.c2aOfflineFixture = true;"
+    client = offline_bundle_module.MockResponseClient(
+        {
+            url: offline_bundle_module.ClientResponse(
+                200,
+                {"Content-Type": "text/javascript"},
+                body,
+            )
+        }
+    )
+    original_bundle = offline_bundle_module.bundle_html
+    monkeypatch.setattr(
+        offline_bundle_module,
+        "bundle_html",
+        lambda html, **kwargs: original_bundle(html, client=client, **kwargs),
+    )
+
+    if input_kind == "single_html":
+        input_path = ROOT / "spikes" / "p3-cdn-offline-bundle" / "fixtures" / "tailwind-play-cdn.html"
+        expected_html_entry = "assets/index.html"
+    else:
+        project_kind = "folder" if input_kind == "folder_project" else "zip"
+        project_html = (
+            "<!doctype html><html><head><title>Offline project</title>"
+            f'<script src="{url}"></script></head><body>Project</body></html>'
+        ).encode()
+        input_path = _write_project_input(tmp_path, project_kind, {"index.html": project_html})
+        expected_html_entry = "assets/app/index.html"
+
+    name = f"Offline Bundle {input_kind}"
+    package = package_for_name(name, salt="1a2b")
+    out = tmp_path / "out"
+    code = main(
+        [
+            "build",
+            str(input_path),
+            "--name",
+            name,
+            "--fresh-package",
+            "--package-salt",
+            "1a2b",
+            "--offline-bundle",
+            "--out",
+            str(out),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert code == 0, captured.out + captured.err
+    assert [request[0] for request in client.requests] == [url]
+    apk_path = out / f"{package}-v1.apk"
+    assert apk_path.is_file()
+    report = json.loads((out / f"{package}-v1.report.json").read_text(encoding="utf-8"))
+    assert report["offline"]["enabled"] is True
+    download = report["offline"]["downloads"][0]
+    assert download["original_url"] == url
+    assert download["content_sha256"] == hashlib.sha256(body).hexdigest()
+    local_path = download["local_path"]
+    apk_asset_path = f"assets/{local_path}" if input_kind == "single_html" else f"assets/app/{local_path}"
+
+    with zipfile.ZipFile(apk_path) as apk:
+        assert apk.testzip() is None
+        assert apk.read(apk_asset_path) == body
+        bundled_html = apk.read(expected_html_entry).decode("utf-8")
+        assert url not in bundled_html
+        assert local_path in bundled_html
+
+
 @pytest.mark.parametrize("project_kind", ["folder", "zip"])
 @pytest.mark.parametrize("strict", [False, True])
 def test_missing_project_asset_keeps_warning_and_strict_blocking(
