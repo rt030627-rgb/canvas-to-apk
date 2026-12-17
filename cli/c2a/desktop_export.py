@@ -95,11 +95,12 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _manifest_files(manifest: dict[str, Any]) -> tuple[str, dict[str, str]]:
+def _manifest_files(manifest: dict[str, Any]) -> tuple[str, dict[str, str], dict[str, int]]:
     entries = manifest.get("files")
     if not isinstance(entries, list) or not entries:
         _fail("The desktop template manifest must list hashed files.", "Add a files array with path and sha256 entries.")
     hashes: dict[str, str] = {}
+    sizes: dict[str, int] = {}
     executable = manifest.get("executable")
     for item in entries:
         if not isinstance(item, dict):
@@ -112,6 +113,11 @@ def _manifest_files(manifest: dict[str, Any]) -> tuple[str, dict[str, str]]:
         if relative.casefold() in {path.casefold() for path in hashes} or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
             _fail("The desktop template manifest contains a duplicate path or invalid SHA-256.")
         hashes[relative] = digest.lower()
+        size = item.get("size")
+        if size is not None:
+            if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+                _fail("The desktop template manifest contains an invalid file size.")
+            sizes[relative] = size
         if item.get("executable") is True:
             if executable is not None and executable != relative:
                 _fail("The desktop template manifest lists more than one executable.")
@@ -124,7 +130,7 @@ def _manifest_files(manifest: dict[str, Any]) -> tuple[str, dict[str, str]]:
     top_hash = manifest.get("sha256")
     if top_hash is not None and top_hash != hashes[executable]:
         _fail("The desktop executable SHA-256 conflicts with the files list.")
-    return executable, hashes
+    return executable, hashes, sizes
 
 
 def _validate_template(root: Path, platform: str) -> tuple[Path, str, dict[str, str]]:
@@ -143,7 +149,7 @@ def _validate_template(root: Path, platform: str) -> tuple[Path, str, dict[str, 
     manifest_arch = manifest.get("arch", manifest.get("architecture"))
     if manifest_platform != platform or manifest_arch != "x86_64":
         _fail("The desktop template platform or architecture is unsupported.", "Use the matching x86_64 template.")
-    executable, expected_files = _manifest_files(manifest)
+    executable, expected_files, expected_sizes = _manifest_files(manifest)
     actual_files: set[str] = set()
     for candidate in root.rglob("*"):
         if candidate.is_symlink():
@@ -160,6 +166,8 @@ def _validate_template(root: Path, platform: str) -> tuple[Path, str, dict[str, 
             _fail("A desktop template file is missing.", "Install a complete desktop template.")
         if _sha256(data) != expected_hash:
             _fail(f"The desktop template hash does not match: {relative}", "Restore the unmodified template files.")
+        if relative in expected_sizes and len(data) != expected_sizes[relative]:
+            _fail(f"The desktop template size does not match: {relative}", "Restore the unmodified template files.")
     return root.joinpath(*PurePosixPath(executable).parts), expected_files[executable], expected_files
 
 

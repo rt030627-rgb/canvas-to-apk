@@ -112,6 +112,27 @@ def test_template_hash_mismatch_and_reserved_ids_fail_closed(tmp_path: Path, mon
             export_desktop(_files(), "index.html", tmp_path / f"{len(invalid)}.tar.gz", platform="linux", format="tar.gz", desktop_id=invalid, name="Ok", template_root=template)
 
 
+def test_template_declared_size_mismatch_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    template, _ = _template(tmp_path)
+    manifest_path = template / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"][0]["size"] = 999
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr("c2a.desktop_export.patch_html", lambda *_args, **_kwargs: pytest.fail("patch must not run"))
+
+    with pytest.raises(C2AError, match="size does not match"):
+        export_desktop(
+            _files(),
+            "index.html",
+            tmp_path / "size-mismatch.tar.gz",
+            platform="linux",
+            format="tar.gz",
+            desktop_id="ok",
+            name="Ok",
+            template_root=template,
+        )
+
+
 def test_entry_path_overwrite_and_unsafe_id_are_rejected(tmp_path: Path) -> None:
     template, _ = _template(tmp_path)
     with pytest.raises(C2AError):
@@ -135,7 +156,13 @@ def test_shipped_product_templates_are_hash_pinned_and_exportable(
     assert manifest["schema_version"] == 1
     executable = template / manifest["executable"]
     digest = hashlib.sha256(executable.read_bytes()).hexdigest()
-    assert manifest["files"] == [{"path": executable.name, "sha256": digest, "executable": True}]
+    assert len(manifest["files"]) == 1
+    assert manifest["files"][0] == {
+        "path": executable.name,
+        "sha256": digest,
+        "executable": True,
+        **({"size": executable.stat().st_size} if platform == "windows" else {}),
+    }
 
     class Result:
         html_bytes = b"<html>patched</html>"

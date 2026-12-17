@@ -144,6 +144,9 @@ jobs:
       - name: Run pytest
         run: uv run --locked python -m pytest -q
 
+      - name: Verify committed Windows desktop PE dependencies
+        run: uv run --locked python tools/verify_pe_dependencies.py --executable cli/c2a/desktop_templates/windows-x86_64/c2a-desktop.exe --manifest cli/c2a/desktop_templates/windows-x86_64/manifest.json
+
       - name: Run Ruff
         run: uv run --locked ruff check .
 
@@ -237,6 +240,10 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+      - name: Set up Python for PE dependency verification
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
       - name: Set up Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -247,3 +254,53 @@ jobs:
           cargo test --locked --manifest-path desktop-template/Cargo.toml
           cargo clippy --locked --manifest-path desktop-template/Cargo.toml --all-targets -- -D warnings
           cargo build --locked --release --manifest-path desktop-template/Cargo.toml
+
+      - name: Stage and verify MSVC product executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $artifactDir = 'dist-p2-product-windows-x64'
+          $builtExecutable = 'desktop-template/target/release/c2a-desktop-template.exe'
+          if (-not (Test-Path -LiteralPath $builtExecutable -PathType Leaf)) {
+            throw "Expected MSVC release executable was not produced: $builtExecutable"
+          }
+
+          New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
+          $stagedExecutable = Join-Path $artifactDir 'c2a-desktop.exe'
+          Copy-Item -LiteralPath $builtExecutable -Destination $stagedExecutable
+          $sha256 = (Get-FileHash -LiteralPath $stagedExecutable -Algorithm SHA256).Hash.ToLowerInvariant()
+          $size = (Get-Item -LiteralPath $stagedExecutable).Length
+          $manifest = [ordered]@{
+            schema_version = 1
+            platform = 'windows'
+            architecture = 'x86_64'
+            executable = 'c2a-desktop.exe'
+            files = @(
+              [ordered]@{
+                path = 'c2a-desktop.exe'
+                sha256 = $sha256
+                size = $size
+                executable = $true
+              }
+            )
+          }
+          $manifestPath = Join-Path $artifactDir 'manifest.json'
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
+          "$sha256  c2a-desktop.exe" | Set-Content -LiteralPath (Join-Path $artifactDir 'SHA256SUMS.txt') -Encoding utf8NoBOM
+          python tools/verify_pe_dependencies.py --executable $stagedExecutable --manifest $manifestPath --system-directory "$env:WINDIR\System32"
+
+      - name: Upload MSVC product Windows artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: p2-desktop-template-windows-x64
+          path: dist-p2-product-windows-x64/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Verify committed Windows template PE dependencies
+        shell: pwsh
+        run: |
+          python tools/verify_pe_dependencies.py `
+            --executable 'cli/c2a/desktop_templates/windows-x86_64/c2a-desktop.exe' `
+            --manifest 'cli/c2a/desktop_templates/windows-x86_64/manifest.json' `
+            --system-directory "$env:WINDIR\System32"
