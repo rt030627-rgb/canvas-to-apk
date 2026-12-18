@@ -478,7 +478,7 @@ def test_cli_builds_offline_cdn_assets_for_html_and_project_inputs(
     )
 
     if input_kind == "single_html":
-        input_path = ROOT / "spikes" / "p3-cdn-offline-bundle" / "fixtures" / "tailwind-play-cdn.html"
+        input_path = ROOT / "fixtures" / "tailwind-play-cdn.html"
         expected_html_entry = "assets/index.html"
     else:
         project_kind = "folder" if input_kind == "folder_project" else "zip"

@@ -85,7 +85,7 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
     section_sequences = [
         tuple(re.findall(r"^## (\d+)\.", text, flags=re.MULTILINE)) for text in (english, korean)
     ]
-    assert section_sequences == [tuple(str(index) for index in range(1, 12))] * 2
+    assert section_sequences == [tuple(str(index) for index in range(1, 13))] * 2
     assert _inspect_codes(english) == EXPECTED_INSPECT_CODES
     assert _inspect_codes(korean) == EXPECTED_INSPECT_CODES
     assert _numeric_facts(english) == _numeric_facts(korean)
@@ -110,8 +110,8 @@ def test_known_limitations_documents_have_matching_sections_codes_and_numbers() 
 
 def test_known_limitations_describe_shipped_v030_inputs_and_virtual_dpad() -> None:
     english, korean = (path.read_text(encoding="utf-8") for path in DOCS)
-    assert english.splitlines()[0] == "# Known limitations (c2a v0.4.0 preparation — unreleased)"
-    assert korean.splitlines()[0] == "# 알려진 한계 (c2a v0.4.0 준비본 — 미발행)"
+    assert english.splitlines()[0] == "# Known limitations (c2a v0.4.5 preparation — unreleased)"
+    assert korean.splitlines()[0] == "# 알려진 한계 (c2a v0.4.5 준비본 — 미발행)"
     for text in (english, korean):
         section = _section(text, 5)
         for limit in ("50MB", "100MB", "30MB", "1,000", "10", "240", "100:1", "1MB"):

@@ -5,11 +5,11 @@
   "environment": {
     "python": "3.12.3",
     "platform": "Linux-6.18.38+-x86_64-with-glibc2.39",
-    "chromium_executable": "/usr/bin/chromium"
-  },
-  "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  "gate_1_tailwind": {
-    "source_fixture": "spikes/p3-cdn-offline-bundle/fixtures/tailwind-play-cdn.html",
+  "chromium_executable": "/usr/bin/chromium"
+},
+"user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+"gate_1_tailwind": {
+    "source_fixture": "fixtures/tailwind-play-cdn.html",
     "report": {
       "schema": 1,
       "offline": {
@@ -52,7 +52,7 @@
     "play_cdn_notice": "development only; not for production"
   },
   "gate_2_sri_resource": {
-    "source_fixture": "spikes/p3-cdn-offline-bundle/fixtures/bootstrap-sri.html",
+    "source_fixture": "fixtures/bootstrap-sri.html",
     "report": {
       "schema": 1,
       "offline": {

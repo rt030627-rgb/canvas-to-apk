@@ -1,4 +1,4 @@
-# Known limitations (c2a v0.4.0 preparation — unreleased)
+# Known limitations (c2a v0.4.5 preparation — unreleased)
 These notes describe current behavior, not a promise that every warning predicts runtime failure. Source and test links are included beside each area. The 2026-12-15 and 2026-12-16 Windows + Samsung SM-S942N results below are owner-reported; the remaining physical checks and accepted risks are listed in section 9 and the [device test log](device-test-log.md).
 
 ## 1. App identity, profiles, and signing keys
@@ -54,7 +54,7 @@ The virtual D-pad is opt-in and defaults to `false`. JavaScript-created `Keyboar
 
 ## 8. Settings intentionally not opened
 
-The v0.4.0 preparation build still does not expose `overscroll`, `longPress`, `backExitMode`, or `externalLinks` controls. It also does not open cleartext exceptions, mixed content, file/universal access, WebView debugging, or expanded JavaScript-bridge exposure as build options. The supported opt-in shell settings are `keepScreenOn`, `mediaAutoplay`, and `virtualDpad`; the last one is an on-screen keyboard control, not a general WebView input or security setting ([v0.3 specification](v0.3-spec.md), [build options](../cli/c2a/build.py), [WebView shell](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
+The v0.4.5 preparation build still does not expose `overscroll`, `longPress`, `backExitMode`, or `externalLinks` controls. It also does not open cleartext exceptions, mixed content, file/universal access, WebView debugging, or expanded JavaScript-bridge exposure as build options. The supported opt-in shell settings are `keepScreenOn`, `mediaAutoplay`, and `virtualDpad`; the last one is an on-screen keyboard control, not a general WebView input or security setting ([v0.3 specification](v0.3-spec.md), [build options](../cli/c2a/build.py), [WebView shell](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
 
 ## 9. Verification record
 
@@ -73,3 +73,13 @@ Product-template physical checks have not been run: Windows install/launch smoke
 ## 11. P1 approximate phone and tablet preview
 
 The preview uses an isolated browser iframe with configurable phone and tablet CSS viewport presets. It is an approximate layout aid, not an Android WebView/device rendering or runtime test; browser preview `localStorage` is not supported. Check on the target device for WebView-specific behavior ([preview UI](../cli/c2a/web/static/index.html), [browser preview tests](../tests/test_p2_web.py), [preview notes](v0.4-spec.md)).
+
+## 12. v0.4.5 stabilization and remaining gates
+
+The v0.4.0 GitHub Release asset `c2a_0.4.0_x64-setup.exe` was downloaded, installed, and launched successfully on an owner's Windows 11 PC (**PASS — owner report**). The owner also reported overlap between the header title and subtitle. This was an owner report, not a physical test performed in this sandbox.
+
+The v0.4.5 implementation makes the header responsive, adds independent 50%/75%/100% UI scale choices, and persists the scale in browser `localStorage` or the desktop app's `C2A_HOME/ui-scale` setting. The authenticated desktop API synchronizes the WebView choice with the saved desktop value. The Windows Tauri download handler reports a completed download with its save path; failures and cancellations share the message “Download did not complete” because the Tauri event does not expose a separate cancellation reason. These UI behaviors have automated regression coverage; owner-PC physical checks remain separate.
+
+The obsolete P2/P3 spike directories and spike-only tests were removed after their maintained product regressions and historical evidence were preserved in the regular test/docs paths. The product-template Windows install/launch, SmartScreen/SAC, WebView2, Linux VM without `libwebkit2gtk-4.1`, and distro-specific Linux launch checks remain **not run — pending owner-PC physical testing**.
+
+Other remaining owner/physical gates: Android P0 G0-4/G0-5 has **15 pending items**; Android delete/reinstall `localStorage` behavior; packaged Tauri-to-phone QR download/install end to end; and the web UI `desktop_id` warning physical check, if still recorded. Automated tests and CI do not count as physical verification. Release publication remains pending owner-PC checks.

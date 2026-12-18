@@ -1,4 +1,4 @@
-# 알려진 한계 (c2a v0.4.0 준비본 — 미발행)
+# 알려진 한계 (c2a v0.4.5 준비본 — 미발행)
 
 아래 내용은 현재 구현의 경계입니다. inspect 경고가 항상 실행 실패를 뜻하거나 원격 서비스의 접속 가능성을 보장하지는 않습니다. 각 항목에 코드·테스트 링크를 붙였습니다. 2026-12-15와 2026-12-16 Windows + Samsung SM-S942N 결과는 소유자 보고이며, 남은 실기 확인과 허용 위험은 9절과 [실기 테스트 로그](device-test-log.md)에 명시했습니다.
 
@@ -55,7 +55,7 @@ v0.3.0은 독립 HTML 파일, 프로젝트 폴더 또는 ZIP 아카이브를 입
 
 ## 8. 의도적으로 열지 않은 설정
 
-v0.4.0 준비본도 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 제공하지 않습니다. 빌드 옵션으로 cleartext 예외, mixed content, file/universal access, WebView debugging, JavaScript bridge 노출 확대도 열지 않습니다. 지원되는 선택형 셸 설정은 `keepScreenOn`, `mediaAutoplay`, `virtualDpad`입니다. `virtualDpad`는 화면 키보드 조작 기능이지 일반 WebView 입력이나 보안 설정이 아닙니다([v0.3 규격](v0.3-spec.md), [빌드 옵션](../cli/c2a/build.py), [WebView 셸](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
+v0.4.5 준비본도 `overscroll`, `longPress`, `backExitMode`, `externalLinks` 제어를 제공하지 않습니다. 빌드 옵션으로 cleartext 예외, mixed content, file/universal access, WebView debugging, JavaScript bridge 노출 확대도 열지 않습니다. 지원되는 선택형 셸 설정은 `keepScreenOn`, `mediaAutoplay`, `virtualDpad`입니다. `virtualDpad`는 화면 키보드 조작 기능이지 일반 WebView 입력이나 보안 설정이 아닙니다([v0.3 규격](v0.3-spec.md), [빌드 옵션](../cli/c2a/build.py), [WebView 셸](../shell/app/src/main/java/app/c2a/k3f9x2m8q1/MainActivity.kt)).
 
 ## 9. 검증 기록
 
@@ -74,3 +74,13 @@ v0.4.0 준비본도 `overscroll`, `longPress`, `backExitMode`, `externalLinks` �
 ## 11. P1 휴대폰·태블릿 근사 프리뷰
 
 프리뷰는 휴대폰·태블릿 CSS 뷰포트 프리셋을 사용하는 격리된 브라우저 iframe입니다. Android WebView나 실제 기기 렌더링·런타임 검증을 대신하지 않으며, 브라우저 프리뷰에서는 `localStorage`를 지원하지 않습니다. WebView별 동작은 대상 기기에서 확인해야 합니다([프리뷰 UI](../cli/c2a/web/static/index.html), [브라우저 프리뷰 테스트](../tests/test_p2_web.py), [프리뷰 사양](v0.4-spec.md)).
+
+## 12. v0.4.5 안정화와 남은 게이트
+
+GitHub Release asset `c2a_0.4.0_x64-setup.exe`를 Windows 11 소유자 PC에서 다운로드·설치·실행한 결과는 성공(**PASS — 소유자 보고**)이었다. 소유자는 헤더 제목과 부제목이 겹치는 문제도 보고했다. 이는 이 sandbox에서 직접 수행한 실기 테스트가 아니라 소유자 보고다.
+
+v0.4.5 구현은 헤더를 반응형으로 바꾸고 Android 핀치 줌과 별개인 UI 50%/75%/100% 배율을 제공합니다. 웹 UI는 `localStorage`, 데스크톱 앱은 `C2A_HOME/ui-scale`에 값을 저장하며 인증된 데스크톱 API가 WebView 선택값과 데스크톱 저장값을 동기화합니다. Windows Tauri 다운로드가 완료되면 저장 경로를 표시하고, 실패와 취소는 Tauri 이벤트에서 취소 원인을 구분할 수 없어 “다운로드가 완료되지 않음”으로 함께 알립니다. 이 UI 동작은 자동 회귀 테스트로 다루며 소유자 PC 실기 검사는 별도입니다.
+
+제품 본구현 회귀 테스트와 과거 실측 근거를 일반 테스트·문서 경로에 보존한 뒤, 사용하지 않는 P2/P3 spike 디렉터리와 spike 전용 테스트를 제거했습니다. 제품 템플릿의 Windows 설치·실행, SmartScreen/SAC, WebView2, `libwebkit2gtk-4.1`이 없는 Linux VM 및 배포판별 Linux 실행은 모두 **미실행 — 소유자 PC 실기 대기**입니다.
+
+그 밖에 남은 소유자/실기 게이트: Android P0 G0-4/G0-5 **15개 항목 pending**; Android 앱 삭제·재설치 후 `localStorage` 확인; 패키징된 Tauri에서 휴대폰으로 QR 다운로드·설치 전체 E2E; 기록에 남아 있는 경우 웹 UI `desktop_id` 경고 실기 확인. 자동 테스트와 CI는 실기 검증으로 간주하지 않습니다. 릴리스 발행은 소유자 PC 실기 확인 후 진행합니다.

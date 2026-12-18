@@ -145,6 +145,23 @@ def test_language_setting_is_atomic_and_defaults_to_english(tmp_path, monkeypatc
     assert list(home.glob(".language.*.tmp")) == []
 
 
+def test_ui_scale_setting_is_atomic_and_defaults_to_100(tmp_path, monkeypatch):
+    import pytest
+
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    assert state.read_ui_scale_setting() == 100
+    state.write_ui_scale_setting(75)
+    path = home / "ui-scale"
+    assert path.read_text(encoding="ascii") == "75\n"
+    assert state.read_ui_scale_setting() == 75
+    assert list(home.glob(".ui-scale.*.tmp")) == []
+    path.write_text("60\n", encoding="ascii")
+    assert state.read_ui_scale_setting() == 100
+    with pytest.raises(ValueError, match="scale must be 50, 75, or 100"):
+        state.write_ui_scale_setting(60)
+
+
 def test_language_setting_rejects_unsupported_value_and_bad_file_falls_back(tmp_path, monkeypatch):
     import pytest
 

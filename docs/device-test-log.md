@@ -103,7 +103,7 @@
 ## Gate 4 실기 통과 — 2026-12-18 (소유자 보고)
 
 - 환경: Windows 11 소유자 PC + Samsung SM-S942N, 기준 커밋 `e5bd576529759eab6d492dca98de60b8e9362eb4`.
-- 실행 명령: `uv run c2a build .\spikes\p3-cdn-offline-bundle\fixtures\tailwind-play-cdn.html --offline-bundle --fresh-package --out p3-tailwind.apk`.
+- 실행 명령: `uv run c2a build .\fixtures\tailwind-play-cdn.html --offline-bundle --fresh-package --out p3-tailwind.apk` (fixture는 `fixtures/tailwind-play-cdn.html`로 보존).
 - 결과: APK 빌드 및 설치 성공. 앱을 열지 않고 비행기 모드로 전환한 뒤 첫 실행에서 Tailwind 스타일이 정상 적용된 것을 소유자 스크린샷으로 확인했다.
 - 상태: **PASS — 소유자 보고 실기 결과**. CI 자동 검증과 구분해 기록하며, 보고된 범위 밖의 동작은 주장하지 않는다.
 
@@ -124,3 +124,19 @@
 | Linux 배포판 실기 | 미실행 | 소유자 PC 미실행 |
 
 이 결과는 위에 기록된 Android P0 G0-4/G0-5 및 기타 미실행 실기 항목의 상태를 변경하지 않는다.
+
+## v0.4.0 GitHub Release asset Windows 11 설치 스모크 — 2026-12-19 (소유자 보고)
+
+- 환경: Windows 11 소유자 PC. 소유자가 GitHub Release asset `c2a_0.4.0_x64-setup.exe`를 다운로드하고 설치한 뒤 실행했다.
+- 결과: 다운로드·설치·실행 성공 — **PASS — 소유자 보고**.
+- 발견 사항: 헤더 제목과 부제목이 겹치는 문제가 있었다.
+- 이 결과는 별도 로그나 화면 캡처를 대조하거나 이 sandbox에서 재실행한 결과가 아니다. 위에 기록된 Android P0 G0-4/G0-5 및 기타 미실행 실기 항목의 상태를 변경하지 않는다.
+- 후속 조치: 헤더 겹침 수정, Android 핀치 줌과 별개인 UI 50/75/100% 배율 선택·저장, Tauri Windows 다운로드 완료 경로 알림, P2/P3 spike 및 spike 전용 테스트 정리를 v0.4.5 변경에 반영했다. 자동 테스트는 아래 검증 기록에 별도로 구분한다.
+
+## v0.4.5 안정화 자동 검증 및 남은 실기 게이트 — 2026-12-19
+
+- 자동 검증: 전체 `pytest` **554 passed**; `ruff check .`, `git diff --check`, `cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml` 통과; Desktop Tauri Rust 테스트 **5 passed**; desktop-template Rust 테스트 **12 passed**.
+- 자동 UI 회귀 검증은 좁은 창·고DPI와 EN/KO 헤더 겹침 방지, UI 배율 유지, 다운로드 완료 경로 및 미완료 안내를 포함한다. Rust 단위 테스트는 성공+경로와 실패/취소 공통 안내 payload를 확인한다. 자동 테스트는 소유자 PC의 물리 검증으로 간주하지 않는다.
+- v0.4.5 변경에 대한 소유자 PC 실기는 아직 실행하지 않았다. 다음 항목은 **미실행 — 소유자 PC 실기 대기**다: 제품 템플릿 Windows 설치·실행, SmartScreen/SAC, WebView2 동작; `libwebkit2gtk-4.1`이 없는 Linux VM 및 지원 배포판별 실행; 좁은 창·실제 Windows DPI·언어 전환에서 헤더 확인; 데스크톱 WebView 재실행 후 UI 배율 유지 및 다운로드 경로 안내; 웹 UI `desktop_id` 경고 실기 확인(기록에 남아 있는 경우).
+- 기존 Android 실기 미완료 상태도 유지한다: P0 G0-4/G0-5 **15개 항목 pending**; Android 앱 삭제·재설치 후 WebView `localStorage`; 패키징된 Tauri 앱에서 휴대폰으로 QR 다운로드·설치 전체 E2E; `mediaAutoplay` 제스처 없는 재생과 기본값 false 런타임 동등성; QR 두 번째 스캔/재사용 거부; 실제 unauthorized 기기 표시; 다른 서명 키의 `UPDATE_INCOMPATIBLE` 설치. 이미 소유자가 보고한 통과 항목은 앞선 날짜별 섹션에 그대로 둔다.
+- 이 기록은 구현·자동 테스트 결과와 물리 실기 상태를 분리한다. CI 결과와 커밋 해시는 GitHub Actions 완료 후 프로젝트 기록 `#094`에 남긴다. 태그와 GitHub Release는 생성하지 않았다.

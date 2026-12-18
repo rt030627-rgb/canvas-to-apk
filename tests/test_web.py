@@ -422,6 +422,9 @@ def test_language_api_is_guarded_persistent_and_respects_explicit_overrides(
 
         headers = _headers(Authorization=f"Bearer {TOKEN}")
         assert client.get("/api/language", headers=headers).json() == {"language": "en"}
+        desktop_redirect = client.get(f"/?t={TOKEN}&lang=ko&desktop=1", follow_redirects=False)
+        assert desktop_redirect.status_code == 303
+        assert desktop_redirect.headers["location"] == "/?lang=ko&desktop=1"
         saved = client.post("/api/language", headers=headers, json={"language": "ko"})
         assert saved.status_code == 200
         assert saved.json() == {"language": "ko"}
@@ -450,6 +453,31 @@ def test_language_api_is_guarded_persistent_and_respects_explicit_overrides(
         headers = {"Host": "127.0.0.1:9002", "Authorization": f"Bearer {TOKEN}"}
         assert client.get("/api/language", headers=headers).json() == {"language": "ko"}
         assert client.get("/api/language?lang=en", headers=headers).json() == {"language": "en"}
+
+
+def test_ui_scale_api_is_guarded_validated_and_persistent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "c2a-home"
+    monkeypatch.setenv("C2A_HOME", str(home))
+    app = create_app(host="127.0.0.1", port=9010, token=TOKEN, storage_root=tmp_path / "scale-jobs")
+    with TestClient(app, base_url="http://127.0.0.1:9010") as client:
+        assert client.get("/api/ui-scale").status_code == 401
+        headers = {"Host": "127.0.0.1:9010", "Authorization": f"Bearer {TOKEN}"}
+        assert client.get("/api/ui-scale", headers=headers).json() == {"scale": 100}
+        saved = client.post("/api/ui-scale", headers=headers, json={"scale": 75})
+        assert saved.status_code == 200
+        assert saved.json() == {"scale": 75}
+        assert (home / "ui-scale").read_text(encoding="ascii") == "75\n"
+        assert client.post("/api/ui-scale", headers=headers, json={"scale": 60}).status_code == 422
+        assert client.post("/api/ui-scale", headers=headers, json={"scale": True}).status_code == 422
+
+    restarted = create_app(
+        host="127.0.0.1", port=9011, token=TOKEN, storage_root=tmp_path / "scale-jobs-restarted"
+    )
+    with TestClient(restarted, base_url="http://127.0.0.1:9011") as client:
+        headers = {"Host": "127.0.0.1:9011", "Authorization": f"Bearer {TOKEN}"}
+        assert client.get("/api/ui-scale", headers=headers).json() == {"scale": 75}
 
 
 def test_toolchain_setup_api_polls_background_progress_and_refreshes_readiness(

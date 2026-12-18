@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use tauri::webview::DownloadEvent;
 use tauri::{AppHandle, Manager, RunEvent, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
@@ -229,6 +230,17 @@ fn append_language_override(parsed: &mut url::Url, language: Option<&str>) {
     }
 }
 
+fn append_desktop_mode(parsed: &mut url::Url) {
+    parsed.query_pairs_mut().append_pair("desktop", "1");
+}
+
+fn download_notification_payload(success: bool, path: Option<&Path>) -> serde_json::Value {
+    serde_json::json!({
+        "success": success,
+        "path": path.map(|value| value.to_string_lossy().into_owned()),
+    })
+}
+
 fn stop_sidecar<R: Runtime>(app: &AppHandle<R>) {
     let Some(state) = app.try_state::<SidecarChild>() else {
         return;
@@ -418,6 +430,7 @@ fn main() {
                 }
             };
             append_language_override(&mut parsed, desktop_language_override().as_deref());
+            append_desktop_mode(&mut parsed);
             if parsed.scheme() != "http"
                 || parsed.host_str() != Some("127.0.0.1")
                 || parsed.query_pairs().all(|(key, value)| key != "t" || value.is_empty())
@@ -433,6 +446,20 @@ fn main() {
                 .inner_size(1320.0, 900.0)
                 .min_inner_size(1120.0, 780.0)
                 .resizable(true)
+                .on_download(|webview, event| match event {
+                    DownloadEvent::Requested { .. } => true,
+                    DownloadEvent::Finished { path, success, .. } => {
+                        let payload = download_notification_payload(success, path.as_deref());
+                        let script = format!(
+                            "window.dispatchEvent(new CustomEvent('c2a:download-result', {{ detail: {payload} }}));"
+                        );
+                        if let Err(error) = webview.eval(&script) {
+                            log_desktop_error(&format!("DOWNLOAD_NOTICE_ERROR {error}"));
+                        }
+                        true
+                    }
+                    _ => true,
+                })
                 .build();
             if let Err(error) = window {
                 log_desktop_error(&format!("SIDECAR_WINDOW_CREATE_ERROR {error}"));
@@ -453,8 +480,9 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_language_override, default_desktop_c2a_home, desktop_language_from,
-        expand_user_path, normalize_desktop_language,
+        append_desktop_mode, append_language_override, default_desktop_c2a_home,
+        desktop_language_from, download_notification_payload, expand_user_path,
+        normalize_desktop_language,
     };
     use std::path::{Path, PathBuf};
 
@@ -528,5 +556,19 @@ mod tests {
 
         append_language_override(&mut url, Some("ko"));
         assert_eq!(url.query(), Some("t=token&lang=ko"));
+        append_desktop_mode(&mut url);
+        assert_eq!(url.query(), Some("t=token&lang=ko&desktop=1"));
+    }
+
+    #[test]
+    fn download_notice_distinguishes_complete_from_incomplete_and_includes_path() {
+        let success =
+            download_notification_payload(true, Some(Path::new("C:/Users/A/Downloads/c2a.zip")));
+        assert_eq!(success["success"], true);
+        assert_eq!(success["path"], "C:/Users/A/Downloads/c2a.zip");
+
+        let incomplete = download_notification_payload(false, None);
+        assert_eq!(incomplete["success"], false);
+        assert!(incomplete["path"].is_null());
     }
 }

@@ -245,6 +245,23 @@ def write_language_setting(language: str) -> None:
     _atomic_bytes(home_dir() / "language", f"{language}\n".encode())
 
 
+def read_ui_scale_setting() -> int:
+    """Read the persisted desktop UI scale, defaulting to 100 percent."""
+    try:
+        value = (home_dir() / "ui-scale").read_text(encoding="ascii").strip()
+        scale = int(value)
+    except (C2AError, OSError, UnicodeError, ValueError):
+        return 100
+    return scale if scale in {50, 75, 100} else 100
+
+
+def write_ui_scale_setting(scale: int) -> None:
+    """Atomically persist one supported UI scale under C2A_HOME."""
+    if type(scale) is not int or scale not in {50, 75, 100}:
+        raise ValueError("scale must be 50, 75, or 100")
+    _atomic_bytes(home_dir() / "ui-scale", f"{scale}\n".encode("ascii"))
+
+
 def _read_object(path: Path) -> dict[str, Any]:
     parsed = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(parsed, dict):

@@ -41,6 +41,7 @@ from ..i18n import (
     write_persisted_language,
 )
 from ..paths import template_apk
+from ..state import read_ui_scale_setting, write_ui_scale_setting
 from .desktop_jobs import DesktopJobManager
 from .guide import guide_payload, template_apk_metadata
 from .guide import image_path as guide_image_path
@@ -694,7 +695,12 @@ def create_app(
     async def index(request: Request, t: str | None = None):
         if t and secrets.compare_digest(t, app.state.token):
             language = request.query_params.get("lang")
-            redirect_url = f"/?lang={language}" if language in {"en", "ko"} else "/"
+            redirect_params = []
+            if language in {"en", "ko"}:
+                redirect_params.append(f"lang={language}")
+            if request.query_params.get("desktop") == "1":
+                redirect_params.append("desktop=1")
+            redirect_url = "/?" + "&".join(redirect_params) if redirect_params else "/"
             response = RedirectResponse(url=redirect_url, status_code=303)
             response.set_cookie(
                 SESSION_COOKIE,
@@ -767,6 +773,25 @@ def create_app(
         except (C2AError, OSError):
             return _error("E0501", "Check the file permissions of C2A_HOME.", 500)
         return {"language": language}
+
+    @app.get("/api/ui-scale")
+    async def get_ui_scale_route():
+        return {"scale": read_ui_scale_setting()}
+
+    @app.post("/api/ui-scale")
+    async def set_ui_scale_route(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError:
+            return _error("E0104", "Check the option values.", 422)
+        scale = payload.get("scale") if isinstance(payload, dict) else None
+        if type(scale) is not int or scale not in {50, 75, 100}:
+            return _error("E0104", "UI scale must be 50, 75, or 100.", 422)
+        try:
+            write_ui_scale_setting(scale)
+        except (C2AError, OSError):
+            return _error("E0501", "Check the file permissions of C2A_HOME.", 500)
+        return {"scale": scale}
 
     @app.get("/api/profiles")
     async def list_profiles_route():
