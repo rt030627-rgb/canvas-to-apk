@@ -106,3 +106,21 @@
 - 실행 명령: `uv run c2a build .\spikes\p3-cdn-offline-bundle\fixtures\tailwind-play-cdn.html --offline-bundle --fresh-package --out p3-tailwind.apk`.
 - 결과: APK 빌드 및 설치 성공. 앱을 열지 않고 비행기 모드로 전환한 뒤 첫 실행에서 Tailwind 스타일이 정상 적용된 것을 소유자 스크린샷으로 확인했다.
 - 상태: **PASS — 소유자 보고 실기 결과**. CI 자동 검증과 구분해 기록하며, 보고된 범위 밖의 동작은 주장하지 않는다.
+
+## v0.4.0 Windows 11 소유자 설치 스모크 — 2026-12-18 (소유자 보고)
+
+- 환경: Windows 11 소유자 PC, 기준 커밋 `075c23b3d4cc167c5a6349495e5feebd6092d0a9`(`075c23b`), 템플릿 `c2a-desktop.exe` SHA-256 `4b6d5127c7d4f3aee8ece1887682727e4e00a6df155ca64bd6151dcb71049a96`.
+- 아래 결과는 소유자 보고 실기 결과이며 CI 자동 검증과 구분해 기록한다. 별도 로그나 화면 캡처를 대조하거나 이 환경에서 재실행한 결과가 아니며, 보고된 범위 밖의 동작은 주장하지 않는다.
+
+| 확인 항목 | 상태 | 근거 |
+|---|---|---|
+| ZIP 내보내기·압축 해제 후 실행 | PASS — 소유자 보고 | 2026-12-18, Windows 11 |
+| 창 제목 `Test App A` 표시 | PASS — 소유자 보고 | 2026-12-18, Windows 11 |
+| 할 일 추가 + CSV 다운로드 | PASS — 소유자 보고 | 2026-12-18, Windows 11 |
+| `localStorage` 유지 | PASS — 소유자 보고 | 2026-12-18, Windows 11 |
+| `test-app-b` 격리 (`0 tasks`) | PASS — 소유자 보고 | 2026-12-18, Windows 11 |
+| 이중 실행 | PASS — 소유자 보고 | 2026-12-18, Windows 11 |
+| ZIP/MOTW SmartScreen | 해당 없음 (미실행) | 로컬 생성 ZIP이라 해당 없음 |
+| Linux 배포판 실기 | 미실행 | 소유자 PC 미실행 |
+
+이 결과는 위에 기록된 Android P0 G0-4/G0-5 및 기타 미실행 실기 항목의 상태를 변경하지 않는다.
