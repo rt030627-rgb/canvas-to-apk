@@ -51,7 +51,12 @@ def test_linux_tar_validates_manifest_preserves_binary_and_packages_everything(t
         assert members["run-linux.sh"].mode & 0o777 == 0o755
         assert {"app/desktop.json", "app/icon.png", "app/www/index.html", "app/www/assets/data.txt", "THIRD_PARTY_NOTICES"} <= members.keys()
         config = json.loads(archive.extractfile("app/desktop.json").read())
-        assert config == {"id": "com.example.demo", "name": "Demo", "entry": "index.html"}
+        assert config == {
+            "id": "com.example.demo",
+            "name": "Demo",
+            "entry": "index.html",
+            "window": {"transparent": False, "always_on_top": False, "frameless": False},
+        }
 
 
 def test_windows_zip_calls_desktop_patch_and_reencodes_icon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -75,7 +80,7 @@ def test_windows_zip_calls_desktop_patch_and_reencodes_icon(tmp_path: Path, monk
         assert archive.read("desktop.exe") == b"native-launcher-v1"
         assert archive.read("app/www/index.html") == b"<html>patched</html>"
         assert archive.read("app/www/assets/data.txt") == b"asset"
-        assert archive.read("app/desktop.json") == b'{"entry":"index.html","id":"demo","name":"Demo"}\n'
+        assert archive.read("app/desktop.json") == b'{"entry":"index.html","id":"demo","name":"Demo","window":{"always_on_top":false,"frameless":false,"transparent":false}}\n'
         assert archive.read("app/icon.png").startswith(b"\x89PNG")
 
 
@@ -239,6 +244,41 @@ def test_entry_path_overwrite_and_unsafe_id_are_rejected(tmp_path: Path) -> None
         export_desktop(_files(), "index.html", output, platform="linux", format="tar.gz", desktop_id="ok", name="Ok", template_root=template)
     with pytest.raises(C2AError):
         export_desktop(_files(), "index.html", tmp_path / "unsafe.tar.gz", platform="linux", format="tar.gz", desktop_id="../bad", name="Ok", template_root=template)
+
+
+def test_widget_options_are_written_and_frameless_controls_follow_the_real_body_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    template, _ = _template(tmp_path, platform="windows")
+
+    class Result:
+        html_bytes = b'<!doctype html>\n<html><head></head><body class="app"><main>hello</main></body></html>'
+
+    monkeypatch.setattr("c2a.desktop_export.patch_html", lambda *_args, **_kwargs: Result())
+    output = tmp_path / "widget.zip"
+    export_desktop(
+        _files(), "index.html", output, platform="windows", format="zip",
+        desktop_id="widget", name="Widget", template_root=template,
+        transparent=True, always_on_top=True, frameless=True,
+    )
+
+    with zipfile.ZipFile(output) as archive:
+        manifest = json.loads(archive.read("app/desktop.json"))
+        html = archive.read("app/www/index.html").decode("utf-8")
+    assert manifest["window"] == {"transparent": True, "always_on_top": True, "frameless": True}
+    assert html.index("<body class=\"app\">") < html.index("data-tauri-drag-region") < html.index("<main>hello</main>")
+    assert 'action="/__close-window"' in html
+    assert 'aria-label="Close window"' in html
+
+
+@pytest.mark.parametrize("value", [1, "true", None])
+def test_widget_options_reject_non_booleans(value: object, tmp_path: Path) -> None:
+    template, _ = _template(tmp_path, platform="windows")
+    with pytest.raises(C2AError, match="window options must be booleans"):
+        export_desktop(
+            _files(), "index.html", tmp_path / "invalid.zip", platform="windows", format="zip",
+            desktop_id="widget", name="Widget", template_root=template, transparent=value,
+        )
 
 
 @pytest.mark.parametrize(("platform", "output_format"), [("windows", "folder"), ("windows", "zip"), ("linux", "tar.gz")])

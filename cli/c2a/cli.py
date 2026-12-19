@@ -237,6 +237,9 @@ def _parser() -> argparse.ArgumentParser:
         default="strict",
         help=translate("Font failure policy: strict stops the build; warn-fallback continues with a warning."),
     )
+    desktop_parser.add_argument("--transparent", action="store_true", help="Use a transparent desktop window (desktop export only)")
+    desktop_parser.add_argument("--always-on-top", action="store_true", help="Keep the desktop window above other windows (desktop export only)")
+    desktop_parser.add_argument("--frameless", action="store_true", help="Remove the desktop window decorations and add drag/close controls (desktop export only)")
 
     state_parser = commands.add_parser("state", parents=[language_parent], help="Manage the status and keys for each package")
     actions = state_parser.add_mutually_exclusive_group()
@@ -529,6 +532,8 @@ def _desktop_command(args: argparse.Namespace) -> int:
     icon_bytes = Path(args.icon).expanduser().read_bytes() if args.icon else None
     if args.offline_bundle:
         print(translate("Offline bundling is enabled; c2a will connect to allowlisted external CDNs to retrieve resources."))
+    if args.transparent:
+        print(translate("Opaque HTML/body backgrounds can hide desktop window transparency."), file=sys.stderr)
     result = export_desktop(
         project.files,
         project.entry_path,
@@ -540,6 +545,9 @@ def _desktop_command(args: argparse.Namespace) -> int:
         icon_bytes=icon_bytes,
         offline_bundle=args.offline_bundle,
         font_failure_policy=args.font_failure_policy,
+        transparent=args.transparent,
+        always_on_top=args.always_on_top,
+        frameless=args.frameless,
         patch_options={
             "encoding": args.encoding,
             "jsx": args.jsx,

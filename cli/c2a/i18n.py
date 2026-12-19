@@ -2467,6 +2467,7 @@ EN.update(
         "Strict stops the build if a Google Font fails. Warn-fallback continues without that font and records a warning. This choice applies only when offline bundling is enabled.": "Strict stops the build if a Google Font fails. Warn-fallback continues without that font and records a warning. This choice applies only when offline bundling is enabled.",
         "Google Fonts licenses vary by family (including OFL, Apache 2.0, and Ubuntu Font Licence). Check the exact family license and preserve required notices before redistribution.": "Google Fonts licenses vary by family (including OFL, Apache 2.0, and Ubuntu Font Licence). Check the exact family license and preserve required notices before redistribution.",
         "Google Fonts could not be bundled; the system font will be used when available.": "Google Fonts could not be bundled; the system font will be used when available.",
+        "Opaque HTML/body backgrounds can hide desktop window transparency.": "Opaque HTML/body backgrounds can hide desktop window transparency.",
         "Font failure policy: strict stops the build; warn-fallback continues with a warning.": "Font failure policy: strict stops the build; warn-fallback continues with a warning.",
     }
 )
@@ -2507,6 +2508,7 @@ KO.update(
         "Strict stops the build if a Google Font fails. Warn-fallback continues without that font and records a warning. This choice applies only when offline bundling is enabled.": "Google Font를 가져오지 못하면 Strict는 빌드를 중단합니다. Warn-fallback은 해당 폰트 없이 계속하고 경고를 기록합니다. 오프라인 번들링을 켠 경우에만 적용됩니다.",
         "Google Fonts licenses vary by family (including OFL, Apache 2.0, and Ubuntu Font Licence). Check the exact family license and preserve required notices before redistribution.": "Google Fonts 라이선스는 패밀리별로 다르며 OFL, Apache 2.0, Ubuntu Font Licence 등이 있습니다. 재배포 전에 해당 폰트의 정확한 라이선스를 확인하고 필수 고지를 포함하세요.",
         "Google Fonts could not be bundled; the system font will be used when available.": "Google Fonts를 오프라인으로 포함하지 못했습니다. 사용 가능한 경우 시스템 폰트가 대신 사용됩니다.",
+        "Opaque HTML/body backgrounds can hide desktop window transparency.": "불투명한 HTML/body 배경이 데스크톱 창의 투명 효과를 가릴 수 있습니다.",
         "Font failure policy: strict stops the build; warn-fallback continues with a warning.": "폰트 실패 정책: strict는 빌드를 중단하고 warn-fallback은 경고를 남긴 뒤 계속합니다.",
     }
 )

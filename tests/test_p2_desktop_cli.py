@@ -57,6 +57,9 @@ def test_desktop_cli_exports_project_assets_and_forwards_desktop_patch_options(
             "--react",
             "off",
             "--offline-bundle",
+            "--transparent",
+            "--always-on-top",
+            "--frameless",
         ]
     )
 
@@ -68,6 +71,9 @@ def test_desktop_cli_exports_project_assets_and_forwards_desktop_patch_options(
     assert call["name"] == "CLI Desktop"
     assert call["desktop_id"] == "demo-app"
     assert call["offline_bundle"] is True
+    assert call["transparent"] is True
+    assert call["always_on_top"] is True
+    assert call["frameless"] is True
     assert call["patch_options"] == {
         "encoding": None,
         "jsx": "off",
@@ -76,7 +82,9 @@ def test_desktop_cli_exports_project_assets_and_forwards_desktop_patch_options(
         "react": "off",
         "react_version": "18.3.1",
     }
-    assert "Template executable SHA-256:" in capsys.readouterr().out
+    captured = capsys.readouterr()
+    assert "Template executable SHA-256:" in captured.out
+    assert "Opaque HTML/body backgrounds can hide desktop window transparency." in captured.err
 
 
 def test_desktop_cli_offline_bundle_defaults_to_false(tmp_path: Path) -> None:
@@ -95,6 +103,9 @@ def test_desktop_cli_offline_bundle_defaults_to_false(tmp_path: Path) -> None:
         ]
     )
     assert args.offline_bundle is False
+    assert args.transparent is False
+    assert args.always_on_top is False
+    assert args.frameless is False
 
 
 def test_desktop_cli_explicit_name_overrides_html_title(tmp_path: Path, monkeypatch) -> None:

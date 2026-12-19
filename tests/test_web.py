@@ -1479,6 +1479,12 @@ def test_font_failure_policy_payload_is_validated() -> None:
         server_module._options_from_payload({"font_failure_policy": 1})
 
 
+def test_desktop_window_options_are_not_accepted_as_apk_build_options() -> None:
+    for key in ("transparent", "always_on_top", "frameless"):
+        with pytest.raises(C2AError, match="Unsupported options"):
+            server_module._options_from_payload({key: True})
+
+
 def test_offline_bundle_ui_controls_are_unchecked_and_explain_cdn_access() -> None:
     html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     for identifier in ("offlineBundle", "desktopOfflineBundle"):

@@ -16,6 +16,7 @@ import unicodedata
 import zipfile
 from collections.abc import Mapping
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -235,6 +236,49 @@ def _patch_entry(
     return result.html_bytes if hasattr(result, "html_bytes") else result.html.encode("utf-8")
 
 
+_FRAMELESS_CONTROLS = (
+    '<div data-c2a-window-controls style="position:fixed;inset:0 0 auto 0;height:34px;z-index:2147483647;pointer-events:none;user-select:none;">'
+    '<div data-tauri-drag-region title="Drag to move window" '
+    'style="position:absolute;inset:0 42px 0 0;pointer-events:auto;cursor:move;"></div>'
+    '<form method="post" action="/__close-window" style="position:absolute;top:5px;right:8px;margin:0;pointer-events:auto;">'
+    '<button type="submit" aria-label="Close window" title="Close window" '
+    'style="width:25px;height:25px;border:0;border-radius:13px;background:rgba(0,0,0,.58);color:#fff;font:18px/1 sans-serif;cursor:pointer;">×</button>'
+    '</form></div>'
+)
+
+
+def _inject_frameless_controls(html_bytes: bytes) -> bytes:
+    try:
+        html = html_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise C2AError("E0201", "The patched desktop HTML must be UTF-8 to add frameless controls.") from exc
+    line_starts = [0]
+    line_starts.extend(index + 1 for index, character in enumerate(html) if character == "\n")
+
+    class StartTagFinder(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=False)
+            self.body_end: int | None = None
+            self.html_end: int | None = None
+
+        def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
+            if tag.casefold() not in {"body", "html"}:
+                return
+            line, column = self.getpos()
+            start = line_starts[line - 1] + column
+            end = start + len(self.get_starttag_text() or "")
+            if tag.casefold() == "body" and self.body_end is None:
+                self.body_end = end
+            elif tag.casefold() == "html" and self.html_end is None:
+                self.html_end = end
+
+    finder = StartTagFinder()
+    finder.feed(html)
+    finder.close()
+    insertion = finder.body_end if finder.body_end is not None else finder.html_end or 0
+    return (html[:insertion] + _FRAMELESS_CONTROLS + html[insertion:]).encode("utf-8")
+
+
 def _copy_tree(template: Path, destination: Path, file_hashes: Mapping[str, str]) -> None:
     for relative_text in sorted(file_hashes):
         relative = PurePosixPath(relative_text)
@@ -255,10 +299,13 @@ def _write_common(
     patch_options: Mapping[str, Any] | None = None,
     offline_bundle: bool = False,
     font_failure_policy: str = "strict",
+    window_options: Mapping[str, bool] | None = None,
 ) -> dict[str, Any]:
     app = stage / "app"
     (app / "www").mkdir(parents=True, exist_ok=True)
-    (app / "desktop.json").write_text(json.dumps({"id": desktop_id, "name": name, "entry": entry_path}, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+    options = dict(window_options or {})
+    options = {key: bool(options.get(key, False)) for key in ("transparent", "always_on_top", "frameless")}
+    (app / "desktop.json").write_text(json.dumps({"id": desktop_id, "name": name, "entry": entry_path, "window": options}, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
     (app / "icon.png").write_bytes(icon)
     for raw_path, data in sorted(project_files.items()):
         rel = _safe_relative(raw_path)
@@ -290,6 +337,8 @@ def _write_common(
             target = app / "www" / _safe_relative(project_relative)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(contents)
+    if options["frameless"]:
+        patched = _inject_frameless_controls(patched)
     (app / "www" / _safe_relative(entry_path)).write_bytes(patched)
     common = Path(__file__).parent / "desktop_templates" / "common"
     notices = common / "THIRD_PARTY_NOTICES"
@@ -335,6 +384,9 @@ def export_desktop(
     patch_options: Mapping[str, Any] | None = None,
     offline_bundle: bool = False,
     font_failure_policy: str = "strict",
+    transparent: bool = False,
+    always_on_top: bool = False,
+    frameless: bool = False,
 ) -> DesktopExportResult:
     """Validate a native template, patch the web entry, and package a desktop app."""
     if platform not in _ALLOWED_PLATFORMS or format not in _ALLOWED_FORMATS.get(platform, set()):
@@ -342,6 +394,13 @@ def export_desktop(
     _validate_id(desktop_id, "id")
     if not isinstance(name, str) or not name.strip() or len(name) > 200:
         _fail("The desktop name is invalid.")
+    window_options = {
+        "transparent": transparent,
+        "always_on_top": always_on_top,
+        "frameless": frameless,
+    }
+    if any(type(value) is not bool for value in window_options.values()):
+        _fail("Desktop window options must be booleans.")
     if not isinstance(project_files, Mapping) or not isinstance(entry_path, str) or entry_path not in project_files:
         _fail("The desktop entry file is missing.", "Select an existing project entry path.")
     safe_entry = _safe_relative(entry_path)
@@ -369,6 +428,7 @@ def export_desktop(
             patch_options,
             offline_bundle,
             font_failure_policy,
+            window_options,
         )
         if platform == "linux":
             launcher = stage / "run-linux.sh"

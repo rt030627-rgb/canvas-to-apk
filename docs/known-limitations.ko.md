@@ -69,6 +69,8 @@ v0.4.5 준비본도 `overscroll`, `longPress`, `backExitMode`, `externalLinks` �
 
 데스크톱 템플릿은 x86_64 Windows 10 1709 이상(WebView2 포함), Windows 11, 그리고 Ubuntu 22.04+, Debian 12+, Fedora 37+ Linux를 대상으로 합니다. Windows 출력은 폴더 또는 ZIP이고, Linux 출력은 `tar.gz`이며 `run-linux.sh`로 실행합니다. 런처는 `libwebkit2gtk-4.1` 설치 여부를 확인하고 없으면 Ubuntu/Debian/Fedora 설치 명령을 안내합니다. 앱의 변경 불가 데스크톱 ID는 WebView 저장소 디렉터리를 고릅니다. 서로 다른 앱이 같은 ID를 쓰면 `localStorage` 등 WebView 데이터를 공유할 수 있으므로 데이터를 분리하려면 고유 ID를 사용하세요. ID를 바꾸면 별도 저장소 공간이 선택되어 기존 데이터가 보이지 않을 수 있습니다. Windows 실행 파일 아이콘은 미리 빌드한 `.exe`에 포함되어 있어 내보내기마다 바꿀 수 없습니다. `app/icon.png`는 실행 중 창 아이콘만 바꾸며 `.exe` 파일 아이콘은 바꾸지 않습니다([P2 규격](v0.4-spec.md), [데스크톱 호스트](../desktop-template/src/main.rs), [출력기](../cli/c2a/desktop_export.py), [출력기 테스트](../tests/test_p2_desktop_export.py)).
 
+데스크톱 내보내기에는 선택형 창 설정 `transparent`, `always_on_top`, `frameless`가 있습니다. 기본값은 모두 `false`이며 Android APK에는 영향을 주지 않습니다. 테두리 없는 모드에는 HTML 페이지 위쪽에 좁은 이동 영역과 닫기 버튼을 추가합니다. 투명+테두리 없는 조합에서는 네이티브 그림자를 명시적으로 끕니다. 페이지 또는 `body`에 불투명 배경이 있으면 투명 효과가 가려질 수 있으므로 필요하면 HTML/CSS 배경을 조정하세요. Rust/Python 자동 테스트와 CI는 설정·패키징을 확인하지만 Windows 11 렌더링이나 실제 데스크톱 동작을 검증하지는 않습니다([Tauri 창 커스터마이징](https://v2.tauri.app/learn/window-customization/), [호스트 README](../desktop-template/README.md), [출력기 테스트](../tests/test_p2_desktop_export.py), [Rust 테스트](../desktop-template/src/lib.rs)).
+
 제품 템플릿 실기 검사는 아직 실행하지 않았습니다: Windows 설치·실행 스모크, SmartScreen/SAC, WebView2 시작·동작, `libwebkit2gtk-4.1`이 없는 VM, Linux 배포판별 실행 검사는 모두 **미실행 — 소유자 PC 실기 대기**입니다. 이전 Windows 스파이크의 CI artifact 및 소유자 보고 SmartScreen/SAC 관찰은 [P2 스파이크 기록](v0.4-p2-spike.md)에 별도 기록되어 있으며 제품 템플릿의 실기 검증으로 간주하지 않습니다. 소유자가 직접 검사할 때까지 해당 항목은 **미실행 — 소유자 PC 실기 대기**로 표시합니다. Rust/Python CI와 패키지 artifact 해시는 자동화 근거이며 실기 실행 근거가 아닙니다.
 
 ## 11. P1 휴대폰·태블릿 근사 프리뷰

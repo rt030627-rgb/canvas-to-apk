@@ -1563,6 +1563,9 @@ def create_app(
         icon_bytes = None
         offline_bundle = False
         font_failure_policy = "strict"
+        transparent = False
+        always_on_top = False
+        frameless = False
         if content_type.startswith("application/json"):
             try:
                 payload = await request.json()
@@ -1593,6 +1596,15 @@ def create_app(
                 return _error("E0104", "offline_bundle must be a boolean.", 422)
             offline_bundle = offline_value == "true"
             font_failure_policy = form.get("font_failure_policy", "strict")
+            window_options = {}
+            for key in ("transparent", "always_on_top", "frameless"):
+                value = form.get(key, "false")
+                if not isinstance(value, str) or value not in {"true", "false"}:
+                    return _error("E0104", f"{key} must be a boolean.", 422)
+                window_options[key] = value == "true"
+            transparent = window_options["transparent"]
+            always_on_top = window_options["always_on_top"]
+            frameless = window_options["frameless"]
             icon_upload = form.get("icon")
             if icon_upload is not None and hasattr(icon_upload, "read"):
                 icon_bytes = await icon_upload.read(MAX_ICON_BYTES + 1)
@@ -1612,6 +1624,15 @@ def create_app(
             if type(offline_bundle) is not bool:
                 return _error("E0104", "offline_bundle must be a boolean.", 422)
             font_failure_policy = payload.get("font_failure_policy", "strict")
+            window_options = {}
+            for key in ("transparent", "always_on_top", "frameless"):
+                value = payload.get(key, False)
+                if type(value) is not bool:
+                    return _error("E0104", f"{key} must be a boolean.", 422)
+                window_options[key] = value
+            transparent = window_options["transparent"]
+            always_on_top = window_options["always_on_top"]
+            frameless = window_options["frameless"]
         if (
             not isinstance(font_failure_policy, str)
             or font_failure_policy not in {"strict", "warn-fallback"}
@@ -1630,6 +1651,9 @@ def create_app(
                 lang=lang,
                 offline_bundle=offline_bundle,
                 font_failure_policy=font_failure_policy,
+                transparent=transparent,
+                always_on_top=always_on_top,
+                frameless=frameless,
             )
         except C2AError as exc:
             return _error(exc.code, translate(exc.msg), 429 if exc.code == "E0701" else 422)

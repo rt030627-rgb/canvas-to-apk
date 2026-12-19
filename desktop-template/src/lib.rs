@@ -3,12 +3,24 @@ use serde::Deserialize;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
+#[derive(Debug, Deserialize, Default, PartialEq, Eq)]
+pub struct DesktopWindowOptions {
+    #[serde(default)]
+    pub transparent: bool,
+    #[serde(default)]
+    pub always_on_top: bool,
+    #[serde(default)]
+    pub frameless: bool,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct DesktopManifest {
     pub id: String,
     #[serde(default)]
     pub name: Option<String>,
     pub entry: String,
+    #[serde(default)]
+    pub window: DesktopWindowOptions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,6 +220,26 @@ mod tests {
     };
     use std::fs;
     use tempfile::tempdir;
+
+    #[test]
+    fn window_options_default_to_disabled_and_read_explicit_values() {
+        let defaults: super::DesktopManifest =
+            serde_json::from_str(r#"{"id":"demo","entry":"index.html"}"#).unwrap();
+        assert_eq!(defaults.window, super::DesktopWindowOptions::default());
+
+        let configured: super::DesktopManifest = serde_json::from_str(
+            r#"{"id":"demo","entry":"index.html","window":{"transparent":true,"always_on_top":true,"frameless":true}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            configured.window,
+            super::DesktopWindowOptions {
+                transparent: true,
+                always_on_top: true,
+                frameless: true,
+            }
+        );
+    }
 
     #[test]
     fn accepts_valid_ids_including_the_64_byte_boundary() {

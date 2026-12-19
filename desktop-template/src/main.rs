@@ -11,6 +11,14 @@ use url::Url;
 
 const URI_SCHEME: &str = "c2a-desktop";
 
+fn uses_frameless_close_route(frameless: bool, path: &str) -> bool {
+    frameless && path == "/__close-window"
+}
+
+fn disable_native_shadow(transparent: bool, frameless: bool) -> bool {
+    transparent && frameless
+}
+
 fn respond(status: StatusCode, content_type: &str, body: Vec<u8>) -> Response<Vec<u8>> {
     Response::builder()
         .status(status)
@@ -184,9 +192,31 @@ fn run() -> Result<(), String> {
         .unwrap_or_else(|| id.clone());
     let protocol_app_dir = app_dir.clone();
     let protocol_www_root = www_root.clone();
+    let frameless = manifest.window.frameless;
+    let transparent = manifest.window.transparent;
+    let always_on_top = manifest.window.always_on_top;
 
     tauri::Builder::default()
-        .register_uri_scheme_protocol(URI_SCHEME, move |_context, request| {
+        .register_uri_scheme_protocol(URI_SCHEME, move |context, request| {
+            if uses_frameless_close_route(frameless, request.uri().path()) {
+                if request.method() != Method::POST {
+                    return text_response(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
+                }
+                return match context.app_handle().get_webview_window("main") {
+                    Some(window) => match window.close() {
+                        Ok(()) => respond(
+                            StatusCode::NO_CONTENT,
+                            "text/plain; charset=utf-8",
+                            Vec::new(),
+                        ),
+                        Err(_) => text_response(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "window could not be closed",
+                        ),
+                    },
+                    None => text_response(StatusCode::NOT_FOUND, "window not found"),
+                };
+            }
             serve_request(&protocol_app_dir, &protocol_www_root, request)
         })
         .setup(move |app| {
@@ -203,13 +233,20 @@ fn run() -> Result<(), String> {
             #[cfg(not(windows))]
             let page = format!("{URI_SCHEME}://localhost{entry_url_path}");
             let page_url = Url::parse(&page).map_err(std::io::Error::other)?;
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(page_url))
-                .title(title)
-                .inner_size(960.0, 720.0)
-                .data_directory(data_directory)
-                .icon(window_icon.clone())
-                .map_err(|error| std::io::Error::other(error.to_string()))?
-                .build()?;
+            let mut builder =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::External(page_url))
+                    .title(title)
+                    .inner_size(960.0, 720.0)
+                    .data_directory(data_directory)
+                    .decorations(!frameless)
+                    .transparent(transparent)
+                    .always_on_top(always_on_top)
+                    .icon(window_icon.clone())
+                    .map_err(|error| std::io::Error::other(error.to_string()))?;
+            if disable_native_shadow(transparent, frameless) {
+                builder = builder.shadow(false);
+            }
+            builder.build()?;
             Ok(())
         })
         .run(tauri::generate_context!())
@@ -225,6 +262,22 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use super::{disable_native_shadow, uses_frameless_close_route};
+
+    #[test]
+    fn transparent_frameless_window_disables_shadow_only_for_that_combination() {
+        assert!(disable_native_shadow(true, true));
+        assert!(!disable_native_shadow(true, false));
+        assert!(!disable_native_shadow(false, true));
+    }
+
+    #[test]
+    fn close_route_is_reserved_only_for_frameless_windows() {
+        assert!(uses_frameless_close_route(true, "/__close-window"));
+        assert!(!uses_frameless_close_route(false, "/__close-window"));
+        assert!(!uses_frameless_close_route(true, "/index.html"));
+    }
+
     #[test]
     fn custom_origin_is_not_file_scheme() {
         #[cfg(windows)]
