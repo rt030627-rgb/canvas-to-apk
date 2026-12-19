@@ -1,4 +1,4 @@
-# c2a v0.4.5 (draft; not released)
+# c2a v0.4.5
 
 ## Highlights
 
@@ -16,13 +16,17 @@ On 2026-12-19, the owner reported successfully downloading, installing, and laun
 
 On the Windows 11 owner PC, the owner reported that the `Canvas HTML → Android APK` header and subtitle no longer overlap in Korean or English, the web UI scale choices of 50% / 75% / 100% survive browser refresh, and the web UI `desktop_id` warning appears in both languages (**PASS — owner report**, base commit `3fc2cdac492dc6cf6740450ed42fc7b5a7d498f9`). These results cover the web UI only; they do not verify the main desktop app after restart or its Tauri download notifications.
 
+## Owner-reported v0.4.5 desktop installer smoke (2026-12-20)
+
+On a Windows 11 owner PC, the owner reported that the 50% / 75% / 100% UI scale choices persisted after fully exiting and relaunching the installed app, and that the desktop-export download completion notice appeared and the saved file was verified (**PASS — owner report**). Installer: `c2a_0.4.5_x64-setup.exe`; Desktop release run: `50512923244`. Download-cancellation notification remains **PENDING** because the current UI has no cancel control. This owner-reported physical test is distinct from CI.
+
 ## Local verification
 
 - Full `pytest`: **554 passed**.
 - `ruff check .`, `git diff --check`, and `cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml`: passed.
 - Desktop Tauri Rust tests: **5 passed**; desktop-template Rust tests: **12 passed**.
 - UI scale persistence, narrow/high-DPI header layout, language variants, and download notices have automated regression coverage. Rust/Tauri tests cover successful download notices with a path and the shared incomplete-download notice.
-- GitHub Actions results for this documentation update will be recorded in Notion record #095. CI and automated checks do not constitute owner-PC physical verification.
+- GitHub Actions results and release assets for this publication are recorded in Notion record #097. CI and automated checks do not constitute owner-PC physical verification.
 
 ## Remaining owner-PC / physical gates
 
@@ -31,20 +35,19 @@ On the Windows 11 owner PC, the owner reported that the `Canvas HTML → Android
 - Packaged Tauri-to-phone QR download/install end to end.
 - Product-template Windows install/launch, SmartScreen/SAC, and WebView2.
 - Linux launch in a VM without `libwebkit2gtk-4.1` and distro-specific Linux launch checks.
-- Main Tauri desktop app (`desktop/`): successful download notification and saved path — **PENDING — not run**. The local Windows runbook in Notion #095 uses the Desktop export download, which does not require an Android SDK build.
-- Download-cancellation notification — **PENDING**. The app currently exposes no download-cancel control; its Tauri `Requested` callback returns `true`, and `Finished` reports only a success boolean. There is no user-triggered cancel route to exercise in the current UI.
-- Main desktop app UI scale at 50% / 75% / 100% surviving app exit and relaunch — **PENDING**.
+- Main Tauri desktop app (`desktop/`): download completion notice and saved file — **PASS, owner report**; UI scale 50% / 75% / 100% surviving full app exit and relaunch — **PASS, owner report**. Tested on Windows 11 using `c2a_0.4.5_x64-setup.exe` from run `50512923244`.
+- Download-cancellation notification — **PENDING** because the current UI has no download-cancel control; there is no user-triggered cancel route to exercise.
 - Actual Windows display-DPI/window-size header checks and Linux supported-distro launch — **PENDING**.
 - Web UI header overlap (Korean/English), web UI scale after browser refresh (50% / 75% / 100%), and web UI `desktop_id` warning (Korean/English) — **PASS, owner report**; this does not cover desktop-app relaunch.
 - Android real-device checks also include gesture-free `mediaAutoplay` and default-off runtime behavior, second QR scan/replay rejection, unauthorized-device presentation, and cross-signing-key `UPDATE_INCOMPATIBLE` handling.
 
-These checks remain **not run — pending owner-PC physical testing** where applicable. Release publication is deferred until the owner completes the physical checks. No tag or GitHub Release is part of this draft.
+The checks above remain **not run — pending owner-PC physical testing** where applicable. The two desktop installer results are owner-reported physical checks; outstanding Linux, SmartScreen/SAC, WebView2, Android, DPI, and other listed checks retain their prior pending or unrun status.
 
 The `ci.yml` Windows artifact is `p2-desktop-template-windows-x64` (`c2a-desktop.exe`, `manifest.json`, `SHA256SUMS.txt`), not a `setup.exe` and not the main `desktop/` app. The `release-desktop.yml` workflow also supports `workflow_dispatch` as well as `v*` tag pushes: a manual run builds the `c2a-release-Windows` artifact including the NSIS installer, while its GitHub Release publish job is tag-only. The owner-PC guide in Notion #095 uses a local Windows source build for the main Tauri app and requires neither a tag nor a release.
 
 ---
 
-# c2a v0.4.5 (초안, 미발행)
+# c2a v0.4.5
 
 ## 주요 변경
 
@@ -62,13 +65,17 @@ The `ci.yml` Windows artifact is `p2-desktop-template-windows-x64` (`c2a-desktop
 
 Windows 11 소유자 PC에서 `Canvas HTML → Android APK` 헤더와 부제목의 겹침이 한국어·영어 모두 해소됐고, 웹 UI 배율 50% / 75% / 100%가 브라우저 새로고침 후 유지되며, 웹 UI `desktop_id` 경고가 두 언어에서 표시됐다고 보고했습니다(**PASS — 소유자 보고**, 기준 커밋 `3fc2cdac492dc6cf6740450ed42fc7b5a7d498f9`). 이 결과는 웹 UI에 한정되며 메인 데스크톱 앱 재실행이나 Tauri 다운로드 안내를 검증한 것은 아닙니다.
 
+## 소유자 보고 v0.4.5 데스크톱 설치본 실기 (2026-12-20)
+
+Windows 11 소유자 PC에서 설치한 `c2a_0.4.5_x64-setup.exe`의 UI 배율 50% / 75% / 100%가 앱 완전 종료·재실행 후에도 유지되고, 데스크톱 내보내기 다운로드 완료 안내가 표시되며 저장 파일이 확인됐다고 보고했습니다(**PASS — 소유자 보고**). Desktop release run은 `50512923244`입니다. 다운로드 취소 안내는 현재 UI에 취소 조작이 없어 **PENDING**입니다. 이 소유자 보고 실기는 CI와 구분됩니다.
+
 ## 로컬 검증
 
 - 전체 `pytest`: **554 passed**.
 - `ruff check .`, `git diff --check`, `cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml`: 통과.
 - Desktop Tauri Rust tests: **5 passed**; desktop-template Rust tests: **12 passed**.
 - UI 배율 저장, 좁은 창·고DPI 헤더 레이아웃, 언어별 화면, 다운로드 안내를 자동 회귀 테스트로 다룹니다. Rust/Tauri 테스트는 저장 경로가 있는 성공 안내와 실패·취소 공통 미완료 안내를 검사합니다.
-- 이번 문서 갱신의 GitHub Actions 결과는 Notion 기록 #095에 남깁니다. CI와 자동 검사는 소유자 PC 실기 검증을 대신하지 않습니다.
+- 이번 릴리스의 GitHub Actions 결과와 자산은 Notion 기록 #097에 남깁니다. CI와 자동 검사는 소유자 PC 실기 검증을 대신하지 않습니다.
 
 ## 남은 소유자 PC / 실기 게이트
 
@@ -77,13 +84,12 @@ Windows 11 소유자 PC에서 `Canvas HTML → Android APK` 헤더와 부제목�
 - 패키징된 Tauri 앱에서 휴대폰으로 QR 다운로드·설치 전체 E2E.
 - 제품 템플릿 Windows 설치·실행, SmartScreen/SAC, WebView2.
 - `libwebkit2gtk-4.1`이 없는 VM에서 Linux 실행 및 배포판별 Linux 실행.
-- 메인 Tauri 앱(`desktop/`) 다운로드 성공 안내·저장 경로: **PENDING — 미실행**. Notion #095의 Windows 로컬 실행 안내는 Android SDK 빌드 없이 데스크톱 내보내기 파일 다운로드로 확인합니다.
-- 다운로드 취소 안내: **PENDING**. 현재 앱 UI에는 다운로드 취소 조작이 없고 Tauri `Requested` 콜백은 `true`를 반환하며 `Finished`는 성공 여부만 전달합니다. 현재 UI에서 취소를 시작해 안내를 확인할 경로가 없습니다.
-- 메인 데스크톱 앱 배율 50% / 75% / 100% 각각의 종료·재실행 후 유지: **PENDING**.
+- 메인 Tauri 앱(`desktop/`) 다운로드 완료 안내 및 저장 파일: **PASS — 소유자 보고**. UI 배율 50% / 75% / 100%의 앱 완전 종료·재실행 후 유지: **PASS — 소유자 보고**. Windows 11에서 run `50512923244`의 `c2a_0.4.5_x64-setup.exe`로 확인했습니다.
+- 다운로드 취소 안내: **PENDING**. 현재 앱 UI에 다운로드 취소 조작이 없어 취소를 시작해 안내를 확인할 경로가 없습니다.
 - 실제 Windows DPI·창 크기별 헤더와 Linux 지원 배포판 실행: **PENDING**.
 - 웹 UI 헤더 겹침 해소(한국어·영어), 웹 UI 50% / 75% / 100% 배율 새로고침 유지, `desktop_id` 경고(한국어·영어): **PASS — 2026-12-20 소유자 보고**. 이 PASS는 데스크톱 앱 재실행 검증을 포함하지 않습니다.
 - Android 실기 확인에는 제스처 없는 `mediaAutoplay`와 기본값 false 동작, QR 두 번째 스캔/재사용 거부, unauthorized 기기 표시, 다른 서명 키의 `UPDATE_INCOMPATIBLE` 대응도 남아 있습니다.
 
-해당 검사는 적용되는 항목에 대해 **미실행 — 소유자 PC 실기 대기** 상태입니다. 릴리스 발행은 소유자가 실기 검사를 마칠 때까지 보류합니다. 이 초안에서는 태그나 GitHub Release를 만들지 않습니다.
+해당 검사는 적용되는 항목에 대해 **미실행 — 소유자 PC 실기 대기** 상태입니다. 위 데스크톱 설치본 실기 2건은 소유자 보고 기준 PASS이며, 나머지 미실행·PENDING 항목은 그대로 유지합니다.
 
 현재 `ci.yml`의 Windows 아티팩트는 `p2-desktop-template-windows-x64`이며 내부 파일은 `c2a-desktop.exe`, `manifest.json`, `SHA256SUMS.txt`입니다. `setup.exe`가 아니고 메인 `desktop/` 앱도 아닙니다. `release-desktop.yml`은 `v*` 태그뿐 아니라 `workflow_dispatch`도 지원하므로 수동 실행 시 `c2a-release-Windows` 인스톨러 아티팩트를 만들 수 있고, GitHub Release 게시 job만 태그에 한정됩니다. 메인 Tauri 앱 실기 가이드는 태그·릴리스가 필요 없는 Notion #095의 로컬 Windows 소스 빌드 절차를 따릅니다.
