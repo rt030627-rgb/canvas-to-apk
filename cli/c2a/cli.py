@@ -187,6 +187,12 @@ def _parser() -> argparse.ArgumentParser:
         help="Opt in to fetch supported CDN resources and bundle them for offline use",
     )
     build_parser.add_argument(
+        "--font-failure-policy",
+        choices=("strict", "warn-fallback"),
+        default="strict",
+        help=translate("Font failure policy: strict stops the build; warn-fallback continues with a warning."),
+    )
+    build_parser.add_argument(
         "--keep-screen-on",
         action=argparse.BooleanOptionalAction,
         default=False,
@@ -224,6 +230,12 @@ def _parser() -> argparse.ArgumentParser:
         "--offline-bundle",
         action="store_true",
         help="Opt in to fetch supported CDN resources and bundle them for offline use",
+    )
+    desktop_parser.add_argument(
+        "--font-failure-policy",
+        choices=("strict", "warn-fallback"),
+        default="strict",
+        help=translate("Font failure policy: strict stops the build; warn-fallback continues with a warning."),
     )
 
     state_parser = commands.add_parser("state", parents=[language_parent], help="Manage the status and keys for each package")
@@ -426,6 +438,7 @@ def _build_command(args: argparse.Namespace, *, explicit_option_keys: frozenset[
         media_autoplay=args.media_autoplay,
         virtual_dpad=args.virtual_dpad,
         offline_bundle=args.offline_bundle,
+        font_failure_policy=args.font_failure_policy,
     )
     preflight = _analyze_project_input(
         args.input,
@@ -526,6 +539,7 @@ def _desktop_command(args: argparse.Namespace) -> int:
         name=name,
         icon_bytes=icon_bytes,
         offline_bundle=args.offline_bundle,
+        font_failure_policy=args.font_failure_policy,
         patch_options={
             "encoding": args.encoding,
             "jsx": args.jsx,

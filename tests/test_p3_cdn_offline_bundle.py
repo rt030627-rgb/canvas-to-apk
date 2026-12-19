@@ -32,10 +32,14 @@ def test_allowlist_is_exact_https_and_rejects_lookalikes_and_nondefault_ports() 
         "unpkg.com",
         "ajax.googleapis.com",
         "cdn.tailwindcss.com",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com",
     }
     assert bundler.ALLOWED_HOSTS == expected
-    for host in expected:
+    for host in expected - {"fonts.googleapis.com", "fonts.gstatic.com"}:
         assert bundler.validate_url(f"https://{host}/file.js")[0] == host
+    assert bundler.validate_url("https://fonts.googleapis.com/css2?family=Inter")[0] == "fonts.googleapis.com"
+    assert bundler.validate_url("https://fonts.gstatic.com/s/font.woff2")[0] == "fonts.gstatic.com"
     for url in (
         "http://cdnjs.cloudflare.com/file.js",
         "https://cdnjs.cloudflare.com.evil.example/file.js",
@@ -46,8 +50,8 @@ def test_allowlist_is_exact_https_and_rejects_lookalikes_and_nondefault_ports() 
         "https://cdnjs.cloudflare.com:0/file.js",
         "https://127.0.0.1/file.js",
         "https://[::1]/file.js",
-        "https://fonts.googleapis.com/css?family=Inter",
-        "https://fonts.gstatic.com/s/font.woff2",
+        "https://fonts.googleapis.com/other?family=Inter",
+        "https://fonts.gstatic.com/s/font.ttf",
     ):
         with pytest.raises(bundler.NetworkPolicyError):
             bundler.validate_url(url)
@@ -61,6 +65,9 @@ def test_default_limits_and_fixed_chrome_user_agent_match_spec() -> None:
         max_seconds=60.0,
         max_redirects=10,
         max_html_bytes=5 * 1024 * 1024,
+        max_font_resource_bytes=10 * 1024 * 1024,
+        max_font_total_bytes=100 * 1024 * 1024,
+        max_font_requests=512,
     )
     assert "Chrome/131.0.0.0" in bundler.CHROME_USER_AGENT
     result = bundler.bundle_html("<p>no external references</p>")
@@ -345,25 +352,143 @@ def test_overall_time_limit_stops_even_when_transport_returns() -> None:
     assert result.assets == {}
 
 
-def test_esm_importmap_and_google_fonts_remain_unresolved_without_requests() -> None:
+def test_esm_importmap_remain_unresolved_without_requests() -> None:
     html = """
     <script src="https://esm.sh/react@18"></script>
     <script src="https://cdn.jsdelivr.net/npm/pkg/+esm"></script>
     <script src="https://cdn.jsdelivr.net/npm/pkg/module.js?module"></script>
     <script src="https://skypack.dev/pkg"></script>
     <script type="importmap">{"imports":{"react":"https://esm.sh/react"}}</script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter">
-    <style>@import url('https://fonts.googleapis.com/css?family=Inter');</style>
     """
     client = bundler.MockResponseClient({})
     result = bundler.bundle_html(html, client=client)
     assert not result.successful
     assert client.requests == []
-    assert len(offline_report(result)["unresolved"]) >= 7
+    assert len(offline_report(result)["unresolved"]) >= 5
     assert any(item["url"] == "inline:importmap" for item in offline_report(result)["unresolved"])
-    assert any("Google Fonts" in item["reason"] for item in offline_report(result)["unresolved"])
     assert result.html
 
+
+
+def test_google_fonts_css_api_and_woff2_are_rewritten_with_chrome_user_agent() -> None:
+    css_url = "https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap"
+    font_url = "https://fonts.gstatic.com/s/inter/v18/font.woff2"
+    css = f"@font-face{{font-family:Inter;src:url({font_url}) format('woff2')}}".encode()
+    font = b"\x00wOF2-font-data"
+    client = bundler.MockResponseClient(
+        {
+            css_url: response(css, headers={"Content-Type": "text/css"}),
+            font_url: response(font, headers={"Content-Type": "font/woff2"}),
+        }
+    )
+    result = bundler.bundle_html(f'<link rel="stylesheet" href="{css_url}">', client=client)
+    assert result.successful
+    assert [url for url, _ in client.requests] == [css_url, font_url]
+    assert all(headers["User-Agent"] == bundler.CHROME_USER_AGENT for _, headers in client.requests)
+    assert all("Chrome/131.0.0.0" in headers["User-Agent"] for _, headers in client.requests)
+    assert css_url not in result.html and font_url not in str(result.assets)
+    report = offline_report(result)
+    assert report["font_failure_policy"] == "strict"
+    assert report["base_requests"] == 0 and report["base_bytes"] == 0
+    assert report["font_requests"] == 2 and report["font_bytes"] == len(css) + len(font)
+    assert "woff2" in next(data.decode() for data in result.assets.values() if b"@font-face" in data)
+
+
+def test_google_fonts_inline_import_is_resolved_and_keeps_media_condition() -> None:
+    parent = "https://cdnjs.cloudflare.com/css/app.css"
+    css_url = "https://fonts.googleapis.com/css2?family=Inter"
+    font_url = "https://fonts.gstatic.com/s/inter/regular.woff2"
+    parent_body = f"@import url('{css_url}') screen and (min-width: 1px);".encode()
+    imported_body = f"@font-face{{font-family:Inter;src:url({font_url}) format('woff2')}}".encode()
+    client = bundler.MockResponseClient(
+        {
+            parent: response(parent_body, headers={"Content-Type": "text/css"}),
+            css_url: response(imported_body, headers={"Content-Type": "text/css"}),
+            font_url: response(b"font"),
+        }
+    )
+    result = bundler.bundle_html(f'<link rel="stylesheet" href="{parent}">', client=client)
+    assert result.successful
+    assert [url for url, _ in client.requests] == [parent, css_url, font_url]
+    rewritten = next(data.decode() for data in result.assets.values() if b"@import" not in data)
+    assert "@media screen and (min-width: 1px)" in rewritten
+    assert "@font-face" in rewritten
+    assert css_url not in rewritten and font_url not in rewritten
+
+
+def test_google_fonts_shards_use_separate_request_and_byte_budgets() -> None:
+    css_url = "https://fonts.googleapis.com/css2?family=Noto+Sans+KR"
+    shard_urls = [f"https://fonts.gstatic.com/s/notosanskr/v1/part-{index}.woff2" for index in range(120)]
+    css = "".join(
+        f"@font-face{{font-family:Noto Sans KR;src:url({url}) format('woff2')}}"
+        for url in shard_urls
+    ).encode()
+    js_urls = [f"https://cdnjs.cloudflare.com/js/{index}.js" for index in range(150)]
+    responses = {css_url: response(css, headers={"Content-Type": "text/css"})}
+    responses.update({url: response(b"x") for url in shard_urls})
+    responses.update({url: response(b"j") for url in js_urls})
+    client = bundler.MockResponseClient(responses)
+    html = f'<link rel="stylesheet" href="{css_url}">' + "".join(
+        f'<script src="{url}"></script>' for url in js_urls
+    )
+    limits = bundler.Limits(
+        max_resource_bytes=16, max_total_bytes=150, max_requests=150,
+        max_font_resource_bytes=1024 * 1024, max_font_total_bytes=1024 * 1024,
+        max_font_requests=512,
+    )
+    result = bundler.bundle_html(html, client=client, limits=limits)
+    assert result.successful
+    report = offline_report(result)
+    assert report["base_requests"] == 150 and report["base_bytes"] == 150
+    assert report["font_requests"] == 121
+    assert report["font_bytes"] == len(css) + 120
+    assert len(client.requests) == 271
+
+
+def test_font_budget_failure_policy_is_explicit_and_warning_fallback_is_reported() -> None:
+    css_url = "https://fonts.googleapis.com/css2?family=Inter"
+    font_url = "https://fonts.gstatic.com/s/inter/regular.woff2"
+    css = f"@font-face{{font-family:Inter;src:url({font_url}) format('woff2')}}".encode()
+    responses = {
+        css_url: response(css, headers={"Content-Type": "text/css"}),
+        font_url: response(b"font"),
+    }
+    limits = bundler.Limits(max_font_requests=1)
+    strict = bundler.bundle_html(
+        f'<link rel="stylesheet" href="{css_url}">',
+        client=bundler.MockResponseClient(responses), limits=limits,
+    )
+    assert not strict.successful
+    assert "Google Fonts request limit" in offline_report(strict)["limit_exceeded"]
+    assert offline_report(strict)["font_failure_policy"] == "strict"
+
+    warning_client = bundler.MockResponseClient(responses)
+    warning = bundler.bundle_html(
+        f'<link rel="stylesheet" href="{css_url}">',
+        client=warning_client, limits=limits, font_failure_policy="warn-fallback",
+    )
+    assert warning.successful
+    report = offline_report(warning)
+    assert report["font_failure_policy"] == "warn-fallback"
+    assert report["unresolved"] == []
+    assert any(item["code"] == "GOOGLE_FONTS_FALLBACK" for item in report["warnings"])
+    assert "data:font/woff2;base64," in next(data.decode() for data in warning.assets.values() if b"@font-face" in data)
+
+
+def test_font_warning_fallback_never_suppresses_unsafe_redirect() -> None:
+    css_url = "https://fonts.googleapis.com/css2?family=Inter"
+    unsafe = "https://127.0.0.1/private.woff2"
+    client = bundler.MockResponseClient(
+        {css_url: response(b"", status=302, headers={"Location": unsafe})}
+    )
+    result = bundler.bundle_html(
+        f'<link rel="stylesheet" href="{css_url}">',
+        client=client, font_failure_policy="warn-fallback",
+    )
+    assert not result.successful
+    assert [url for url, _ in client.requests] == [css_url]
+    assert offline_report(result)["warnings"] == []
+    assert "host is not allowlisted" in offline_report(result)["unresolved"][0]["reason"]
 
 def test_unresolved_bundle_cannot_be_written_as_a_partial_success(tmp_path: Path) -> None:
     url = "https://cdn.tailwindcss.com/"

@@ -254,6 +254,7 @@ def _write_common(
     icon: bytes,
     patch_options: Mapping[str, Any] | None = None,
     offline_bundle: bool = False,
+    font_failure_policy: str = "strict",
 ) -> dict[str, Any]:
     app = stage / "app"
     (app / "www").mkdir(parents=True, exist_ok=True)
@@ -276,6 +277,7 @@ def _write_common(
         bundle_result = offline_bundle_module.bundle_html(
             patched_html,
             base_url="https://c2a.invalid/",
+            font_failure_policy=font_failure_policy,
         )
         offline_bundle_module.require_complete(bundle_result)
         offline_report = bundle_result.report["offline"]
@@ -332,6 +334,7 @@ def export_desktop(
     template_root: Path | None = None,
     patch_options: Mapping[str, Any] | None = None,
     offline_bundle: bool = False,
+    font_failure_policy: str = "strict",
 ) -> DesktopExportResult:
     """Validate a native template, patch the web entry, and package a desktop app."""
     if platform not in _ALLOWED_PLATFORMS or format not in _ALLOWED_FORMATS.get(platform, set()):
@@ -365,6 +368,7 @@ def export_desktop(
             _icon(project_files, safe_entry, icon_bytes),
             patch_options,
             offline_bundle,
+            font_failure_policy,
         )
         if platform == "linux":
             launcher = stage / "run-linux.sh"

@@ -14,6 +14,10 @@ The font binaries and their complete license texts are packaged in `cli/c2a/icon
 
 Keep the accompanying license files with redistributed font binaries. Font licenses are distinct from the c2a source-code license.
 
+## Google Fonts fetched by optional offline bundling
+
+The optional offline bundler may download Google Fonts CSS and font binaries into an exported app. Google Fonts family licenses vary and can include the SIL Open Font License 1.1 (OFL), Apache License 2.0, or Ubuntu Font Licence. Check the exact family record at [Google Fonts](https://fonts.google.com/) and include its required license text and notices when redistributing the generated app. c2a does not infer or automatically package each family's license file.
+
 ## Bundled Android and Kotlin dependencies
 
 The canonical Android template is built from the versions pinned in [`shell/gradle/libs.versions.toml`](shell/gradle/libs.versions.toml), with Gradle 9.6, AGP 9.5.0, compile/target SDK 36, and min SDK 24. AndroidX and Material components are Apache License 2.0 software; their notices and license text are distributed by the corresponding AndroidX/Google Maven artifacts. The direct runtime artifacts are:

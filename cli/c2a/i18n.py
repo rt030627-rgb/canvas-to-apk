@@ -2461,6 +2461,13 @@ EN.update(
         "Input exceeds 30 MB ({mb} MB)": "Input exceeds 30 MB ({mb} MB)",
         "{tool} not found.": "{tool} not found.",
         "Actual": "Actual",
+        "Google Fonts failure policy": "Google Fonts failure policy",
+        "Stop the build": "Stop the build",
+        "Warn and use system-font fallback": "Warn and use system-font fallback",
+        "Strict stops the build if a Google Font fails. Warn-fallback continues without that font and records a warning. This choice applies only when offline bundling is enabled.": "Strict stops the build if a Google Font fails. Warn-fallback continues without that font and records a warning. This choice applies only when offline bundling is enabled.",
+        "Google Fonts licenses vary by family (including OFL, Apache 2.0, and Ubuntu Font Licence). Check the exact family license and preserve required notices before redistribution.": "Google Fonts licenses vary by family (including OFL, Apache 2.0, and Ubuntu Font Licence). Check the exact family license and preserve required notices before redistribution.",
+        "Google Fonts could not be bundled; the system font will be used when available.": "Google Fonts could not be bundled; the system font will be used when available.",
+        "Font failure policy: strict stops the build; warn-fallback continues with a warning.": "Font failure policy: strict stops the build; warn-fallback continues with a warning.",
     }
 )
 KO.update(
@@ -2494,6 +2501,13 @@ KO.update(
         "Input exceeds 30 MB ({mb} MB)": "입력 용량이 30MB를 초과했습니다({mb} MB).",
         "{tool} not found.": "필요한 도구가 설치되어 있지 않습니다: {tool}.",
         "Actual": "실제",
+        "Google Fonts failure policy": "Google Fonts 실패 정책",
+        "Stop the build": "빌드 중단",
+        "Warn and use system-font fallback": "경고 후 시스템 폰트로 대체",
+        "Strict stops the build if a Google Font fails. Warn-fallback continues without that font and records a warning. This choice applies only when offline bundling is enabled.": "Google Font를 가져오지 못하면 Strict는 빌드를 중단합니다. Warn-fallback은 해당 폰트 없이 계속하고 경고를 기록합니다. 오프라인 번들링을 켠 경우에만 적용됩니다.",
+        "Google Fonts licenses vary by family (including OFL, Apache 2.0, and Ubuntu Font Licence). Check the exact family license and preserve required notices before redistribution.": "Google Fonts 라이선스는 패밀리별로 다르며 OFL, Apache 2.0, Ubuntu Font Licence 등이 있습니다. 재배포 전에 해당 폰트의 정확한 라이선스를 확인하고 필수 고지를 포함하세요.",
+        "Google Fonts could not be bundled; the system font will be used when available.": "Google Fonts를 오프라인으로 포함하지 못했습니다. 사용 가능한 경우 시스템 폰트가 대신 사용됩니다.",
+        "Font failure policy: strict stops the build; warn-fallback continues with a warning.": "폰트 실패 정책: strict는 빌드를 중단하고 warn-fallback은 경고를 남긴 뒤 계속합니다.",
     }
 )
 

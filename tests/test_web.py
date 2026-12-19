@@ -97,6 +97,7 @@ def _fake_build(options, *, on_step=None):
                 "input_files": input_files,
                 "entry": getattr(options, "entry", None),
                 "offline_bundle": getattr(options, "offline_bundle", False),
+                "font_failure_policy": getattr(options, "font_failure_policy", "strict"),
             }
         ),
         encoding="utf-8",
@@ -1431,7 +1432,7 @@ def test_json_and_multipart_jobs_stream_events_report_and_apk(tmp_path: Path) ->
             json={
                 "html": '<script src="https://cdnjs.cloudflare.com/app.js"></script>',
                 "name": "Opt-in offline test",
-                "options": {"offline_bundle": True},
+                "options": {"offline_bundle": True, "font_failure_policy": "warn-fallback"},
             },
         )
         assert offline_job.status_code == 202
@@ -1439,6 +1440,8 @@ def test_json_and_multipart_jobs_stream_events_report_and_apk(tmp_path: Path) ->
         assert _wait_done(client, opt_in_id)["report"]["offline"]["enabled"] is True
         opt_in_report = client.get(f"/api/jobs/{opt_in_id}/report", headers=_headers())
         assert opt_in_report.json()["offline"]["enabled"] is True
+        captured_offline = json.loads((tmp_path / "jobs" / opt_in_id / "out" / "captured.json").read_text())
+        assert captured_offline["font_failure_policy"] == "warn-fallback"
 
 
 def test_offline_bundle_failure_is_exposed_in_job_snapshot_without_apk(
@@ -1468,6 +1471,14 @@ def test_offline_bundle_failure_is_exposed_in_job_snapshot_without_apk(
         assert "mock HTTP error" in events.text
 
 
+def test_font_failure_policy_payload_is_validated() -> None:
+    assert server_module._options_from_payload({"font_failure_policy": "warn-fallback"}) == {"font_failure_policy": "warn-fallback"}
+    with pytest.raises(C2AError, match="font_failure_policy"):
+        server_module._options_from_payload({"font_failure_policy": "ignore"})
+    with pytest.raises(C2AError, match="font_failure_policy"):
+        server_module._options_from_payload({"font_failure_policy": 1})
+
+
 def test_offline_bundle_ui_controls_are_unchecked_and_explain_cdn_access() -> None:
     html = (ROOT / "cli" / "c2a" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     for identifier in ("offlineBundle", "desktopOfflineBundle"):
@@ -1479,6 +1490,10 @@ def test_offline_bundle_ui_controls_are_unchecked_and_explain_cdn_access() -> No
     assert "external images and media are not bundled and may not work offline" in html
     assert "offline_bundle:$('offlineBundle').checked" in html
     assert "form.append('offline_bundle',String($('desktopOfflineBundle').checked))" in html
+    assert "font_failure_policy:$('fontFailurePolicy').value" in html
+    assert "form.append('font_failure_policy',$('desktopFontFailurePolicy').value)" in html
+    assert "Google Fonts failure policy" in html
+    assert "OFL, Apache 2.0, and Ubuntu Font Licence" in html
     assert "function renderOfflineWarnings" in html
 
 

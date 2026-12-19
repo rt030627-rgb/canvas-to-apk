@@ -159,6 +159,41 @@ def json_from_bytes(data: bytes) -> dict[str, str]:
     return json.loads(data)
 
 
+def test_desktop_api_passes_and_validates_font_failure_policy(tmp_path: Path) -> None:
+    policies: list[str] = []
+
+    def fake_export(project_files, entry_path, output_path, *, font_failure_policy="strict", **_kwargs):
+        policies.append(font_failure_policy)
+        output_path.mkdir(parents=True)
+        return SimpleNamespace(output_path=output_path)
+
+    manager = DesktopJobManager(tmp_path / "jobs", export_callable=fake_export)
+    app = create_app(
+        host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path / "web",
+        desktop_job_manager=manager,
+    )
+    with TestClient(app, base_url=BASE) as client:
+        response = client.post(
+            "/api/desktop/jobs", headers=_headers(),
+            json={
+                "html": "<html><body>font</body></html>", "name": "Font policy",
+                "desktop_id": "font-policy", "platform": "windows", "format": "folder",
+                "font_failure_policy": "warn-fallback",
+            },
+        )
+        assert response.status_code == 202
+        assert manager.wait(response.json()["id"], timeout=10).status == "done"
+        invalid = client.post(
+            "/api/desktop/jobs", headers=_headers(),
+            json={
+                "html": "<html></html>", "name": "Invalid policy", "desktop_id": "bad-policy",
+                "platform": "windows", "format": "folder", "font_failure_policy": "ignore",
+            },
+        )
+        assert invalid.status_code == 422
+    assert policies == ["warn-fallback"]
+
+
 def test_desktop_json_single_html_request_is_supported(tmp_path: Path) -> None:
     def fake_export(project_files, entry_path, output_path, **_kwargs):
         if output_path.name.endswith(".tar.gz"):

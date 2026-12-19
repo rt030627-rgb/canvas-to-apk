@@ -88,6 +88,7 @@ _ALLOWED_OPTIONS = {
     "explicit_option_keys",
     "version_code",
     "offline_bundle",
+    "font_failure_policy",
 }
 
 
@@ -248,6 +249,11 @@ def _options_from_payload(value: Any) -> dict[str, Any]:
     for key in ("keep_screen_on", "media_autoplay", "virtual_dpad", "offline_bundle"):
         if key in options and type(options[key]) is not bool:
             raise C2AError("E0104", f"{key} must be a boolean.", "Check the option values.")
+    if "font_failure_policy" in options and (
+        not isinstance(options["font_failure_policy"], str)
+        or options["font_failure_policy"] not in {"strict", "warn-fallback"}
+    ):
+        raise C2AError("E0104", "font_failure_policy must be strict or warn-fallback.", "Choose a supported Google Fonts failure policy.")
     if "version_code" in options and (
         isinstance(options["version_code"], bool)
         or not isinstance(options["version_code"], int)
@@ -1556,6 +1562,7 @@ def create_app(
         entry_path = None
         icon_bytes = None
         offline_bundle = False
+        font_failure_policy = "strict"
         if content_type.startswith("application/json"):
             try:
                 payload = await request.json()
@@ -1585,6 +1592,7 @@ def create_app(
             if offline_value not in {"true", "false"}:
                 return _error("E0104", "offline_bundle must be a boolean.", 422)
             offline_bundle = offline_value == "true"
+            font_failure_policy = form.get("font_failure_policy", "strict")
             icon_upload = form.get("icon")
             if icon_upload is not None and hasattr(icon_upload, "read"):
                 icon_bytes = await icon_upload.read(MAX_ICON_BYTES + 1)
@@ -1603,6 +1611,12 @@ def create_app(
             offline_bundle = payload.get("offline_bundle", False)
             if type(offline_bundle) is not bool:
                 return _error("E0104", "offline_bundle must be a boolean.", 422)
+            font_failure_policy = payload.get("font_failure_policy", "strict")
+        if (
+            not isinstance(font_failure_policy, str)
+            or font_failure_policy not in {"strict", "warn-fallback"}
+        ):
+            return _error("E0104", "font_failure_policy must be strict or warn-fallback.", 422)
         try:
             job = app.state.desktop_jobs.submit(
                 html=html,
@@ -1615,6 +1629,7 @@ def create_app(
                 format=output_format,
                 lang=lang,
                 offline_bundle=offline_bundle,
+                font_failure_policy=font_failure_policy,
             )
         except C2AError as exc:
             return _error(exc.code, translate(exc.msg), 429 if exc.code == "E0701" else 422)

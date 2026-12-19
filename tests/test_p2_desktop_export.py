@@ -131,9 +131,11 @@ def test_desktop_opt_in_packages_offline_asset_and_report_with_mock_transport(
     result = export_desktop(
         _files(), "index.html", output, platform="windows", format="zip",
         desktop_id="offline", name="Offline", template_root=template, offline_bundle=True,
+        font_failure_policy="warn-fallback",
     )
 
     assert result.offline_report["enabled"] is True
+    assert result.offline_report["font_failure_policy"] == "warn-fallback"
     assert result.offline_report["downloads"][0]["original_url"] == url
     assert result.offline_report["downloads"][0]["content_sha256"] == hashlib.sha256(body).hexdigest()
     with zipfile.ZipFile(output) as archive:

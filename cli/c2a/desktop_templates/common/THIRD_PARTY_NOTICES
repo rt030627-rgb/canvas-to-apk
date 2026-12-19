@@ -2,6 +2,10 @@ c2a Desktop Tauri v2 host
 
 The c2a desktop host source is licensed under the MIT License. The complete project license is included below.
 
+Google Fonts fetched by optional offline bundling
+-----------------------------------------------
+The optional offline bundler may include Google Fonts CSS and font binaries in the exported app. Family licenses vary and can include SIL Open Font License 1.1 (OFL), Apache License 2.0, or Ubuntu Font Licence. Check the exact family record at https://fonts.google.com/ and include required license text and notices when redistributing the generated app. c2a does not automatically package each family license file.
+
 Rust dependency inventory
 -------------------------
 Cargo.lock is authoritative. This inventory includes target-specific, build-time, and test dependencies; a row does not mean the crate is present in every platform binary. License expressions and source links are taken from Cargo package metadata. Use the linked upstream package for any applicable full license text or NOTICE file.

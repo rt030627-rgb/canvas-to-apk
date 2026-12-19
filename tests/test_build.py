@@ -172,6 +172,8 @@ def test_build_parser_exposes_canonical_command_and_defaults() -> None:
     assert args.react == "auto"
     assert args.out == "./out"
     assert args.offline_bundle is False
+    assert args.font_failure_policy == "strict"
+    assert _parser().parse_args(["build", str(FIXTURE), "--font-failure-policy", "warn-fallback"]).font_failure_policy == "warn-fallback"
     assert _parser().parse_args(["build", str(FIXTURE), "--offline-bundle"]).offline_bundle is True
     entry_args = _parser().parse_args(["build", str(FIXTURE), "--name", "앱", "--entry", "sub/game.html"])
     assert entry_args.entry == "sub/game.html"

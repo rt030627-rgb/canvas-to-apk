@@ -125,6 +125,7 @@ class BuildOptions:
     max_apk_bytes: int | None = None
     entry: str | None = None
     offline_bundle: bool = False
+    font_failure_policy: str = "strict"
 
 
 @dataclass(frozen=True)
@@ -1021,6 +1022,7 @@ def _build_apk_unlocked(
             # Relative project files are already packaged locally; only absolute
             # allowlisted CDN references should be fetched from the HTML entry.
             base_url="https://c2a.invalid/",
+            font_failure_policy=options.font_failure_policy,
         )
         offline_bundle_module.require_complete(bundle_result)
         offline_report = bundle_result.report["offline"]

@@ -46,6 +46,7 @@ class DesktopJob:
     status: str = "queued"
     error: dict[str, Any] | None = None
     offline_bundle: bool = False
+    font_failure_policy: str = "strict"
     offline_report: dict[str, Any] | None = None
     result_path: Path | None = None
     future: Future[Any] | None = None
@@ -82,6 +83,7 @@ class DesktopJobManager:
         format: str,
         lang: str | None = None,
         offline_bundle: bool = False,
+        font_failure_policy: str = "strict",
     ) -> DesktopJob:
         # Reuse the project's path, size, duplicate and entry validation for every
         # desktop input, while keeping the resulting package separate from APK.
@@ -101,6 +103,8 @@ class DesktopJobManager:
             raise C2AError("E0104", "Unsupported desktop platform.")
         if type(offline_bundle) is not bool:
             raise C2AError("E0104", "offline_bundle must be a boolean.")
+        if not isinstance(font_failure_policy, str) or font_failure_policy not in {"strict", "warn-fallback"}:
+            raise C2AError("E0104", "font_failure_policy must be strict or warn-fallback.")
         if format not in {"folder", "zip", "tar.gz"}:
             raise C2AError("E0104", "Unsupported desktop output format.")
         selected_lang = resolve_language(lang) if lang is not None else "en"
@@ -126,6 +130,7 @@ class DesktopJobManager:
                 selected_lang,
                 created_at,
                 offline_bundle=offline_bundle,
+                font_failure_policy=font_failure_policy,
             )
             self._jobs[job_id] = job
             job.future = self._executor.submit(self._run, job, project, icon_bytes)
@@ -153,6 +158,7 @@ class DesktopJobManager:
             "lang": job.lang,
             "icon_bytes": icon_bytes,
             "offline_bundle": job.offline_bundle,
+            "font_failure_policy": job.font_failure_policy,
         }
         try:
             signature = inspect.signature(exporter)

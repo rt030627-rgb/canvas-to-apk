@@ -27,6 +27,8 @@ ALLOWED_HOSTS = frozenset(
         "unpkg.com",
         "ajax.googleapis.com",
         "cdn.tailwindcss.com",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com",
     }
 )
 CHROME_USER_AGENT = (
@@ -44,6 +46,9 @@ class Limits:
     max_seconds: float = 60.0
     max_redirects: int = 10
     max_html_bytes: int = 5 * MIB
+    max_font_resource_bytes: int = 10 * MIB
+    max_font_total_bytes: int = 100 * MIB
+    max_font_requests: int = 512
 
 
 @dataclass(frozen=True)
@@ -74,8 +79,16 @@ class NetworkPolicyError(Exception):
     """A URL or socket destination violates the fail-closed policy."""
 
 
+class SecurityPolicyError(NetworkPolicyError):
+    """A network destination or integrity check must never be downgraded to fallback."""
+
+
 class ResourceLimitError(BundleFailure):
     """A hard resource or time budget was exceeded."""
+
+
+class FontBudgetExceeded(ResourceLimitError):
+    """The independent Google Fonts request or byte budget was exceeded."""
 
 
 def _header(headers: dict[str, str], key: str) -> str | None:
@@ -87,7 +100,7 @@ def _public_ip(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
     try:
         address = ipaddress.ip_address(value.split("%", 1)[0])
     except ValueError as exc:
-        raise NetworkPolicyError(f"invalid peer IP: {value}") from exc
+        raise SecurityPolicyError(f"invalid peer IP: {value}") from exc
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
     if (
@@ -99,7 +112,7 @@ def _public_ip(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
         or address.is_reserved
         or address.is_unspecified
     ):
-        raise NetworkPolicyError(f"non-public destination IP blocked: {address}")
+        raise SecurityPolicyError(f"non-public destination IP blocked: {address}")
     return address
 
 
@@ -109,22 +122,27 @@ def validate_url(url: str) -> tuple[str, int, str]:
         parts = urlsplit(url)
         raw_host = parts.hostname or ""
         if raw_host.endswith("."):
-            raise NetworkPolicyError("trailing-dot hostnames are not allowed")
+            raise SecurityPolicyError("trailing-dot hostnames are not allowed")
         host = raw_host.lower()
         port = parts.port if parts.port is not None else 443
     except ValueError as exc:
-        raise NetworkPolicyError("malformed URL or port") from exc
+        raise SecurityPolicyError("malformed URL or port") from exc
     if parts.scheme.lower() != "https":
-        raise NetworkPolicyError("HTTPS is required")
+        raise SecurityPolicyError("HTTPS is required")
     if parts.username is not None or parts.password is not None:
-        raise NetworkPolicyError("URL user-info is not allowed")
+        raise SecurityPolicyError("URL user-info is not allowed")
     if host not in ALLOWED_HOSTS:
-        if host in {"fonts.googleapis.com", "fonts.gstatic.com"} or host.endswith(".googleapis.com"):
-            raise NetworkPolicyError("Google Fonts and non-approved Google hosts are out of scope")
-        raise NetworkPolicyError(f"host is not allowlisted: {host or '(empty)'}")
+        if host.endswith(".googleapis.com"):
+            raise SecurityPolicyError("Google Fonts and non-approved Google hosts are out of scope")
+        raise SecurityPolicyError(f"host is not allowlisted: {host or '(empty)'}")
     if port != 443:
-        raise NetworkPolicyError("non-default HTTPS ports are not allowed")
-    target = parts.path or "/"
+        raise SecurityPolicyError("non-default HTTPS ports are not allowed")
+    path = parts.path or "/"
+    if host == "fonts.googleapis.com" and path not in {"/css", "/css2"}:
+        raise SecurityPolicyError("only the Google Fonts CSS API paths /css and /css2 are supported")
+    if host == "fonts.gstatic.com" and not path.lower().endswith(".woff2"):
+        raise SecurityPolicyError("only .woff2 files from fonts.gstatic.com are supported")
+    target = path
     if parts.query:
         target += "?" + parts.query
     return host, port, target
@@ -135,7 +153,7 @@ def resolve_public_ips(host: str, port: int) -> list[str]:
     try:
         answers = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError as exc:
-        raise NetworkPolicyError(f"DNS resolution failed for {host}: {exc}") from exc
+        raise SecurityPolicyError(f"DNS resolution failed for {host}: {exc}") from exc
     addresses: list[str] = []
     for answer in answers:
         raw_address = answer[4][0]
@@ -143,7 +161,7 @@ def resolve_public_ips(host: str, port: int) -> list[str]:
         if address not in addresses:
             addresses.append(address)
     if not addresses:
-        raise NetworkPolicyError(f"DNS returned no addresses for {host}")
+        raise SecurityPolicyError(f"DNS returned no addresses for {host}")
     return addresses
 
 
@@ -281,6 +299,7 @@ class _Resource:
 class _Budget:
     limits: Limits
     clock: Callable[[], float]
+    font_budget: bool = False
     started: float = field(init=False)
     deadline: float = field(init=False)
     request_count: int = 0
@@ -294,10 +313,14 @@ class _Budget:
         if self.clock() >= self.deadline:
             raise ResourceLimitError("overall download time limit exceeded (60-second budget)")
 
+    def _limit_error(self, message: str) -> ResourceLimitError:
+        return FontBudgetExceeded(message) if self.font_budget else ResourceLimitError(message)
+
     def request_slot(self) -> None:
         self.check_time()
         if self.request_count >= self.limits.max_requests:
-            raise ResourceLimitError("request limit exceeded (150-request budget)")
+            label = "Google Fonts " if self.font_budget else ""
+            raise self._limit_error(f"{label}request limit exceeded ({self.limits.max_requests}-request budget)")
         self.request_count += 1
 
     def remaining_bytes(self, resource_bytes: int) -> int:
@@ -305,9 +328,11 @@ class _Budget:
         resource_remaining = self.limits.max_resource_bytes - resource_bytes
         total_remaining = self.limits.max_total_bytes - self.downloaded_bytes
         if resource_remaining < 0:
-            raise ResourceLimitError("single-resource limit exceeded (5 MiB budget)")
+            label = "Google Fonts " if self.font_budget else ""
+            raise self._limit_error(f"{label}single-resource byte limit exceeded ({self.limits.max_resource_bytes} bytes)")
         if total_remaining < 0:
-            raise ResourceLimitError("total download limit exceeded (20 MiB budget)")
+            label = "Google Fonts " if self.font_budget else ""
+            raise self._limit_error(f"{label}total download byte limit exceeded ({self.limits.max_total_bytes} bytes)")
         return min(resource_remaining, total_remaining)
 
 
@@ -318,11 +343,24 @@ class Bundler:
         *,
         limits: Limits | None = None,
         clock: Callable[[], float] = time.monotonic,
+        font_failure_policy: str = "strict",
     ) -> None:
         self.client = client or PinnedHTTPSClient()
         self.limits = limits or Limits()
+        if font_failure_policy not in {"strict", "warn-fallback"}:
+            raise ValueError("font_failure_policy must be strict or warn-fallback")
+        self.font_failure_policy = font_failure_policy
         self.clock = clock
         self.budget = _Budget(self.limits, clock)
+        font_limits = Limits(
+            max_resource_bytes=self.limits.max_font_resource_bytes,
+            max_total_bytes=self.limits.max_font_total_bytes,
+            max_requests=self.limits.max_font_requests,
+            max_seconds=self.limits.max_seconds,
+            max_redirects=self.limits.max_redirects,
+            max_html_bytes=self.limits.max_html_bytes,
+        )
+        self.font_budget = _Budget(font_limits, clock, font_budget=True)
         self.assets: dict[str, bytes] = {}
         self.resources: dict[str, _Resource] = {}
         self.download_records: list[dict[str, object]] = []
@@ -365,6 +403,16 @@ class Bundler:
                 "removed_attributes": [],
                 "total_bytes": 0,
                 "requests": 0,
+                "base_bytes": 0,
+                "base_requests": 0,
+                "font_bytes": 0,
+                "font_requests": 0,
+                "font_failure_policy": self.font_failure_policy,
+                "font_limits": {
+                    "max_requests": self.limits.max_font_requests,
+                    "max_resource_bytes": self.limits.max_font_resource_bytes,
+                    "max_total_bytes": self.limits.max_font_total_bytes,
+                },
                 "elapsed_seconds": 0.0,
                 "tailwind_play_cdn_dev_only": False,
                 "cdn_access_notice": "When opted in, c2a connects to allowlisted external CDNs to retrieve resources.",
@@ -374,8 +422,12 @@ class Bundler:
     def _finish(self, rewritten_html: str, report: dict[str, object]) -> BundleResult:
         offline = report["offline"]
         assert isinstance(offline, dict)
-        offline["total_bytes"] = self.budget.downloaded_bytes
-        offline["requests"] = self.budget.request_count
+        offline["base_bytes"] = self.budget.downloaded_bytes
+        offline["base_requests"] = self.budget.request_count
+        offline["font_bytes"] = self.font_budget.downloaded_bytes
+        offline["font_requests"] = self.font_budget.request_count
+        offline["total_bytes"] = self.budget.downloaded_bytes + self.font_budget.downloaded_bytes
+        offline["requests"] = self.budget.request_count + self.font_budget.request_count
         offline["elapsed_seconds"] = round(max(0.0, self.clock() - self.budget.started), 3)
         offline["tailwind_play_cdn_dev_only"] = any(
             record.get("host") == "cdn.tailwindcss.com" for record in self.download_records
@@ -451,50 +503,56 @@ class Bundler:
         visited: set[str] = set()
         current = url
         redirect_count = 0
+        budget = self.font_budget if _looks_like_google_fonts(url) else self.budget
         while True:
             self.budget.check_time()
-            try:
-                host, _, _ = validate_url(current)
-            except NetworkPolicyError as exc:
-                raise NetworkPolicyError(str(exc)) from exc
+            host, _, _ = validate_url(current)
             if self._is_module_url(current) and host in {"cdn.jsdelivr.net", "unpkg.com"}:
                 raise NetworkPolicyError("ESM/module URL is out of scope")
             if current in visited:
-                raise NetworkPolicyError("redirect loop detected")
+                raise SecurityPolicyError("redirect loop detected")
             visited.add(current)
-            self.budget.request_slot()
-            remaining = self.budget.remaining_bytes(resource_bytes)
+            budget.request_slot()
+            remaining = budget.remaining_bytes(resource_bytes)
             headers = {
                 "User-Agent": CHROME_USER_AGENT,
                 "Accept-Encoding": "identity",
                 "Accept": "*/*",
                 "Connection": "close",
             }
-            response = self.client.request_once(
-                current,
-                headers=headers,
-                timeout=max(0.05, min(10.0, self.budget.deadline - self.clock())),
-                max_bytes=remaining,
-                check_deadline=self.budget.check_time,
-            )
+            try:
+                response = self.client.request_once(
+                    current,
+                    headers=headers,
+                    timeout=max(0.05, min(10.0, budget.deadline - self.clock())),
+                    max_bytes=remaining,
+                    check_deadline=self.budget.check_time,
+                )
+            except ResourceLimitError as exc:
+                self.budget.check_time()
+                if budget.font_budget:
+                    raise FontBudgetExceeded(str(exc)) from exc
+                raise
             self.budget.check_time()
             body_size = len(response.body)
             resource_bytes += body_size
-            self.budget.downloaded_bytes += body_size
-            if body_size > self.limits.max_resource_bytes:
-                raise ResourceLimitError("single-resource limit exceeded (5 MiB budget)")
-            if self.budget.downloaded_bytes > self.limits.max_total_bytes:
-                raise ResourceLimitError("total download limit exceeded (20 MiB budget)")
+            budget.downloaded_bytes += body_size
+            if body_size > budget.limits.max_resource_bytes:
+                label = "Google Fonts " if budget.font_budget else ""
+                raise budget._limit_error(f"{label}single-resource byte limit exceeded ({budget.limits.max_resource_bytes} bytes)")
+            if budget.downloaded_bytes > budget.limits.max_total_bytes:
+                label = "Google Fonts " if budget.font_budget else ""
+                raise budget._limit_error(f"{label}total download byte limit exceeded ({budget.limits.max_total_bytes} bytes)")
             response_headers = dict(response.headers)
             if response.status in {301, 302, 303, 307, 308}:
                 location = _header(response_headers, "Location")
                 if not location:
-                    raise NetworkPolicyError("redirect response is missing Location")
+                    raise SecurityPolicyError("redirect response is missing Location")
                 redirect_count += 1
                 if redirect_count > self.limits.max_redirects:
-                    raise NetworkPolicyError("redirect hop limit exceeded")
+                    raise SecurityPolicyError("redirect hop limit exceeded")
                 current = urljoin(current, location)
-                # validate the next hop before opening any socket to it.
+                # Validate every next hop before opening a socket; fallback cannot bypass this.
                 validate_url(current)
                 continue
             if response.status != 200:
@@ -528,14 +586,24 @@ class Bundler:
                 continue
             candidates.append((algorithm, digest))
         if not candidates:
-            raise NetworkPolicyError("SRI has no supported sha256/sha384/sha512 digest")
+            raise SecurityPolicyError("SRI has no supported sha256/sha384/sha512 digest")
         matched = any(
             hmac.compare_digest(supported[algorithm](body).digest(), expected)
             for algorithm, expected in candidates
         )
         if not matched:
-            raise NetworkPolicyError("SRI mismatch: downloaded bytes match no declared supported digest")
+            raise SecurityPolicyError("SRI mismatch: downloaded bytes match no declared supported digest")
         return integrity
+
+    def _font_fallback(self, url: str, reason: str) -> None:
+        self._warn(
+            "GOOGLE_FONTS_FALLBACK",
+            "Google Fonts could not be bundled; the system font will be used when available.",
+            url,
+        )
+        for warning in self.warnings:
+            if warning.get("code") == "GOOGLE_FONTS_FALLBACK" and warning.get("url") == url:
+                warning["reason"] = reason
 
     def _resource(
         self,
@@ -545,6 +613,7 @@ class Bundler:
         integrity: str | None = None,
         css_level: int = 0,
     ) -> str | None:
+        is_font = _looks_like_google_fonts(url)
         try:
             host, _, _ = validate_url(url)
             if self._is_module_url(url) and host in {"cdn.jsdelivr.net", "unpkg.com"}:
@@ -605,10 +674,25 @@ class Bundler:
                             values.append(removed_sri)
                         record["sri_verified"] = True
             return resource.path
+        except FontBudgetExceeded as exc:
+            if is_font and self.font_failure_policy == "warn-fallback":
+                self._font_fallback(url, str(exc))
+                return None
+            self._unresolved(url, str(exc))
+            raise
         except ResourceLimitError as exc:
             self._unresolved(url, str(exc))
             raise
-        except (NetworkPolicyError, OSError, ssl.SSLError, http.client.HTTPException) as exc:
+        except NetworkPolicyError as exc:
+            if is_font and self.font_failure_policy == "warn-fallback" and not isinstance(exc, SecurityPolicyError):
+                self._font_fallback(url, str(exc))
+                return None
+            self._unresolved(url, str(exc))
+            return None
+        except (OSError, ssl.SSLError, http.client.HTTPException) as exc:
+            if is_font and self.font_failure_policy == "warn-fallback":
+                self._font_fallback(url, str(exc))
+                return None
             self._unresolved(url, str(exc))
             return None
 
@@ -620,22 +704,52 @@ class Bundler:
         css_level: int,
         css_path: str | None = None,
     ) -> str:
-        import_patterns = list(
-            re.finditer(
-                r"@import\s+(?:url\(\s*)?(?:['\"])?([^'\"\s)]+)",
-                css_text,
-                flags=re.IGNORECASE,
-            )
+        import_pattern = re.compile(
+            r"@import\s+(?:url\(\s*(?:(?P<quote>['\"])(?P<quoted_url>.*?)\1|(?P<unquoted_url>[^)\s]+))\s*\)|(?P<bare_quote>['\"])(?P<bare_url>.*?)\4)\s*(?P<media>[^;]*);?",
+            re.IGNORECASE | re.DOTALL,
         )
-        import_spans: list[tuple[int, int]] = []
-        for match in import_patterns:
-            url = self._absolute_reference(match.group(1), base_url) or match.group(1)
-            reason = "CSS @import / recursive stylesheet imports are out of scope"
-            self._unresolved(url, reason)
-            import_spans.append(match.span())
+        import_matches = list(import_pattern.finditer(css_text))
+        import_spans = [match.span() for match in import_matches]
+        replacements: list[tuple[int, int, str]] = []
+        for match in import_matches:
+            reference = match.group("quoted_url") or match.group("unquoted_url") or match.group("bare_url")
+            absolute = self._absolute_reference(reference, base_url) or reference
+            if _is_google_fonts_api_url(absolute):
+                if css_level >= 2:
+                    reason = "CSS traversal exceeds the two-level limit"
+                    if self.font_failure_policy == "warn-fallback":
+                        self._font_fallback(absolute, reason)
+                        replacements.append((match.start(), match.end(), ""))
+                    else:
+                        self._unresolved(absolute, reason)
+                    continue
+                path = self._resource(absolute, kind="css", css_level=css_level + 1)
+                if path is None:
+                    if self.font_failure_policy == "warn-fallback":
+                        replacements.append((match.start(), match.end(), ""))
+                    continue
+                resource = self.resources[absolute]
+                try:
+                    imported_css = resource.original_bytes.decode("utf-8")
+                except UnicodeDecodeError:
+                    # _resource already records or reports a font fallback for this resource.
+                    if self.font_failure_policy == "warn-fallback":
+                        replacements.append((match.start(), match.end(), ""))
+                    continue
+                imported_css = self._rewrite_css(
+                    imported_css,
+                    base_url=absolute,
+                    css_level=css_level + 1,
+                    css_path=css_path,
+                )
+                media = (match.group("media") or "").strip()
+                if media:
+                    imported_css = f"@media {media} {{\n{imported_css}\n}}"
+                replacements.append((match.start(), match.end(), imported_css))
+            else:
+                self._unresolved(absolute, "CSS @import / recursive stylesheet imports are out of scope")
 
         url_pattern = re.compile(r"url\(\s*(?P<quote>['\"]?)(?P<url>.*?)(?P=quote)\s*\)", re.IGNORECASE)
-        replacements: list[tuple[int, int, str]] = []
         for match in url_pattern.finditer(css_text):
             if any(start <= match.start() < end for start, end in import_spans):
                 continue
@@ -647,17 +761,18 @@ class Bundler:
                 host, _, _ = validate_url(absolute)
                 if self._is_module_url(absolute) and host in {"cdn.jsdelivr.net", "unpkg.com"}:
                     raise NetworkPolicyError("ESM/module URL is out of scope")
-                if _looks_like_google_fonts(absolute):
-                    raise NetworkPolicyError("Google Fonts are out of scope")
                 looks_css = urlsplit(absolute).path.lower().endswith(".css")
                 if looks_css and css_level >= 2:
                     raise NetworkPolicyError("CSS traversal exceeds the two-level limit")
+                is_font_file = _is_google_font_file_url(absolute)
                 path = self._resource(
                     absolute,
-                    kind="css" if looks_css else "asset",
+                    kind="css" if looks_css else "font" if is_font_file else "asset",
                     css_level=css_level + 1 if looks_css else 0,
                 )
                 if path is None:
+                    if is_font_file and self.font_failure_policy == "warn-fallback":
+                        replacements.append((match.start(), match.end(), 'url("data:font/woff2;base64,")'))
                     continue
                 local_reference = (
                     posixpath.relpath(path, start=posixpath.dirname(css_path) or ".")
@@ -668,7 +783,7 @@ class Bundler:
             except NetworkPolicyError as exc:
                 self._unresolved(absolute, str(exc))
         transformed = css_text
-        for start, end, value in reversed(replacements):
+        for start, end, value in sorted(replacements, reverse=True):
             transformed = transformed[:start] + value + transformed[end:]
         return transformed
 
@@ -746,6 +861,8 @@ class _HTMLRewriter(HTMLParser):
                         if normalized.get("integrity") and normalized.get("crossorigin") is not None:
                             removals.add("crossorigin")
                             self.bundler._record_removed_attribute(absolute, "crossorigin")
+                    elif _is_google_fonts_api_url(absolute) and self.bundler.font_failure_policy == "warn-fallback":
+                        removals.add("href")
         style = normalized.get("style")
         if style and "url(" in style.lower():
             rewritten = self.bundler._rewrite_css(
@@ -902,6 +1019,16 @@ def _looks_like_google_fonts(url: str) -> bool:
     return host in {"fonts.googleapis.com", "fonts.gstatic.com"}
 
 
+def _is_google_fonts_api_url(url: str) -> bool:
+    parts = urlsplit(url)
+    return (parts.hostname or "").lower() == "fonts.googleapis.com" and parts.path in {"/css", "/css2"}
+
+
+def _is_google_font_file_url(url: str) -> bool:
+    parts = urlsplit(url)
+    return (parts.hostname or "").lower() == "fonts.gstatic.com" and parts.path.lower().endswith(".woff2")
+
+
 def bundle_html(
     html: str,
     *,
@@ -909,8 +1036,11 @@ def bundle_html(
     client: RequestClient | None = None,
     limits: Limits | None = None,
     clock: Callable[[], float] = time.monotonic,
+    font_failure_policy: str = "strict",
 ) -> BundleResult:
-    return Bundler(client=client, limits=limits, clock=clock).bundle(html, base_url=base_url)
+    return Bundler(
+        client=client, limits=limits, clock=clock, font_failure_policy=font_failure_policy
+    ).bundle(html, base_url=base_url)
 
 
 def disabled_report() -> dict[str, object]:
@@ -925,6 +1055,12 @@ def disabled_report() -> dict[str, object]:
         "removed_attributes": [],
         "total_bytes": 0,
         "requests": 0,
+        "base_requests": 0,
+        "base_bytes": 0,
+        "font_requests": 0,
+        "font_bytes": 0,
+        "font_failure_policy": "strict",
+        "font_limits": {"max_requests": 512, "max_resource_bytes": 10 * MIB, "max_total_bytes": 100 * MIB},
         "elapsed_seconds": 0.0,
         "tailwind_play_cdn_dev_only": False,
         "cdn_access_notice": "CDN access is disabled unless offline bundling is explicitly enabled.",
