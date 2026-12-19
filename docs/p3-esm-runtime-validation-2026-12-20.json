@@ -1,0 +1,22 @@
+{
+  "redirect_relative_import": {
+    "request_url": "http://127.0.0.1:37605/alias/entry.mjs",
+    "final_response_url": "http://127.0.0.1:37605/cdn/v2/entry.mjs",
+    "relative_specifier": "./dep.mjs",
+    "resolved_against_final_response": "http://127.0.0.1:37605/cdn/v2/dep.mjs",
+    "final_base_status": 200,
+    "resolved_against_initial_request": "http://127.0.0.1:37605/alias/dep.mjs",
+    "initial_base_status": 404,
+    "entry_source_read_from_final_response": true
+  },
+  "module_cycles": {
+    "two_node_cycle_loaded": true,
+    "live_binding_from_a_to_b": "B",
+    "live_binding_from_b_to_a": "A"
+  },
+  "module_url_identity": {
+    "same_dependency_url_is_shared": true,
+    "same_file_with_distinct_query_is_distinct": true
+  },
+  "measurement_boundary": "Node local fetch/URL resolution and file-module runtime only; not a browser WebView or React package test"
+}

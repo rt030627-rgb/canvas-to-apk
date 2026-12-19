@@ -1,0 +1,141 @@
+{
+  "user_agent": "c2a-esm-graph-spike/0.5",
+  "max_body_bytes": 2097152,
+  "probe_urls": [
+    {
+      "request_url": "https://esm.sh/swr@2.2.5?deps=react@18.3.1",
+      "redirects": [],
+      "status": 200,
+      "final_url": "https://esm.sh/swr@2.2.5?deps=react@18.3.1",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 396,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "5cc7cfc9f5542be6fa5e390126d8977876e0a21be7d1771cda515b885ec58bd0",
+      "module_lines_heuristic_only": [
+        "import \"/client-only@^0.0.1?target=es2022\";",
+        "import \"/react@18.3.1/es2022/react.mjs\";",
+        "import \"/swr@2.2.5/X-ZHJlYWN0QDE4LjMuMQ/es2022/_internal.mjs\";",
+        "import \"/use-sync-external-store@^1.2.0/shim/index?deps=react@18.3.1&target=es2022\";",
+        "export * from \"/swr@2.2.5/X-ZHJlYWN0QDE4LjMuMQ/es2022/swr.mjs\";",
+        "export { default } from \"/swr@2.2.5/X-ZHJlYWN0QDE4LjMuMQ/es2022/swr.mjs\";"
+      ]
+    },
+    {
+      "request_url": "https://esm.sh/swr@2.2.5?external=react",
+      "redirects": [],
+      "status": 200,
+      "final_url": "https://esm.sh/swr@2.2.5?external=react",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 322,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "9dae0e0c1707503b493c95a193c7fcfcae5961b4e6cbf933b6fe89ef728db11a",
+      "module_lines_heuristic_only": [
+        "import \"/client-only@^0.0.1?target=es2022\";",
+        "import \"/swr@2.2.5/X-ZXJlYWN0/es2022/_internal.mjs\";",
+        "import \"/use-sync-external-store@^1.2.0/shim/index?external=react&target=es2022\";",
+        "export * from \"/swr@2.2.5/X-ZXJlYWN0/es2022/swr.mjs\";",
+        "export { default } from \"/swr@2.2.5/X-ZXJlYWN0/es2022/swr.mjs\";"
+      ]
+    },
+    {
+      "request_url": "https://esm.sh/swr@2.2.5?external=*",
+      "redirects": [],
+      "status": 200,
+      "final_url": "https://esm.sh/swr@2.2.5?external=*",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 123,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "080254d85f7dee594df5cee66b19c026bc745b11be748bc10be3477785992df8",
+      "module_lines_heuristic_only": [
+        "export * from \"/*swr@2.2.5/es2022/swr.mjs\";",
+        "export { default } from \"/*swr@2.2.5/es2022/swr.mjs\";"
+      ]
+    },
+    {
+      "request_url": "https://esm.sh/preact@10.7.2?external=preact/*",
+      "redirects": [],
+      "status": 200,
+      "final_url": "https://esm.sh/preact@10.7.2?external=preact/*",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 94,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "0b6067fbec0426218546d51c6cbc1570fc37f5ea5a1ebc7a6183bccbb223075f",
+      "module_lines_heuristic_only": [
+        "export * from \"/preact@10.7.2/X-ZXByZWFjdC8q/es2022/preact.mjs\";"
+      ]
+    },
+    {
+      "request_url": "https://esm.sh/react-dom@19.2.4&dev/",
+      "redirects": [],
+      "status": 200,
+      "final_url": "https://esm.sh/react-dom@19.2.4&dev/",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 231,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "81d545c9366eade6753e3b998ad56dfc7eb883aaf6a8cc19e809dc3c5263db2a",
+      "module_lines_heuristic_only": [
+        "import \"/react@19.2.4/es2022/react.development.mjs\";",
+        "export * from \"/react-dom@19.2.4/es2022/react-dom.development.mjs\";",
+        "export { default } from \"/react-dom@19.2.4/es2022/react-dom.development.mjs\";"
+      ]
+    },
+    {
+      "request_url": "https://esm.sh/lodash-es@4/map.js?raw",
+      "redirects": [
+        {
+          "status": 302,
+          "request_url": "https://esm.sh/lodash-es@4/map.js?raw",
+          "location": "https://esm.sh/lodash-es@4.18.1/map.js?raw",
+          "resolved_location": "https://esm.sh/lodash-es@4.18.1/map.js?raw"
+        }
+      ],
+      "status": 200,
+      "final_url": "https://esm.sh/lodash-es@4.18.1/map.js?raw",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 1619,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "8ba15cc10575d929729df276ac1515d7087730a3637c277a9ba90ab0b0ccb820",
+      "module_lines_heuristic_only": [
+        "import arrayMap from './_arrayMap.js';",
+        "import baseIteratee from './_baseIteratee.js';",
+        "import baseMap from './_baseMap.js';",
+        "import isArray from './isArray.js';",
+        "export default map;"
+      ]
+    },
+    {
+      "request_url": "https://esm.run/react@18.2.0",
+      "redirects": [
+        {
+          "status": 301,
+          "request_url": "https://esm.run/react@18.2.0",
+          "location": "https://cdn.jsdelivr.net/npm/react@18.2.0/+esm",
+          "resolved_location": "https://cdn.jsdelivr.net/npm/react@18.2.0/+esm"
+        }
+      ],
+      "status": 200,
+      "final_url": "https://cdn.jsdelivr.net/npm/react@18.2.0/+esm",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 8194,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "d711cb0830b64517fd55eb9f22cdf9b742f400f09d1a22ceae250f91914eeb92",
+      "module_lines_heuristic_only": [
+        "var b={exports:{}},r={};var D;function Q(){if(D)return r;D=1;var _=Symbol.for(\"react.element\"),V=Symbol.for(\"react.portal\"),F=Symbol.for(\"react.fragment\"),N=Symbol.for(\"react.strict_mode\"),U=Symbol.for(\"react.profiler\"),q=Symbol.for(\"react.provider\"),A=Symbol.for(\"react.context\"),M=Symbol.for(\"react.forward_ref\"),z=Symbol.for(\"react.suspense\"),B=Symbol.for(\"react.memo\"),H=Symbol.for(\"react.lazy\"),"
+      ]
+    },
+    {
+      "request_url": "https://cdn.jsdelivr.net/npm/react@18.2.0/+esm",
+      "redirects": [],
+      "status": 200,
+      "final_url": "https://cdn.jsdelivr.net/npm/react@18.2.0/+esm",
+      "content_type": "application/javascript; charset=utf-8",
+      "bytes_read": 8194,
+      "body_truncated_at_limit": false,
+      "sha256_prefix_or_full_body": "d711cb0830b64517fd55eb9f22cdf9b742f400f09d1a22ceae250f91914eeb92",
+      "module_lines_heuristic_only": [
+        "var b={exports:{}},r={};var D;function Q(){if(D)return r;D=1;var _=Symbol.for(\"react.element\"),V=Symbol.for(\"react.portal\"),F=Symbol.for(\"react.fragment\"),N=Symbol.for(\"react.strict_mode\"),U=Symbol.for(\"react.profiler\"),q=Symbol.for(\"react.provider\"),A=Symbol.for(\"react.context\"),M=Symbol.for(\"react.forward_ref\"),z=Symbol.for(\"react.suspense\"),B=Symbol.for(\"react.memo\"),H=Symbol.for(\"react.lazy\"),"
+      ]
+    }
+  ],
+  "parser_note": "module_lines_heuristic_only is diagnostic text, not a JavaScript parser"
+}

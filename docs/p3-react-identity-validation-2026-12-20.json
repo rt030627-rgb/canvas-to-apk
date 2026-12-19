@@ -1,0 +1,8 @@
+{
+  "react_version": "18.2.0",
+  "renderer_uses_react_a": true,
+  "duplicate_react_exports_are_same_object": false,
+  "same_singleton_hook_render": "<span>same-instance</span>",
+  "duplicate_copy_hook_error": "Cannot read properties of null (reading 'useState')",
+  "invalid_hook_call_warning_observed": true
+}
