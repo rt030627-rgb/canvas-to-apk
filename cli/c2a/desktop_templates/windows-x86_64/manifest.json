@@ -5,17 +5,17 @@
   "executable": "c2a-desktop.exe",
   "build_provenance": {
     "workflow": ".github/workflows/ci.yml",
-    "run_id": 50113807077,
-    "source_commit": "096d2dec83a14328361b1d657ed33045035bd287",
+    "run_id": 50525891817,
+    "source_commit": "2e13f22872d3c1979832738e6ffe40c559efbc61",
     "artifact_name": "p2-desktop-template-windows-x64",
-    "artifact_url": "https://github.com/rt030627-rgb/canvas-to-apk/actions/runs/50113807077",
-    "binary_sha256": "4b6d5127c7d4f3aee8ece1887682727e4e00a6df155ca64bd6151dcb71049a96"
+    "artifact_url": "https://github.com/rt030627-rgb/canvas-to-apk/actions/runs/50525891817",
+    "binary_sha256": "26d8a764c2f76cff1a367343349c980dae98d46bde9d2ab9e73df547747ce2a8"
   },
   "files": [
     {
       "path": "c2a-desktop.exe",
-      "sha256": "4b6d5127c7d4f3aee8ece1887682727e4e00a6df155ca64bd6151dcb71049a96",
-      "size": 8816640,
+      "sha256": "26d8a764c2f76cff1a367343349c980dae98d46bde9d2ab9e73df547747ce2a8",
+      "size": 8815616,
       "executable": true
     }
   ]

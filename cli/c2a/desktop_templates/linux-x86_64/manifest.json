@@ -5,16 +5,16 @@
   "executable": "c2a-desktop",
   "build_provenance": {
     "workflow": ".github/workflows/ci.yml",
-    "run_id": 50113807077,
-    "source_commit": "096d2dec83a14328361b1d657ed33045035bd287",
+    "run_id": 50525891817,
+    "source_commit": "2e13f22872d3c1979832738e6ffe40c559efbc61",
     "artifact_name": "p2-desktop-template-linux-x64",
-    "artifact_url": "https://github.com/rt030627-rgb/canvas-to-apk/actions/runs/50113807077",
-    "binary_sha256": "a5c2c2250934a82acc1396fb0e4206d84fc1c5289a6f581bb592beb27bd4775b"
+    "artifact_url": "https://github.com/rt030627-rgb/canvas-to-apk/actions/runs/50525891817",
+    "binary_sha256": "aa88e5604223a5aec1c8ef9244ad4f61430f5aa5d1496055b0d9e30c3e18caeb"
   },
   "files": [
     {
       "path": "c2a-desktop",
-      "sha256": "a5c2c2250934a82acc1396fb0e4206d84fc1c5289a6f581bb592beb27bd4775b",
+      "sha256": "aa88e5604223a5aec1c8ef9244ad4f61430f5aa5d1496055b0d9e30c3e18caeb",
       "executable": true
     }
   ]
