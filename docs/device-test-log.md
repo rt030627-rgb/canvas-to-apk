@@ -139,4 +139,21 @@
 - 자동 UI 회귀 검증은 좁은 창·고DPI와 EN/KO 헤더 겹침 방지, UI 배율 유지, 다운로드 완료 경로 및 미완료 안내를 포함한다. Rust 단위 테스트는 성공+경로와 실패/취소 공통 안내 payload를 확인한다. 자동 테스트는 소유자 PC의 물리 검증으로 간주하지 않는다.
 - v0.4.5 변경에 대한 소유자 PC 실기는 아직 실행하지 않았다. 다음 항목은 **미실행 — 소유자 PC 실기 대기**다: 제품 템플릿 Windows 설치·실행, SmartScreen/SAC, WebView2 동작; `libwebkit2gtk-4.1`이 없는 Linux VM 및 지원 배포판별 실행; 좁은 창·실제 Windows DPI·언어 전환에서 헤더 확인; 데스크톱 WebView 재실행 후 UI 배율 유지 및 다운로드 경로 안내; 웹 UI `desktop_id` 경고 실기 확인(기록에 남아 있는 경우).
 - 기존 Android 실기 미완료 상태도 유지한다: P0 G0-4/G0-5 **15개 항목 pending**; Android 앱 삭제·재설치 후 WebView `localStorage`; 패키징된 Tauri 앱에서 휴대폰으로 QR 다운로드·설치 전체 E2E; `mediaAutoplay` 제스처 없는 재생과 기본값 false 런타임 동등성; QR 두 번째 스캔/재사용 거부; 실제 unauthorized 기기 표시; 다른 서명 키의 `UPDATE_INCOMPATIBLE` 설치. 이미 소유자가 보고한 통과 항목은 앞선 날짜별 섹션에 그대로 둔다.
-- 이 기록은 구현·자동 테스트 결과와 물리 실기 상태를 분리한다. CI 결과와 커밋 해시는 GitHub Actions 완료 후 프로젝트 기록 `#094`에 남긴다. 태그와 GitHub Release는 생성하지 않았다.
+- 이 기록은 구현·자동 테스트 결과와 물리 실기 상태를 분리한다. 이후 CI 결과와 커밋 해시는 프로젝트 기록 `#095`에 남긴다. 태그와 GitHub Release는 생성하지 않았다.
+
+## v0.4.5 Windows 11 웹 UI 실기 결과 — 2026-12-20 (소유자 보고)
+
+- 환경: Windows 11 소유자 PC, 기준 커밋 `3fc2cdac492dc6cf6740450ed42fc7b5a7d498f9`.
+- 출처: 소유자 보고. 별도 화면·로그 증적을 대조하거나 이 환경에서 재실행하지 않았다. CI 자동 검증과 구분한다.
+
+| 확인 항목 | 상태 | 근거 |
+|---|---|---|
+| 웹 UI 헤더 `Canvas HTML → Android APK`와 부제목 겹침 해소 | PASS — 소유자 보고 | 한국어·영어 화면 |
+| 웹 UI 배율 50% / 75% / 100% 전환 및 브라우저 새로고침 후 유지 | PASS — 소유자 보고 | 웹 UI 확인이며 데스크톱 앱 재실행 확인은 아님 |
+| 웹 UI `desktop_id` 경고 문구 | PASS — 소유자 보고 | 한국어·영어 화면 |
+
+- 메인 Tauri 앱(`desktop/`) 다운로드 성공 안내는 **PENDING — 미실행**이다. 소유자 Windows 11 PC의 로컬 개발 실행에서 웹 UI의 `Desktop export`를 내려받으면 APK/Android SDK 빌드 없이 성공 알림과 저장 경로를 확인할 수 있다.
+- 다운로드 취소 안내도 **PENDING**이다. 현재 앱 UI에는 다운로드 취소 조작이 없고 `desktop/src-tauri/src/main.rs`의 `DownloadEvent::Requested`는 항상 `true`를 반환한다. `Finished`는 성공 여부만 전달하므로 앱 UI에서 실제 취소를 시작해 안내를 확인하는 경로는 제공되지 않는다. 취소 조작을 임의로 가정하지 않는다.
+- 메인 Tauri 앱의 50% / 75% / 100% 배율 각각에 대해 설정 후 앱을 닫고 다시 실행해 유지되는지, Linux 지원 배포판 실기도 **PENDING — 미실행**이다.
+- 실제 Windows DPI 설정·창 크기별 헤더, 제품 템플릿 Windows 설치·SmartScreen/SAC·WebView2, `libwebkit2gtk-4.1` 미설치 Linux VM 확인도 미실행이다.
+- 이 업데이트는 Android P0 G0-4 `BLOCKED (연결 기기 없음)` 및 G0-5 `PENDING` 15개 항목을 변경하지 않는다. 기존 미추적 로컬 fixture도 수정·스테이징하지 않았다.
