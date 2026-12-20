@@ -370,6 +370,29 @@ def test_esm_importmap_remain_unresolved_without_requests() -> None:
 
 
 
+def test_google_fonts_preconnect_and_dns_prefetch_are_removed_but_css_is_bundled() -> None:
+    css_url = "https://fonts.googleapis.com/css2?family=Inter"
+    html = (
+        '<link rel="preconnect" href="https://fonts.googleapis.com">'
+        '<link rel="DNS-PREFETCH" href="//fonts.gstatic.com">'
+        '<link rel="preconnect" href="https://cdnjs.cloudflare.com">'
+        f'<link rel="stylesheet" href="{css_url}">'
+    )
+    client = bundler.MockResponseClient(
+        {css_url: response(b".font{font-family:Inter}", headers={"Content-Type": "text/css"})}
+    )
+
+    result = bundler.bundle_html(html, client=client)
+
+    assert result.successful
+    assert [url for url, _ in client.requests] == [css_url]
+    assert '<link rel="preconnect" href="https://fonts.googleapis.com">' not in result.html
+    assert '<link rel="DNS-PREFETCH" href="//fonts.gstatic.com">' not in result.html
+    assert '<link rel="preconnect" href="https://cdnjs.cloudflare.com">' in result.html
+    assert "rel=\"stylesheet\"" in result.html
+    assert css_url not in result.html
+
+
 def test_google_fonts_css_api_and_woff2_are_rewritten_with_chrome_user_agent() -> None:
     css_url = "https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap"
     font_url = "https://fonts.gstatic.com/s/inter/v18/font.woff2"

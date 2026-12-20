@@ -848,6 +848,13 @@ class _HTMLRewriter(HTMLParser):
         elif tag.lower() == "link":
             rel_tokens = set((normalized.get("rel") or "").lower().split())
             href = normalized.get("href")
+            if (
+                "stylesheet" not in rel_tokens
+                and rel_tokens.intersection({"preconnect", "dns-prefetch"})
+                and href
+                and _is_google_fonts_hint_url(href)
+            ):
+                return
             if href and "stylesheet" in rel_tokens:
                 absolute = self.bundler._absolute_reference(href, self.bundler._html_base_url)
                 if absolute is not None:
@@ -1012,6 +1019,17 @@ def _javascript_tokens(source: str) -> list[tuple[str, str]]:
         tokens.append(("punctuation", char))
         index += 1
     return tokens
+
+
+def _is_google_fonts_hint_url(url: str) -> bool:
+    value = url.strip()
+    if value.startswith("//"):
+        value = "https:" + value
+    try:
+        host = urlsplit(value).hostname or ""
+    except ValueError:
+        return False
+    return host.lower() in {"fonts.googleapis.com", "fonts.gstatic.com"}
 
 
 def _looks_like_google_fonts(url: str) -> bool:

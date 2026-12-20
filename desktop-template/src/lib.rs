@@ -214,9 +214,11 @@ fn decode_path(path: &str) -> Result<String, AssetError> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    use super::resolve_icon_path;
     use super::{
-        data_directory_for, entry_url_path, read_manifest, resolve_asset_path, resolve_icon_path,
-        validate_app_id, validate_entry, AssetError,
+        data_directory_for, entry_url_path, read_manifest, resolve_asset_path, validate_app_id,
+        validate_entry, AssetError,
     };
     use std::fs;
     use tempfile::tempdir;
@@ -385,11 +387,11 @@ mod tests {
         assert!(read_manifest(&app_dir)
             .unwrap_err()
             .contains("invalid app/desktop.json id"));
-        let icon = app_dir.join("icon.png");
-        let outside = dir.path().join("outside.png");
-        fs::write(&outside, b"png").unwrap();
         #[cfg(unix)]
         {
+            let icon = app_dir.join("icon.png");
+            let outside = dir.path().join("outside.png");
+            fs::write(&outside, b"png").unwrap();
             use std::os::unix::fs::symlink;
             symlink(&outside, &icon).unwrap();
             assert_eq!(resolve_icon_path(&app_dir), Err(AssetError::Forbidden));
