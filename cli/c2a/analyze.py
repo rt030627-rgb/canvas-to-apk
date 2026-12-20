@@ -768,6 +768,44 @@ def _analyze_document(
     hard_refs: list[str] = []
     module_refs: list[str] = []
     project_missing_refs: dict[str, str] = {}
+    importmap_mappings: list[dict[str, Any]] = []
+    for script in document.scripts:
+        if script.type != "importmap":
+            continue
+        try:
+            importmap_data = json.loads(script.text)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(importmap_data, dict):
+            continue
+        imports = importmap_data.get("imports")
+        if isinstance(imports, dict):
+            importmap_mappings.append(imports)
+        scopes = importmap_data.get("scopes")
+        if isinstance(scopes, dict):
+            importmap_mappings.extend(mapping for mapping in scopes.values() if isinstance(mapping, dict))
+
+    def importmap_maps_bare_specifier(specifier: str) -> bool:
+        if (
+            not specifier
+            or specifier.startswith(("./", "../", "/", "#"))
+            or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", specifier)
+        ):
+            return False
+        for mappings in importmap_mappings:
+            for key, target in mappings.items():
+                if not isinstance(key, str):
+                    continue
+                if specifier == key:
+                    return True
+                if (
+                    key.endswith("/")
+                    and specifier.startswith(key)
+                    and isinstance(target, str)
+                    and target.endswith("/")
+                ):
+                    return True
+        return False
 
     def add_ref(value: str, *, module_static: bool = False) -> None:
         value = value.strip()
@@ -810,7 +848,9 @@ def _analyze_document(
             static_matches.extend(_STATIC_IMPORT_SIDE_EFFECT_RE.finditer(comment_free))
             for match in static_matches:
                 if re.match(r"[ \t]*import\b", code_only[match.start():]):
-                    add_ref(match.group(2), module_static=True)
+                    specifier = match.group(2)
+                    if not importmap_maps_bare_specifier(specifier):
+                        add_ref(specifier, module_static=True)
 
     css_for_width = _MEDIA_PRELUDE_RE.sub(" ", "\n".join(style_texts))
     fixed_width_values = [f"{match.group(1)}px" for match in _CSS_WIDTH_RE.finditer(css_for_width)]

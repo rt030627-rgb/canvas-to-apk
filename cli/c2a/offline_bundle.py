@@ -1665,13 +1665,32 @@ def require_complete(result: BundleResult) -> None:
     """Turn any unresolved or limited bundle into a fail-closed build error."""
     if result.successful:
         return
+    offline = result.report.get("offline", {})
+    offline = offline if isinstance(offline, dict) else {}
+    diagnostics: list[str] = []
+    unresolved = offline.get("unresolved")
+    if isinstance(unresolved, list):
+        for entry in unresolved[:5]:
+            if not isinstance(entry, dict):
+                continue
+            url = str(entry.get("url") or "(unknown URL)")
+            reason = str(entry.get("reason") or "unspecified reason")
+            diagnostics.append(f"- {url}: {reason}")
+        if len(unresolved) > 5:
+            diagnostics.append(f"- ... and {len(unresolved) - 5} more unresolved resource(s)")
+    limit_exceeded = offline.get("limit_exceeded")
+    if limit_exceeded:
+        diagnostics.append(f"- limit_exceeded: {limit_exceeded}")
+
+    message = "Offline CDN bundling did not resolve every supported resource; the build was stopped."
+    if diagnostics:
+        message += "\nFailure details:\n" + "\n".join(diagnostics)
     error = C2AError(
         "E0201",
-        "Offline CDN bundling did not resolve every supported resource; the build was stopped.",
-        "Review report.offline.unresolved and correct the resource references before rebuilding.",
+        message,
+        "Correct the listed unresolved resources and address any reported offline limit before rebuilding.",
     )
-    offline = result.report.get("offline", {})
-    error.offline_report = offline if isinstance(offline, dict) else {}
+    error.offline_report = offline
     raise error
 
 

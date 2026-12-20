@@ -229,6 +229,34 @@ def test_module_static_relative_import_is_recorded_as_warning_not_e0106():
     assert [(warning.code, warning.severity) for warning in result.warnings] == [("MULTI_FILE", "warn")]
 
 
+def test_importmap_imports_exact_and_prefix_mappings_are_not_local_file_warnings():
+    result = analyze_bytes(
+        b'''<!doctype html><html><head>
+        <script type="importmap">{"imports":{"react":"https://esm.sh/react@18.3.1","react/":"https://esm.sh/react@18.3.1/"}}</script>
+        </head><body><script type="module">
+        import React from "react";
+        import { jsx } from "react/jsx-runtime";
+        import "./local.js";
+        </script></body></html>'''
+    )
+
+    assert result.analysis.relative_refs == ["./local.js"]
+    multi = [warning for warning in result.warnings if warning.code == "MULTI_FILE"]
+    assert len(multi) == 1
+    assert multi[0].params["kind"] == "module-import"
+
+
+def test_importmap_scoped_prefix_mapping_is_not_a_local_file_warning():
+    result = analyze_bytes(
+        b'''<!doctype html><html><head>
+        <script type="importmap">{"scopes":{"https://example.test/app/":{"react/":"https://esm.sh/react@18.3.1/"}}}</script>
+        </head><body><script type="module">import { jsx } from "react/jsx-runtime";</script></body></html>'''
+    )
+
+    assert result.analysis.relative_refs == []
+    assert not any(warning.code == "MULTI_FILE" for warning in result.warnings)
+
+
 def test_reference_scheme_exclusions_and_host_cleartext_signals():
     result = analyze_bytes(
         b"<!doctype html><html><head><script src='http://cdn.example/app.js'></script></head><body><a href='#section'>x</a><img src='data:image/png;base64,AA=='><script>fetch('//cdn.example/x');</script></body></html>"

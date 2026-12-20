@@ -25,6 +25,34 @@ def offline_report(result):
     return report
 
 
+def test_require_complete_summarizes_failures_and_preserves_offline_report() -> None:
+    unresolved = [
+        {"url": f"https://cdn.example/resource-{index}.js", "reason": f"failure {index}"}
+        for index in range(1, 7)
+    ]
+    offline = {
+        "enabled": True,
+        "unresolved": unresolved,
+        "warnings": [{"code": "OFFLINE_TEST", "detail": "kept"}],
+        "limit_exceeded": "max_total_bytes exceeded: 20 MiB",
+    }
+    result = bundler.BundleResult("", {}, {"offline": offline})
+
+    with pytest.raises(bundler.C2AError) as caught:
+        bundler.require_complete(result)
+
+    error = caught.value
+    assert error.code == "E0201"
+    assert all(f"resource-{index}.js" in error.msg for index in range(1, 6))
+    assert all(f"failure {index}" in error.msg for index in range(1, 6))
+    assert "resource-6.js" not in error.msg
+    assert "max_total_bytes exceeded: 20 MiB" in error.msg
+    assert error.hint
+    assert error.offline_report is offline
+    assert error.offline_report["unresolved"] == unresolved
+    assert error.offline_report["warnings"] == offline["warnings"]
+
+
 def test_allowlist_is_exact_https_and_rejects_lookalikes_and_nondefault_ports() -> None:
     expected = {
         "cdnjs.cloudflare.com",
