@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Quick start and supported platforms
+    url: https://github.com/rt030627-rgb/canvas-to-apk#supported-platforms-and-known-limitations
+    about: Check setup and known limits first; use the bug/compatibility or feature-request form for actionable issues.

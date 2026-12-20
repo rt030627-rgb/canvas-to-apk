@@ -1,0 +1,125 @@
+name: Bug or HTML compatibility
+description: Report a reproducible bug or an HTML, ESM, or CDN compatibility issue.
+title: "[Bug / Compatibility]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for a c2a bug or an HTML/ESM/CDN compatibility report. Remove API keys, passwords, bearer tokens, private URLs, and personal data before posting. You can attach redacted logs or screenshots after opening the issue.
+
+  - type: dropdown
+    id: report_type
+    attributes:
+      label: Report type
+      options:
+        - Bug
+        - HTML / ESM / CDN compatibility
+    validations:
+      required: true
+
+  - type: dropdown
+    id: input_format
+    attributes:
+      label: Input format
+      options:
+        - Single HTML file
+        - Project folder
+        - ZIP archive
+        - Other or unsure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target or workflow
+      options:
+        - Android APK
+        - Windows desktop app
+        - Linux desktop app
+        - Desktop widget (Windows or Linux)
+        - Local web UI
+        - CLI
+        - Other or unsure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: offline_mode
+    attributes:
+      label: Offline bundle and font-failure mode
+      description: Select the options you used, if any.
+      options:
+        - Not enabled
+        - --offline-bundle with --font-failure-policy strict
+        - --offline-bundle with --font-failure-policy warn-fallback
+        - Not applicable or unsure
+    validations:
+      required: true
+
+  - type: input
+    id: c2a_version
+    attributes:
+      label: c2a version or commit
+      placeholder: "For example: 0.5.0"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and environment
+      description: Include OS version; for Android, include device model and Android version.
+      placeholder: "For example: Windows 11, or Samsung device / Android version"
+    validations:
+      required: true
+
+  - type: input
+    id: error_code
+    attributes:
+      label: Error code (if shown)
+      description: Include the exact code, such as E0201.
+      placeholder: "E0xxx"
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or UI steps and any relevant options.
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and error details
+      description: Paste the relevant error text, including E0xxx code and the leading log lines when available.
+    validations:
+      required: true
+
+  - type: textarea
+    id: minimal_reproducer
+    attributes:
+      label: Minimal HTML or project reproduction
+      description: Paste a reduced HTML example, or describe the minimum project structure and relevant ESM/CDN URLs. Do not include secrets or private source.
+      placeholder: "<!doctype html> ..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs or additional context
+      description: Paste relevant logs here. You may attach a redacted log file or screenshot after submitting the issue.
+    validations:
+      required: false

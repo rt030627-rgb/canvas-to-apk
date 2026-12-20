@@ -1,0 +1,55 @@
+name: Feature request
+description: Suggest a new capability or improvement for c2a.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the user problem and the smallest useful improvement. For a bug or an existing HTML/ESM/CDN incompatibility, use the bug and compatibility form instead.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI
+        - Local web UI
+        - Android APK
+        - Windows desktop app
+        - Linux desktop app
+        - Desktop widget
+        - Offline CDN, Google Fonts, or ESM bundling
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Explain the user workflow or limitation.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed behavior
+      description: Describe what c2a should do and how you would expect to use it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds considered
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add examples, mockups, or links that help explain the request.
+    validations:
+      required: false

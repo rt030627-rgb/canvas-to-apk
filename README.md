@@ -1,6 +1,6 @@
 # Canvas to APK (c2a)
 
-Convert standalone HTML apps, project folders, or ZIP archives into Android APKs with a desktop app, local web UI, or command-line tools.
+Convert a standalone HTML app, project folder, or ZIP archive into an Android APK. Use the Windows/Linux desktop app, the local web UI, or the CLI.
 
 [![CI](https://github.com/rt030627-rgb/canvas-to-apk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rt030627-rgb/canvas-to-apk/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/rt030627-rgb/canvas-to-apk?display_name=tag)](https://github.com/rt030627-rgb/canvas-to-apk/releases)
@@ -17,71 +17,70 @@ The local web UI shows an approximate Android-sized preview as soon as you load 
 
 ## Highlights
 
-- **HTML or complete project → APK:** build from one HTML file, a project folder, or a ZIP archive while preserving project-relative assets. Choose the entry HTML when a project contains multiple HTML files.
-- **Phone and tablet preview:** review an approximate Android layout in phone and tablet-sized frames while you edit or load HTML.
-- **English and Korean UI:** switch languages at any time; your choice is saved for the next session.
-- **Signing handled for you:** c2a creates and manages the app's signing keystore automatically.
-- **Optional virtual D-pad:** enable an on-screen control overlay for keyboard-only apps; inspection may suggest it, but it is never enabled automatically.
-- **Choose your workflow:** use the Windows/Linux desktop app, a browser-based local UI, or the command line.
-- **Standalone desktop export:** prepare a separate Windows or Linux app from the Web UI or CLI, with folder/ZIP output for Windows and `tar.gz` for Linux.
-- **Profile-based app identity:** explicitly choose a saved profile before rebuilding an existing app; HTML metadata can prefill the app name, and inspect warnings are shown before the build.
-- **Send or install on a phone:** after building, create a temporary QR download share or select a USB-connected Android device for ADB build-and-install.
-- **Three opt-in shell controls:** advanced options can keep the screen awake, allow media autoplay, or show the virtual D-pad; all are off by default.
+- **HTML to Android APK:** Build from one HTML file, a project folder, or a ZIP archive while preserving project-relative assets. Choose `--entry` when a project has multiple HTML files.
+- **Offline CDN, Google Fonts, and ESM bundling:** Opt in with `--offline-bundle`. Supported CDN resources, Google Fonts CSS/`.woff2`, and supported static ESM graphs are saved as local assets. Module-relative paths use the final response URL after redirects; cycles and graph limits are reported. Set `--font-failure-policy strict` to stop if fonts cannot be bundled, or `--font-failure-policy warn-fallback` to continue with a warning and system-font fallback. Computed imports and unsupported or unsafe references fail closed.
+- **Clear offline-bundle errors:** E0201 build logs show leading unresolved URLs and reasons, plus exceeded limits.
+- **Desktop widgets:** Desktop exports support the `transparent`, `always_on_top`, and `frameless` window settings via `--transparent`, `--always-on-top`, and `--frameless`.
+- **Phone/tablet preview and localized UI:** Preview approximate layouts and switch between English and Korean.
+- **Profiles and signing:** Select an app profile before updating an existing app; c2a manages the local signing key for it.
+- **Optional phone delivery and controls:** Build-and-install over USB with ADB, or create a temporary QR download share. Keep-screen-on, media autoplay, and the virtual D-pad are opt-in.
 
 ## Install and get started
 
-### v0.4.0 preparation (not released)
-
-The source tree includes phone/tablet preview presets, Windows/Linux desktop export, and opt-in `--offline-bundle` support for supported CDN resources. These changes are not published yet; the download links below intentionally point to the latest published release, v0.3.0.
+All downloads below are from the official [v0.5.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.5.0). The release also includes the CLI wheel and `SHA256SUMS`.
 
 ### Desktop app
 
-Download the [v0.3.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.3.0) and run the installer for your system.
+Download the installer for your system, install it, then launch **c2a** from the Start menu or your applications menu:
 
-- **Windows:** run the `.exe` installer.
-- **Ubuntu/Debian:** install the `.deb` package, for example `sudo apt install ./c2a_0.3.0_amd64.deb`.
-- **Other Linux distributions:** make the `.AppImage` executable and launch it:
-  ```bash
-  chmod +x ./c2a_0.3.0_amd64.AppImage
-  ./c2a_0.3.0_amd64.AppImage
-  ```
+- **Windows x64:** [c2a_0.5.0_x64-setup.exe](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_x64-setup.exe)
+- **Ubuntu/Debian:** [c2a_0.5.0_amd64.deb](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_amd64.deb) — install with `sudo apt install ./c2a_0.5.0_amd64.deb`.
+- **Other compatible Linux:** [c2a_0.5.0_amd64.AppImage](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_amd64.AppImage) — run `chmod +x ./c2a_0.5.0_amd64.AppImage` and then `./c2a_0.5.0_amd64.AppImage`.
 
-### Python CLI and local web UI
+Open an HTML file, project folder, or ZIP, review the suggested app name and entry file, then choose **Build APK**. The app also offers a phone/tablet preview and a separate desktop-export workflow.
 
-Python 3.11 or newer is required. Download the `c2a-0.3.0` wheel from the [v0.3.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.3.0), then install it with the web UI extra and prepare the Android build tools and Java 17:
+### CLI and local web UI
+
+Python 3.11 or newer is required. Download [`c2a-0.5.0-py3-none-any.whl`](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a-0.5.0-py3-none-any.whl) from the release and install it with the web UI extra:
 
 ```bash
-python -m pip install "./c2a-0.3.0-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.5.0-py3-none-any.whl[web]"
+```
+
+Prepare Android Build Tools 36.0.0 and Java 17, then build an APK:
+
+```bash
 c2a setup
-c2a doctor
-c2a serve
-```
-
-Open the local URL printed by `c2a serve` in your browser. The server listens on this computer only by default. Keep the tokenized URL private and stop the server with `Ctrl+C` when finished.
-
-### Web UI workflow
-
-Load one standalone HTML file, choose a project folder, or upload a ZIP containing the HTML and its local assets. Project-relative paths are retained. If there are several HTML files, select the entry HTML in the UI; a single root `index.html` may be suggested automatically. Review the suggested app name and inspection warnings, then explicitly choose a profile before updating an existing app. In **Advanced options**, you can enable **Virtual D-pad** for keyboard-only apps; inspection may suggest it, but the setting remains opt-in. Build the APK and either download it or choose **Send to phone**. QR delivery requires the phone and computer to share a reachable Wi-Fi network. For USB installation, enable USB debugging, approve the phone prompt, refresh the device list, select the device, and use **Build & install**. The UI also includes approximate phone/tablet preview presets and a separate **Desktop export** workflow for Windows/Linux apps. The **Guide** button summarizes the APK steps. See [known limitations](docs/known-limitations.md) for network, signing-key, ADB, inspect, and desktop-runtime boundaries.
-
-The advanced options **Keep screen on**, **Allow media autoplay**, and **Virtual D-pad** are opt-in. Keeping the screen on can use more battery; autoplay may start media with sound. Inspection can suggest autoplay support or a virtual D-pad, but does not enable either automatically.
-
-### Standalone desktop export
-
-The v0.4.0 source can export a Windows folder/ZIP or Linux `tar.gz` app through the Web UI or `c2a desktop`. The required desktop ID selects the app's WebView storage namespace: different apps using the same ID may share storage such as `localStorage`, so use a distinct ID for each app that needs separate data. `--offline-bundle` is opt-in and fetches supported CDN resources; external images and media are not bundled. `app/icon.png` changes the running window icon, not the embedded icon in the prebuilt Windows `.exe`.
-
-```bash
-c2a desktop ./my-project/ --entry pages/main.html --platform linux --format tar.gz --desktop-id my-project --out ./my-project.tar.gz --offline-bundle
-```
-
-To build directly from the CLI, pass an HTML file, project folder, or ZIP archive. Use `--entry` to choose a project-relative HTML entry when needed:
-
-```bash
 c2a build ./my-app.html --name "My App" --out ./out
-c2a build ./my-project/ --entry pages/main.html --name "My App" --out ./out
-c2a build ./my-project.zip --entry pages/main.html --name "My App" --out ./out
 ```
 
-`c2a setup` installs Android Build Tools 36.0.0 and Temurin JRE 17 from their official distribution sources. If you already use Android Studio, install the required tools with its SDK Manager; see the [Android SDK documentation](https://developer.android.com/tools). Only package HTML you trust: HTML apps may load and execute external scripts and other remote resources.
+To launch the local web UI, run `c2a serve` and open the local URL it prints. By default, the server is reachable only from this computer; keep the tokenized URL private and stop the server with `Ctrl+C`.
+
+### Offline resources and desktop export
+
+For a project that needs supported CDN or Google Fonts assets offline, use `--offline-bundle`. Choose the font failure policy explicitly when you need fallback behavior:
+
+```bash
+c2a build ./my-project/ --entry pages/main.html --name "My App" --out ./out --offline-bundle --font-failure-policy warn-fallback
+```
+
+For a Windows widget export, add the desktop-only window options to `c2a desktop`:
+
+```bash
+c2a desktop ./my-project/ --platform windows --format zip --desktop-id my-project --out ./my-project.zip --transparent --always-on-top --frameless
+```
+
+Use a distinct `--desktop-id` for each app that needs separate WebView storage such as `localStorage`.
+
+## Supported platforms and known limitations
+
+- Android APKs target **minSdk 24**. Inputs may be a single HTML file, project folder, or ZIP; project-relative assets are preserved.
+- Desktop exports target x86-64 Windows 10 1709+ with WebView2 and Windows 11, plus Ubuntu 22.04+, Debian 12+, or Fedora 37+ Linux with `libwebkit2gtk-4.1`.
+- `--offline-bundle` is opt-in and fetches supported allowlisted resources only. External images and media remain remote. Computed/non-literal imports, unresolved specifiers, and security-policy violations are rejected rather than silently skipped.
+- Signing keys are local to the computer; a build made with a different key cannot update an app signed with the original key. Android WebView `localStorage` behavior after uninstall/reinstall has not been verified. Avoid reusing a desktop ID when apps need separate storage.
+- Product-template Windows installation/launch, SmartScreen/SAC, WebView2 physical checks, and Linux distribution launch checks remain pending. CI results are automated checks, not owner-PC physical testing; see the [v0.5.0 release notes](docs/release-notes-v0.5.0.md) for the current verification record.
+
+Only package HTML you trust: HTML apps can execute external scripts, and client-side API keys can be extracted from the app or source.
 
 ## Build from source
 
@@ -111,9 +110,7 @@ Build artifacts are written under `desktop/src-tauri/target/release/bundle/`.
 ## Documentation
 
 - [Korean README](README.ko.md)
-- [Known limitations (English)](docs/known-limitations.md)
-- [알려진 한계 (한국어)](docs/known-limitations.ko.md)
-- [v0.4.0 release notes draft](docs/release-notes-v0.4.0.md)
+- [v0.5.0 release notes](docs/release-notes-v0.5.0.md)
 - [Desktop build notes](desktop/README.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Android SDK documentation](https://developer.android.com/tools)
