@@ -233,24 +233,24 @@ def test_known_limitations_and_readme_internal_links_resolve() -> None:
     for path in (*DOCS, ROOT / "docs" / "v0.3-spec.md", ROOT / "README.md", ROOT / "README.ko.md"):
         _check_local_links(path)
 
-def test_readmes_link_v050_downloads_and_preserve_measured_screenshots() -> None:
+def test_readmes_link_v051_downloads_and_preserve_measured_screenshots() -> None:
     english = (ROOT / "README.md").read_text(encoding="utf-8")
     korean = (ROOT / "README.ko.md").read_text(encoding="utf-8")
     for text, image, known_link in (
         (english, "docs/images/c2a-web-ui-en.png", "docs/known-limitations.md"),
         (korean, "docs/images/c2a-web-ui-ko.png", "docs/known-limitations.ko.md"),
     ):
-        assert "releases/tag/v0.5.0" in text
+        assert "releases/tag/v0.5.1" in text
         assert "releases/tag/v0.3.0" not in text
         assert image in text
         assert known_link in text
         for asset in (
-            "c2a_0.5.0_x64-setup.exe",
-            "c2a_0.5.0_amd64.deb",
-            "c2a_0.5.0_amd64.AppImage",
-            "c2a-0.5.0-py3-none-any.whl",
+            "c2a_0.5.1_x64-setup.exe",
+            "c2a_0.5.1_amd64.deb",
+            "c2a_0.5.1_amd64.AppImage",
+            "c2a-0.5.1-py3-none-any.whl",
         ):
-            assert f"releases/download/v0.5.0/{asset}" in text
+            assert f"releases/download/v0.5.1/{asset}" in text
         assert "release download links above remain" not in text
         assert "위 릴리스 다운로드 링크는 계속" not in text
 

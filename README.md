@@ -27,24 +27,24 @@ The local web UI shows an approximate Android-sized preview as soon as you load 
 
 ## Install and get started
 
-All downloads below are from the official [v0.5.0 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.5.0). The release also includes the CLI wheel and `SHA256SUMS`.
+All downloads below are from the official [v0.5.1 release](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.5.1). The release also includes the CLI wheel and `SHA256SUMS`.
 
 ### Desktop app
 
 Download the installer for your system, install it, then launch **c2a** from the Start menu or your applications menu:
 
-- **Windows x64:** [c2a_0.5.0_x64-setup.exe](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_x64-setup.exe)
-- **Ubuntu/Debian:** [c2a_0.5.0_amd64.deb](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_amd64.deb) — install with `sudo apt install ./c2a_0.5.0_amd64.deb`.
-- **Other compatible Linux:** [c2a_0.5.0_amd64.AppImage](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_amd64.AppImage) — run `chmod +x ./c2a_0.5.0_amd64.AppImage` and then `./c2a_0.5.0_amd64.AppImage`.
+- **Windows x64:** [c2a_0.5.1_x64-setup.exe](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a_0.5.1_x64-setup.exe)
+- **Ubuntu/Debian:** [c2a_0.5.1_amd64.deb](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a_0.5.1_amd64.deb) — install with `sudo apt install ./c2a_0.5.1_amd64.deb`.
+- **Other compatible Linux:** [c2a_0.5.1_amd64.AppImage](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a_0.5.1_amd64.AppImage) — run `chmod +x ./c2a_0.5.1_amd64.AppImage` and then `./c2a_0.5.1_amd64.AppImage`.
 
 Open an HTML file, project folder, or ZIP, review the suggested app name and entry file, then choose **Build APK**. The app also offers a phone/tablet preview and a separate desktop-export workflow.
 
 ### CLI and local web UI
 
-Python 3.11 or newer is required. Download [`c2a-0.5.0-py3-none-any.whl`](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a-0.5.0-py3-none-any.whl) from the release and install it with the web UI extra:
+Python 3.11 or newer is required. Download [`c2a-0.5.1-py3-none-any.whl`](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a-0.5.1-py3-none-any.whl) from the release and install it with the web UI extra:
 
 ```bash
-python -m pip install "./c2a-0.5.0-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.5.1-py3-none-any.whl[web]"
 ```
 
 Prepare Android Build Tools 36.0.0 and Java 17, then build an APK:
@@ -78,7 +78,7 @@ Use a distinct `--desktop-id` for each app that needs separate WebView storage s
 - Desktop exports target x86-64 Windows 10 1709+ with WebView2 and Windows 11, plus Ubuntu 22.04+, Debian 12+, or Fedora 37+ Linux with `libwebkit2gtk-4.1`.
 - `--offline-bundle` is opt-in and fetches supported allowlisted resources only. External images and media remain remote. Computed/non-literal imports, unresolved specifiers, and security-policy violations are rejected rather than silently skipped.
 - Signing keys are local to the computer; a build made with a different key cannot update an app signed with the original key. Android WebView `localStorage` behavior after uninstall/reinstall has not been verified. Avoid reusing a desktop ID when apps need separate storage.
-- Product-template Windows installation/launch, SmartScreen/SAC, WebView2 physical checks, and Linux distribution launch checks remain pending. CI results are automated checks, not owner-PC physical testing; see the [v0.5.0 release notes](docs/release-notes-v0.5.0.md) for the current verification record.
+- Product-template Windows installation/launch, SmartScreen/SAC, WebView2 physical checks, and Linux distribution launch checks remain pending. CI results are automated checks, not owner-PC physical testing; see the [v0.5.1 release notes](docs/release-notes-v0.5.1.md) for the current verification record.
 
 For the full compatibility details, see [known limitations](docs/known-limitations.md).
 
@@ -112,7 +112,7 @@ Build artifacts are written under `desktop/src-tauri/target/release/bundle/`.
 ## Documentation
 
 - [Korean README](README.ko.md)
-- [v0.5.0 release notes](docs/release-notes-v0.5.0.md)
+- [v0.5.1 release notes](docs/release-notes-v0.5.1.md)
 - [Desktop build notes](desktop/README.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Android SDK documentation](https://developer.android.com/tools)

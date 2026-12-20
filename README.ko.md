@@ -27,24 +27,24 @@
 
 ## 설치 및 빠른 시작
 
-아래 다운로드는 모두 정식 [v0.5.0 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.5.0)에서 제공됩니다. 릴리스에는 CLI wheel과 `SHA256SUMS`도 포함돼 있습니다.
+아래 다운로드는 모두 정식 [v0.5.1 릴리스](https://github.com/rt030627-rgb/canvas-to-apk/releases/tag/v0.5.1)에서 제공됩니다. 릴리스에는 CLI wheel과 `SHA256SUMS`도 포함돼 있습니다.
 
 ### 데스크톱 앱 실행
 
 운영체제에 맞는 설치 파일을 받아 설치한 다음 시작 메뉴 또는 애플리케이션 메뉴에서 **c2a**를 실행하세요.
 
-- **Windows x64:** [c2a_0.5.0_x64-setup.exe](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_x64-setup.exe)
-- **Ubuntu/Debian:** [c2a_0.5.0_amd64.deb](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_amd64.deb) — `sudo apt install ./c2a_0.5.0_amd64.deb`로 설치합니다.
-- **호환 Linux 배포판:** [c2a_0.5.0_amd64.AppImage](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a_0.5.0_amd64.AppImage) — `chmod +x ./c2a_0.5.0_amd64.AppImage` 후 `./c2a_0.5.0_amd64.AppImage`를 실행합니다.
+- **Windows x64:** [c2a_0.5.1_x64-setup.exe](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a_0.5.1_x64-setup.exe)
+- **Ubuntu/Debian:** [c2a_0.5.1_amd64.deb](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a_0.5.1_amd64.deb) — `sudo apt install ./c2a_0.5.1_amd64.deb`로 설치합니다.
+- **호환 Linux 배포판:** [c2a_0.5.1_amd64.AppImage](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a_0.5.1_amd64.AppImage) — `chmod +x ./c2a_0.5.1_amd64.AppImage` 후 `./c2a_0.5.1_amd64.AppImage`를 실행합니다.
 
 HTML 파일, 프로젝트 폴더 또는 ZIP을 열고 앱 이름과 진입 파일을 확인한 뒤 **APK 만들기**를 선택하세요. 휴대폰·태블릿 미리보기와 별도 데스크톱 내보내기도 제공됩니다.
 
 ### CLI와 로컬 웹 UI
 
-Python 3.11 이상이 필요합니다. 릴리스에서 [`c2a-0.5.0-py3-none-any.whl`](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.0/c2a-0.5.0-py3-none-any.whl)을 받고 웹 UI 추가 기능과 함께 설치하세요.
+Python 3.11 이상이 필요합니다. 릴리스에서 [`c2a-0.5.1-py3-none-any.whl`](https://github.com/rt030627-rgb/canvas-to-apk/releases/download/v0.5.1/c2a-0.5.1-py3-none-any.whl)을 받고 웹 UI 추가 기능과 함께 설치하세요.
 
 ```bash
-python -m pip install "./c2a-0.5.0-py3-none-any.whl[web]"
+python -m pip install "./c2a-0.5.1-py3-none-any.whl[web]"
 ```
 
 Android Build Tools 36.0.0과 Java 17을 준비하고 APK를 빌드합니다.
@@ -78,7 +78,7 @@ c2a desktop ./my-project/ --platform windows --format zip --desktop-id my-projec
 - 데스크톱 내보내기 대상은 WebView2가 있는 x86-64 Windows 10 1709 이상 및 Windows 11, 그리고 `libwebkit2gtk-4.1`을 사용하는 Ubuntu 22.04 이상·Debian 12 이상·Fedora 37 이상 Linux입니다.
 - `--offline-bundle`은 선택 기능이며 허용 목록에 있는 지원 리소스만 가져옵니다. 외부 이미지·미디어는 계속 원격에 남습니다. 계산형/문자열이 아닌 import, 해석할 수 없는 specifier, 보안 정책 위반은 조용히 건너뛰지 않고 차단합니다.
 - 서명 키는 컴퓨터별 로컬 키입니다. 다른 키로 만든 APK는 원래 키로 서명한 앱을 업데이트할 수 없습니다. Android WebView `localStorage`의 앱 삭제·재설치 후 동작은 검증되지 않았습니다. 저장소를 분리할 데스크톱 앱에는 고유 ID를 사용하세요.
-- 제품 템플릿의 Windows 설치·실행, SmartScreen/SAC, WebView2 실기 검사와 Linux 배포판별 실행 검사는 아직 남아 있습니다. CI는 자동 검사이며 소유자 PC 실기 검증을 대신하지 않습니다. 최신 상태는 [v0.5.0 릴리스 노트](docs/release-notes-v0.5.0.md)를 확인하세요.
+- 제품 템플릿의 Windows 설치·실행, SmartScreen/SAC, WebView2 실기 검사와 Linux 배포판별 실행 검사는 아직 남아 있습니다. CI는 자동 검사이며 소유자 PC 실기 검증을 대신하지 않습니다. 최신 상태는 [v0.5.1 릴리스 노트](docs/release-notes-v0.5.1.md)를 확인하세요.
 
 전체 호환성 세부 사항은 [알려진 한계](docs/known-limitations.ko.md)를 확인하세요.
 
@@ -112,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File desktop/scripts/build-windows.ps1
 ## 문서
 
 - [English README](README.md)
-- [v0.5.0 릴리스 노트](docs/release-notes-v0.5.0.md)
+- [v0.5.1 릴리스 노트](docs/release-notes-v0.5.1.md)
 - [데스크톱 빌드 안내](desktop/README.md)
 - [서드파티 고지](THIRD_PARTY_NOTICES.md)
 - [Android SDK 안내](https://developer.android.com/tools)
