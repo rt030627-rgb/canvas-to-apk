@@ -1,11 +1,20 @@
 from __future__ import annotations
 
 import base64
+import importlib
 from pathlib import Path
 
 import pytest
 from c2a import offline_bundle as bundler
-from c2a import offline_policy as policy
+
+offline_fetch = importlib.import_module("c2a.offline_fetch")
+offline_fonts = importlib.import_module("c2a.offline_fonts")
+offline_policy = importlib.import_module("c2a.offline_policy")
+offline_report_module = importlib.import_module("c2a.offline_report")
+offline_resources = importlib.import_module("c2a.offline_resources")
+offline_rewrite = importlib.import_module("c2a.offline_rewrite")
+offline_types = importlib.import_module("c2a.offline_types")
+policy = offline_policy
 
 
 def response(body: bytes, *, status: int = 200, headers: dict[str, str] | None = None):
@@ -36,6 +45,23 @@ def test_offline_bundle_reexports_security_policy_objects() -> None:
     assert bundler.validate_url is policy.validate_url
     assert bundler.resolve_public_ips is policy.resolve_public_ips
     assert bundler.hashlib.sha256(b"c2a").digest()
+
+
+def test_offline_bundle_keeps_legacy_facade_aliases_after_responsibility_splits() -> None:
+    assert bundler.Limits is offline_types.Limits
+    assert bundler.ClientResponse is offline_types.ClientResponse
+    assert bundler.RequestClient is offline_types.RequestClient
+    assert bundler.ResourceLimitError is offline_types.ResourceLimitError
+    assert bundler.FontBudgetExceeded is offline_types.FontBudgetExceeded
+    assert bundler.BundleResult is offline_report_module.BundleResult
+    assert bundler.BundleFailure is offline_report_module.BundleFailure
+    assert bundler.disabled_report is offline_report_module.disabled_report
+    assert bundler.require_complete is offline_report_module.require_complete
+    assert bundler.write_result is offline_report_module.write_result
+    assert bundler.PinnedHTTPSClient is offline_fetch.PinnedHTTPSClient
+    assert bundler._Resource is offline_resources._Resource
+    assert bundler._HTMLRewriter is offline_rewrite._HTMLRewriter
+    assert bundler._is_google_fonts_hint_url is offline_fonts.is_google_fonts_hint_url
 
 
 def test_require_complete_summarizes_failures_and_preserves_offline_report() -> None:

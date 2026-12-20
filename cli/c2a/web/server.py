@@ -15,12 +15,8 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import (
-    FileResponse,
     JSONResponse,
-    StreamingResponse,
 )
-from starlette.concurrency import run_in_threadpool
-from starlette.datastructures import UploadFile
 
 from .. import __version__
 from .. import adb as adb_module
@@ -45,7 +41,12 @@ from .desktop_jobs import DesktopJobManager
 from .guide import guide_payload, template_apk_metadata
 from .guide import image_path as guide_image_path
 from .jobs import MAX_HTML_BYTES, JobManager, report_summary
+from .routes_desktop import register_desktop_routes
+from .routes_device import register_device_plan_routes
+from .routes_inspect import register_inspect_routes
+from .routes_jobs import register_jobs_routes
 from .routes_public import register_public_routes
+from .routes_toolchain import register_toolchain_routes
 from .share import LANShareSession, eligible_lan_addresses
 
 SESSION_COOKIE = "c2a_sess"
@@ -494,6 +495,10 @@ def _multipart_html_parser(content_type: str):
     return parser
 
 
+def _run_analysis(html_bytes: bytes, **kwargs: Any):
+    return analyze_module.analyze_bytes(html_bytes, **kwargs)
+
+
 async def _read_uploaded_project(form: Any, *, allow_unselected: bool):
     """Read and validate the UI's project_zip/project_file multipart contract."""
     entry_value = form.get("entry")
@@ -702,851 +707,68 @@ def create_app(
         write_ui_scale_setting=write_ui_scale_setting,
         profiles_module=profiles_module,
     )
-    def toolchain_snapshot() -> dict[str, Any]:
-        status = toolchain_module.toolchain_status()
-        with app.state.toolchain_lock:
-            setup = dict(app.state.toolchain_setup) if app.state.toolchain_setup else None
-        return {"toolchain": status, "setup": setup}
+    register_toolchain_routes(
+        app,
+        adb_module=adb_module,
+        toolchain_module=toolchain_module,
+        error=_error,
+        get_language=get_language,
+        set_language=set_language,
+        reset_language=reset_language,
+        translate=translate,
+    )
 
-    @app.get("/api/toolchain/status")
-    async def toolchain_status_route():
-        return toolchain_snapshot()
+    register_device_plan_routes(
+        app,
+        adb_module=adb_module,
+        build_module=build_module,
+        toolchain_module=toolchain_module,
+        error=_error,
+        read_uploaded_project=_read_uploaded_project,
+        options_from_payload=_options_from_payload,
+        max_html_bytes=lambda: MAX_HTML_BYTES,
+        token_hex=lambda size: secrets.token_hex(size),
+        now=lambda: time.time(),
+    )
 
-    @app.get("/api/adb/status")
-    async def adb_status_route():
-        with app.state.adb_setup_lock:
-            setup = dict(app.state.adb_setup) if app.state.adb_setup else None
-        return {"adb": await run_in_threadpool(adb_module.status), "setup": setup}
-
-    @app.post("/api/adb/setup", status_code=202)
-    async def adb_setup_route(request: Request):
-        try:
-            payload = await request.json()
-        except ValueError:
-            payload = {}
-        try:
-            adb_module.find_adb()
-            return {"status": "skipped", "reason": "adb_already_available"}
-        except C2AError:
-            pass
-        if not isinstance(payload, dict) or payload.get("accept_license") is not True:
-            return _error("E0600", "Explicit license and source consent is required before downloading managed Platform-Tools.", 403)
-        setup_language = get_language()
-        with app.state.adb_setup_lock:
-            existing = app.state.adb_setup
-            if existing and existing.get("status") in {"queued", "running"}:
-                return {"id": existing["id"], "status": existing["status"]}
-            setup_id = secrets.token_hex(16)
-            app.state.adb_setup = {"id": setup_id, "status": "queued", "progress": 0, "message": "Preparing for installation…"}
-
-        def update_adb_setup(**values: Any) -> None:
-            with app.state.adb_setup_lock:
-                if app.state.adb_setup and app.state.adb_setup.get("id") == setup_id:
-                    app.state.adb_setup.update(values)
-
-        def run_adb_setup() -> None:
-            language_token = set_language(setup_language)
-            update_adb_setup(status="running", message=translate("Checking the official installation files."))
-
-            def on_progress(item: dict[str, Any]) -> None:
-                update_adb_setup(
-                    status="running",
-                    progress=int(item.get("progress", 0)),
-                    stage=str(item.get("stage", "")),
-                    message=str(item.get("message", "Installing…")),
-                )
-
-            try:
-                result = toolchain_module.setup_managed_adb(accept_licenses=True, progress=on_progress)
-                update_adb_setup(
-                    status="done",
-                    progress=100,
-                    message=translate("Official Android Platform-Tools are installed."),
-                    result={"status": result.get("status"), "manifest": result.get("manifest")},
-                )
-            except C2AError as exc:
-                update_adb_setup(status="error", message=translate(exc.msg, setup_language), error=exc.code)
-            except Exception as exc:  # noqa: BLE001 - preserve visible setup state
-                update_adb_setup(status="error", message=translate(f"An error occurred during installation: {type(exc).__name__}"), error="E0601")
-            finally:
-                reset_language(language_token)
-
-        threading.Thread(target=run_adb_setup, name="c2a-adb-setup", daemon=True).start()
-        return {"id": setup_id, "status": "queued"}
-
-    @app.post("/api/toolchain/setup", status_code=202)
-    async def toolchain_setup_route(request: Request):
-        try:
-            payload = await request.json()
-        except ValueError:
-            payload = {}
-        status = toolchain_module.toolchain_status()
-        accept_licenses = isinstance(payload, dict) and payload.get("accept_licenses") is True
-        if not status["ready"] and not accept_licenses:
-            return _error("E0600", "Explicit license and source consent is required before downloading the managed build tools.", 403)
-        setup_language = get_language()
-        with app.state.toolchain_lock:
-            existing = app.state.toolchain_setup
-            if existing and existing.get("status") in {"queued", "running"}:
-                return {"id": existing["id"], "status": existing["status"]}
-            setup_id = secrets.token_hex(16)
-            app.state.toolchain_setup = {
-                "id": setup_id,
-                "status": "queued",
-                "progress": 0,
-                "message": "Preparing for installation…",
-            }
-
-        def update_setup(**values: Any) -> None:
-            with app.state.toolchain_lock:
-                if app.state.toolchain_setup and app.state.toolchain_setup.get("id") == setup_id:
-                    app.state.toolchain_setup.update(values)
-
-        def run_setup() -> None:
-            language_token = set_language(setup_language)
-            update_setup(status="running", message=translate("Checking for the official installation files."))
-
-            def on_progress(item: dict[str, Any]) -> None:
-                update_setup(
-                    status="running",
-                    progress=int(item.get("progress", 0)),
-                    stage=str(item.get("stage", "")),
-                    message=str(item.get("message", "Installing…")),
-                )
-
-            try:
-                result = toolchain_module.setup_toolchain(accept_licenses=accept_licenses, progress=on_progress)
-                update_setup(
-                    status="done",
-                    progress=100,
-                    message=translate("The build tools are installed. You can now create an APK."),
-                    result={"status": result.get("status"), "metadata": result.get("manifest")},
-                )
-            except C2AError as exc:
-                update_setup(status="error", message=translate(exc.msg, setup_language), error=exc.code)
-            except Exception as exc:  # noqa: BLE001 - preserve UI state for unexpected worker errors
-                update_setup(status="error", message=translate(f"An error occurred during installation: {exc}"), error="E0001")
-            finally:
-                reset_language(language_token)
-
-        threading.Thread(target=run_setup, name="c2a-toolchain-setup", daemon=True).start()
-        return {"id": setup_id, "status": "queued"}
-
-    @app.post("/api/device/plan")
-    async def device_build_plan_route(request: Request):
-        content_type = request.headers.get("content-type", "")
-        form = None
-        try:
-            if content_type.startswith("application/json"):
-                try:
-                    payload = await request.json()
-                except ValueError:
-                    return _error("E0104", "The device build request is invalid.", 422)
-                if not isinstance(payload, dict) or not isinstance(payload.get("html"), str):
-                    return _error("E0104", "An HTML string and a selected device serial are required.", 422)
-                html_bytes = payload["html"].encode("utf-8")
-            elif content_type.startswith("multipart/form-data"):
-                try:
-                    form = await request.form()
-                except (ValueError, RuntimeError):
-                    return _error("E0104", "The device build request is invalid.", 422)
-                try:
-                    uploaded_project = await _read_uploaded_project(form, allow_unselected=False)
-                    if uploaded_project is None:
-                        raise C2AError("E0104", "A project ZIP or folder upload is required.", "Select a project ZIP or folder and an HTML entry file.")
-                    project_data, _project_files, _zip_bytes = uploaded_project
-                    if project_data.entry_path is None or project_data.entry_path not in project_data.files:
-                        raise C2AError("E0104", "The selected project entry is invalid.", "Select an HTML entry file from the project.")
-                    html_bytes = project_data.files[project_data.entry_path]
-
-                    options_value = form.get("options", "{}")
-                    if not isinstance(options_value, str):
-                        raise C2AError("E0104", "Options must be a JSON object.", "Check the values in the options panel.")
-                    try:
-                        options_payload = json.loads(options_value)
-                    except json.JSONDecodeError as exc:
-                        raise C2AError("E0104", "The options JSON is invalid.", "Check the option values.") from exc
-
-                    version_value = form.get("versionCode")
-                    if version_value in (None, ""):
-                        explicit_code = None
-                    elif isinstance(version_value, str) and version_value.isascii() and version_value.isdecimal():
-                        explicit_code = int(version_value)
-                    else:
-                        raise C2AError("E0104", "versionCode must be an integer.", "Specify a positive Android versionCode.")
-
-                    allow_downgrade_value = form.get("allowDowngrade", "false")
-                    run_after_install_value = form.get("runAfterInstall", "false")
-                    if allow_downgrade_value not in {"true", "false"} or run_after_install_value not in {"true", "false"}:
-                        raise C2AError("E0104", "Device install options must be booleans.", "Check the device install options.")
-                    payload = {
-                        "serial": form.get("serial"),
-                        "name": form.get("name", ""),
-                        "options": options_payload,
-                        "versionCode": explicit_code,
-                        "allowDowngrade": allow_downgrade_value == "true",
-                        "runAfterInstall": run_after_install_value == "true",
-                    }
-                finally:
-                    await form.close()
-            else:
-                return _error("E0104", "The device build request format is not supported.", 415)
-
-            if not toolchain_module.toolchain_status()["ready"]:
-                return _error("E0001", "The APK build tools are not ready.", 503)
-            if len(html_bytes) > MAX_HTML_BYTES:
-                return _error("E0703", "The HTML exceeds 30MB.", 413)
-            serial = payload.get("serial")
-            if not isinstance(serial, str) or not serial.strip():
-                return _error("E0104", "A selected device serial is required.", 422)
-            name_value = payload.get("name", "")
-            if name_value is not None and not isinstance(name_value, str):
-                raise C2AError("E0104", "The app name is invalid.", "Enter a valid app name.")
-            name = name_value.strip() if isinstance(name_value, str) else ""
-            allow_downgrade = payload.get("allowDowngrade", False)
-            run_after_install = payload.get("runAfterInstall", False)
-            if type(allow_downgrade) is not bool or type(run_after_install) is not bool:
-                return _error("E0104", "Device install options must be booleans.", 422)
-
-            options = _options_from_payload(payload.get("options"))
-            explicit_code = payload.get("versionCode")
-            if explicit_code is not None:
-                if (
-                    isinstance(explicit_code, bool)
-                    or not isinstance(explicit_code, int)
-                    or not 1 <= explicit_code <= adb_module.MAX_ANDROID_VERSION_CODE
-                ):
-                    raise C2AError("E0104", "versionCode must be an integer.", "Specify a positive Android versionCode.")
-                options["version_code"] = explicit_code
-            options["dry_run"] = False
-            options["write_sidecar"] = False
-            input_file = app.state.storage_root / f".device-plan-{secrets.token_hex(16)}.html"
-            input_file.write_bytes(html_bytes)
-            try:
-                build_options = build_module.BuildOptions(
-                    input_path=str(input_file),
-                    name=name or None,
-                    out=str(app.state.storage_root / "plan-output"),
-                    **options,
-                )
-                plan = await run_in_threadpool(
-                    adb_module.plan_build,
-                    build_options,
-                    serial,
-                    allow_downgrade=allow_downgrade,
-                )
-            finally:
-                input_file.unlink(missing_ok=True)
-            plan["runAfterInstall"] = run_after_install
-            if plan["requiresDowngrade"] and not plan["allowDowngrade"]:
-                return JSONResponse(
-                    {"warning": {"code": "VERSION_DOWNGRADE"}, "plan": plan},
-                    headers={"Cache-Control": "no-store"},
-                )
-            plan_id = secrets.token_hex(16)
-            with app.state.device_plan_lock:
-                now = time.time()
-                for stale_id, stale_plan in list(app.state.device_plans.items()):
-                    if now - float(stale_plan.get("createdAt", 0)) > 300:
-                        app.state.device_plans.pop(stale_id, None)
-                if len(app.state.device_plans) >= 64:
-                    oldest_id = min(
-                        app.state.device_plans,
-                        key=lambda item: float(app.state.device_plans[item].get("createdAt", 0)),
-                    )
-                    app.state.device_plans.pop(oldest_id, None)
-                app.state.device_plans[plan_id] = plan
-            return JSONResponse(
-                {"planId": plan_id, "plan": plan, "requiresConfirmation": True},
-                headers={"Cache-Control": "no-store"},
-            )
-        except C2AError as exc:
-            return _error(exc.code, exc.msg, 409 if exc.code.startswith("E06") or exc.code == "E0504" else 422)
-        except OSError as exc:
-            return _error("E0001", f"Could not prepare the device build plan: {type(exc).__name__}.", 500)
-
-    @app.post("/api/inspect")
-    async def inspect_html(request: Request):
-        content_type = request.headers.get("content-type", "")
-        input_path = "<web-input>"
-        project_data = None
-        project_entry = None
-        if content_type.startswith("application/json"):
-            try:
-                payload = await request.json()
-            except ValueError:
-                return _error("E0104", "Check the option values.", 400)
-            if not isinstance(payload, dict) or not isinstance(payload.get("html"), str):
-                return _error("E0104", "An HTML string is required.", 422)
-            html_bytes = payload["html"].encode("utf-8")
-        elif content_type.startswith("multipart/form-data"):
-            try:
-                form = await request.form()
-            except (ValueError, RuntimeError):
-                return _error("E0104", "Check the option values.", 400)
-            try:
-                uploaded_project = await _read_uploaded_project(form, allow_unselected=True)
-                if uploaded_project is not None:
-                    project_data, _folder_files, _zip_bytes = uploaded_project
-                    if not project_data.html_paths:
-                        raise C2AError("E0104", "The project contains no HTML files.", "Add an .html file to the project.")
-                    project_entry = project_data.entry_path or project_data.html_paths[0]
-                    html_bytes = project_data.files[project_entry]
-                    input_path = "<web-project>"
-                else:
-                    upload = form.get("file")
-                    if isinstance(upload, UploadFile):
-                        if not upload.filename:
-                            return _error("E0104", "An HTML filename is required.", 422)
-                        input_path = upload.filename
-                        html_bytes = await upload.read(MAX_HTML_BYTES + 1)
-                    elif isinstance(form.get("html"), str):
-                        html_bytes = str(form.get("html")).encode("utf-8")
-                    else:
-                        return _error("E0104", "An HTML file or string is required.", 422)
-            except C2AError as exc:
-                return _error(exc.code, exc.msg, 422)
-            finally:
-                await form.close()
-        else:
-            return _error("E0104", "An HTML file or string is required.", 415)
-        if len(html_bytes) > MAX_HTML_BYTES:
-            return _error("E0703", "The HTML exceeds 30MB.", 413)
-        try:
-            result = analyze_module.analyze_bytes(
-                html_bytes,
-                input_path=input_path,
-                allow_multifile=True,
-                project_files=project_data.files if project_data is not None else None,
-                entry_path=project_entry,
-            )
-            metadata = metadata_module.extract_metadata(html_bytes)
-            profiles = profiles_module.list_profiles()
-        except C2AError as exc:
-            return _error(exc.code, exc.msg, 409 if exc.code == "E0504" else 422)
-        candidate_name, name_source, name_truncated, original_name_length = metadata.name_details()
-        suggested_profiles = [
-            {"profile_id": item["profile_id"], "display_name": item["display_name"]}
-            for item in profiles
-            if candidate_name and item["display_name"].casefold() == candidate_name.casefold()
-        ]
-        metadata_warnings = [translate(warning["detail"]) for warning in metadata.warnings]
-        if name_truncated:
-            metadata_warnings.append(
-                translate(f"Auto-filled app name was {original_name_length} characters; it was truncated to 40 characters.")
-            )
-        return {
-            "schema": 2,
-            "mediaAutoplay": any(warning.code == "MEDIA_AUTOPLAY" for warning in result.warnings),
-            "virtualDpadSuggestion": any(warning.code == "KEYBOARD_ONLY" for warning in result.warnings),
-            "analysis": result.analysis.to_dict(),
-            "metadata": {
-                "title": metadata.title,
-                "manifestName": metadata.manifest_name,
-                "name": candidate_name,
-                "nameSource": name_source,
-                "nameTruncated": name_truncated,
-                "nameOriginalLength": original_name_length if name_truncated else None,
-                "iconSource": metadata.icon_source,
-                "iconDimensions": list(metadata.icon_dimensions) if metadata.icon_dimensions else None,
-                "themeColor": metadata.theme_color,
-                "themeColorSource": metadata.theme_color_source,
-                "orientation": metadata.orientation,
-                "orientationSource": metadata.orientation_source,
-                "warnings": metadata_warnings,
-            },
-            "profileSuggestions": suggested_profiles,
-            "htmlFiles": project_data.html_paths if project_data is not None else [],
-            "suggestedEntry": project_data.recommended_entry if project_data is not None else None,
-            "selectedEntry": project_data.entry_path if project_data is not None else None,
-            "warnings": [
-                {
-                    **warning.to_dict(),
-                    "detail": translate(warning.detail),
-                }
-                for warning in result.warnings
-            ],
-        }
-
-    @app.post("/api/jobs", status_code=202)
-    async def create_job(request: Request):
-        job_language = get_language()
-        body_language_token = None
-        if not toolchain_module.toolchain_status()["ready"]:
-            return _error("E0001", "The APK build tools are not ready. Click the automatic installation button at the top.", 503)
-        content_type = request.headers.get("content-type", "")
-        content_length = request.headers.get("content-length")
-        if content_length:
-            try:
-                if int(content_length) > MAX_REQUEST_BYTES:
-                    return _error("E0703", "request too large", 413)
-            except ValueError:
-                return _error("E0104", "content-length", 400)
-        html_bytes: bytes | None = None
-        project_files: dict[str, bytes] | None = None
-        zip_bytes: bytes | None = None
-        entry_path: str | None = None
-        name: str
-        options: dict[str, Any]
-        icon_bytes: bytes | None = None
-        icon_suffix = ".png"
-        device_plan_id: str | None = None
-        device_confirm = False
-        try:
-            if content_type.startswith("application/json"):
-                payload = await request.json()
-                if not isinstance(payload, dict):
-                    raise C2AError("E0104", "The JSON request must be an object.", "Specify html and name.")
-                body_language = payload.get("lang")
-                if (
-                    isinstance(body_language, str)
-                    and request.query_params.get("lang") is None
-                    and request.headers.get("x-c2a-lang") is None
-                ):
-                    body_language_token = set_language(body_language)
-                    job_language = get_language()
-                html = payload.get("html")
-                if not isinstance(html, str):
-                    raise C2AError("E0104", "An HTML string is required.", "Check the pasted HTML.")
-                html_bytes = html.encode("utf-8")
-                if len(html_bytes) > MAX_HTML_BYTES:
-                    return _error("E0703", "The HTML exceeds 30MB.", 413)
-                name_value = payload.get("name")
-                name = name_value.strip() if isinstance(name_value, str) else ""
-                options = _options_from_payload(payload.get("options"))
-                device_plan_id = payload.get("devicePlanId") if isinstance(payload.get("devicePlanId"), str) else None
-                device_confirm = payload.get("deviceConfirm") is True
-            elif content_type.startswith("multipart/form-data"):
-                form = await request.form()
-                body_language = form.get("lang")
-                if (
-                    isinstance(body_language, str)
-                    and request.query_params.get("lang") is None
-                    and request.headers.get("x-c2a-lang") is None
-                ):
-                    body_language_token = set_language(body_language)
-                    job_language = get_language()
-                uploaded_project = await _read_uploaded_project(form, allow_unselected=False)
-                if uploaded_project is not None:
-                    project_data, project_files, zip_bytes = uploaded_project
-                    entry_path = project_data.entry_path
-                else:
-                    upload = form.get("file")
-                    pasted_html = form.get("html")
-                    if upload is not None and hasattr(upload, "read"):
-                        filename = str(getattr(upload, "filename", "") or "").lower()
-                        if Path(filename).suffix not in {".html", ".htm"}:
-                            raise C2AError("E0104", "The file is not an HTML file.", "Select an .html or .htm file.")
-                        html_bytes = await upload.read(MAX_HTML_BYTES + 1)
-                    elif isinstance(pasted_html, str):
-                        html_bytes = pasted_html.encode("utf-8")
-                    else:
-                        raise C2AError("E0104", "An HTML file or pasted HTML is required.", "Select a single .html/.htm file or paste the complete HTML.")
-                    if len(html_bytes) > MAX_HTML_BYTES:
-                        return _error("E0703", "The HTML exceeds 30MB.", 413)
-                name_value = form.get("name", "")
-                name = name_value.strip() if isinstance(name_value, str) else ""
-                device_plan_value = form.get("devicePlanId")
-                device_plan_id = str(device_plan_value) if device_plan_value else None
-                device_confirm = form.get("deviceConfirm") == "true"
-                options_raw = form.get("options", "{}")
-                try:
-                    options = _options_from_payload(json.loads(options_raw))
-                except (TypeError, json.JSONDecodeError) as exc:
-                    raise C2AError("E0104", "The options JSON is invalid.", "Check the option values.") from exc
-                icon_upload = form.get("icon")
-                if icon_upload is not None and hasattr(icon_upload, "read"):
-                    icon_name = str(getattr(icon_upload, "filename", "") or "").lower()
-                    icon_suffix = Path(icon_name).suffix
-                    if icon_suffix not in {".png", ".jpg", ".jpeg"}:
-                        raise C2AError("E0104", "The file is not a supported icon format.", "Select a PNG or JPEG file.")
-                    icon_bytes = await icon_upload.read(MAX_ICON_BYTES + 1)
-                    if len(icon_bytes) > MAX_ICON_BYTES:
-                        return _error("E0703", "The icon file exceeds 8MB.", 413)
-            else:
-                return _error("E0104", "The request format is not supported.", 415)
-            _validate_icon_sources(options, icon_uploaded=icon_bytes is not None)
-            device_plan = None
-            if device_plan_id is not None:
-                if len(device_plan_id) != 32 or any(char not in "0123456789abcdef" for char in device_plan_id):
-                    raise C2AError("E0618", "The device build plan is invalid.", "Refresh the device and confirm the build/install plan again.")
-                if not device_confirm:
-                    raise C2AError("E0619", "The device build/install action was not confirmed.", "Confirm the selected device and versionCode before submitting the job.")
-                with app.state.device_plan_lock:
-                    candidate = app.state.device_plans.get(device_plan_id)
-                    if candidate is None or time.time() - float(candidate.get("createdAt", 0)) > 300:
-                        raise C2AError("E0618", "The device build plan has expired.", "Refresh the device and confirm the build/install plan again.")
-                    if candidate.get("requiresDowngrade") and not candidate.get("allowDowngrade"):
-                        raise C2AError("E0619", "VERSION_DOWNGRADE", "Enable and explicitly confirm the downgrade option, or choose a higher versionCode.")
-                    device_plan = dict(candidate)
-                    app.state.device_plans.pop(device_plan_id, None)
-                device_plan["confirmed"] = True
-                options["version_code"] = int(device_plan["versionCode"])
-            job = app.state.jobs.submit(
-                html_bytes=html_bytes,
-                name=name,
-                options=options,
-                project_files=project_files,
-                zip_bytes=zip_bytes,
-                entry=entry_path,
-                icon_bytes=icon_bytes,
-                icon_suffix=icon_suffix,
-                lang=job_language,
-                device_plan=device_plan,
-            )
-            return {"id": job.id, "status": "queued"}
-        except C2AError as exc:
-            status_code = 429 if exc.code == "E0701" else 422
-            return _error(exc.code, translate(exc.msg, job_language), status_code)
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            return _error("E0104", translate(str(exc), job_language), 422)
-        finally:
-            if body_language_token is not None:
-                reset_language(body_language_token)
-
-    def get_job_or_error(job_id: str):
-        if len(job_id) != 32 or any(char not in "0123456789abcdef" for char in job_id):
-            return None, _error("E0001", "job id", 404)
-        job = app.state.jobs.get(job_id)
-        if job is None:
-            return None, _error("E0001", "job not found", 404)
-        return job, None
-
-    @app.get("/api/jobs/{job_id}")
-    async def job_status(job_id: str):
-        job, failure = get_job_or_error(job_id)
-        if failure:
-            return failure
-        return app.state.jobs.snapshot(job)
-
-    @app.get("/api/jobs/{job_id}/events")
-    async def job_events(job_id: str):
-        _job, failure = get_job_or_error(job_id)
-        if failure:
-            return failure
-
-        async def stream_events():
-            offset = 0
-            while True:
-                items, terminal = await __import__("asyncio").to_thread(app.state.jobs.events_since, job_id, offset, 15.0)
-                if not items and not terminal:
-                    yield ": keep-alive\n\n"
-                    continue
-                for item in items:
-                    offset += 1
-                    event = item.get("event", "step")
-                    data = json.dumps({key: val for key, val in item.items() if key != "event"}, ensure_ascii=False)
-                    yield f"event: {event}\ndata: {data}\n\n"
-                if terminal:
-                    break
-
-        return StreamingResponse(
-            stream_events(),
-            media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-        )
-
-    @app.get("/api/jobs/{job_id}/report")
-    async def job_report(job_id: str):
-        job, failure = get_job_or_error(job_id)
-        if failure:
-            return failure
-        if job.status == "error":
-            return JSONResponse({"error": job.error}, status_code=409)
-        if job.report is None:
-            return _error("E0001", "report not ready", 409)
-        return report_summary(job.report, language=job.lang)
-
-    @app.post("/api/jobs/{job_id}/share", status_code=201)
-    async def start_phone_share(job_id: str):
-        job, failure = get_job_or_error(job_id)
-        if failure:
-            return failure
-        if job.status != "done" or job.apk_path is None or not job.apk_path.is_file():
-            return _error("E0001", "The APK is not ready to share.", 409)
-        addresses = eligible_lan_addresses(lan_ips())
-        if not addresses:
-            return _error("E0001", "No supported LAN address is available.", 409)
-        with app.state.share_lock:
-            existing = app.state.share_session
-            if existing is not None and existing.is_active:
-                return _error("E0001", "A phone-download share session is already active.", 409)
-            if existing is not None:
-                app.state.share_session = None
-                existing.close()
-            preferred = preferred_lan_ip(addresses)
-            build_info = (job.report or {}).get("build", {})
-            if not isinstance(build_info, dict):
-                build_info = {}
-            app_name = str(build_info.get("name") or getattr(job, "name", "c2a-app"))
-            try:
-                session = LANShareSession(job.apk_path, app_name, addresses, preferred)
-            except (OSError, ValueError):
-                return _error("E0001", "Could not start the temporary download share.", 503)
-            app.state.share_session = session
-        return JSONResponse(
-            {
-                "shareId": session.share_id,
-                "addresses": session.addresses,
-                "preferredAddress": session.preferred_ip,
-            },
-            status_code=201,
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
-
-    @app.get("/api/share/status")
-    async def phone_share_status():
-        with app.state.share_lock:
-            session = app.state.share_session
-            if session is None or not session.is_active:
-                return JSONResponse(
-                    {"active": False},
-                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-                )
-            status = {
-                "active": True,
-                "shareId": session.share_id,
-                "addresses": session.addresses,
-                "preferredAddress": session.preferred_ip,
-            }
-        return JSONResponse(
-            status,
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
-
-    @app.post("/api/share/qr")
-    async def phone_share_qr(request: Request):
-        try:
-            payload = await request.json()
-        except ValueError:
-            return _error("E0104", "The share request is invalid.", 422)
-        if not isinstance(payload, dict):
-            return _error("E0104", "The share request is invalid.", 422)
-        share_id = payload.get("shareId")
-        address = payload.get("address")
-        if not isinstance(share_id, str) or not isinstance(address, str):
-            return _error("E0104", "The share request is invalid.", 422)
-        with app.state.share_lock:
-            session = app.state.share_session
-            if (
-                session is None
-                or not session.is_active
-                or not secrets.compare_digest(session.share_id, share_id)
-            ):
-                return _error("E0001", "The share session is no longer active.", 404)
-            try:
-                url, svg = session.qr_for(address)
-            except ValueError:
-                return _error(
-                    "E0001",
-                    "The selected network address is not available in this share session.",
-                    404,
-                )
-        return JSONResponse(
-            {"url": url, "svg": svg},
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
-
-    @app.post("/api/share/stop")
-    async def stop_phone_share(request: Request):
-        try:
-            payload = await request.json()
-        except ValueError:
-            return _error("E0104", "The share request is invalid.", 422)
-        share_id = payload.get("shareId") if isinstance(payload, dict) else None
-        if not isinstance(share_id, str) or not stop_share(share_id):
-            return _error("E0001", "The share session is no longer active.", 404)
-        return JSONResponse(
-            {"stopped": True},
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
-
-    @app.get("/api/jobs/{job_id}/apk")
-    async def job_apk(job_id: str):
-        job, failure = get_job_or_error(job_id)
-        if failure:
-            return failure
-        if job.status != "done" or job.apk_path is None or not job.apk_path.is_file():
-            return _error("E0001", "APK not ready", 409)
-        package = str((job.report or {}).get("build", {}).get("package", "c2a-app"))
-        path = job.apk_path
-        filename = f"{package}.apk"
-
-        def stream_apk():
-            with path.open("rb") as stream:
-                while chunk := stream.read(64 * 1024):
-                    yield chunk
-
-        return StreamingResponse(
-            stream_apk(),
-            media_type="application/vnd.android.package-archive",
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "Accept-Ranges": "none",
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
-
-    @app.get("/api/jobs/{job_id}/sidecar")
-    async def job_sidecar(job_id: str):
-        job, failure = get_job_or_error(job_id)
-        if failure:
-            return failure
-        profile_id = str((job.report or {}).get("build", {}).get("profileId") or "")
-        profile = profiles_module.get_profile(profile_id) if profile_id else None
-        if job.status != "done" or profile is None:
-            return _error("E0001", "Profile sidecar not ready", 409)
-        filename = "input.html.c2a.json"
-        return JSONResponse(
-            profiles_module.sidecar_for(profile),
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
-
-    def desktop_job_or_error(job_id: str):
-        if len(job_id) != 32 or any(char not in "0123456789abcdef" for char in job_id):
-            return None, _error("E0001", "job id", 404)
-        job = app.state.desktop_jobs.get(job_id)
-        if job is None:
-            return None, _error("E0001", "job not found", 404)
-        return job, None
-
-    @app.post("/api/desktop/jobs", status_code=202)
-    async def create_desktop_job(request: Request):
-        content_type = request.headers.get("content-type", "")
-        html: str | None = None
-        project_files = None
-        entry_path = None
-        icon_bytes = None
-        offline_bundle = False
-        font_failure_policy = "strict"
-        transparent = False
-        always_on_top = False
-        frameless = False
-        if content_type.startswith("application/json"):
-            try:
-                payload = await request.json()
-            except (ValueError, UnicodeDecodeError):
-                return _error("E0104", "The desktop request JSON is invalid.", 400)
-            if not isinstance(payload, dict):
-                return _error("E0104", "The desktop request must be an object.", 422)
-        elif content_type.startswith("multipart/form-data"):
-            try:
-                form = await request.form()
-                uploaded = await _read_uploaded_project(form, allow_unselected=False)
-            except C2AError as exc:
-                return _error(exc.code, translate(exc.msg), 413 if exc.code == "E0703" else 422)
-            if uploaded is not None:
-                project_data, _folder_files, _zip_bytes = uploaded
-                project_files = project_data.files
-                entry_path = project_data.entry_path
-            else:
-                value = form.get("html")
-                html = value if isinstance(value, str) else None
-            name = form.get("name")
-            desktop_id = form.get("desktop_id")
-            platform = form.get("platform")
-            output_format = form.get("format")
-            lang = form.get("lang")
-            offline_value = form.get("offline_bundle", "false")
-            if offline_value not in {"true", "false"}:
-                return _error("E0104", "offline_bundle must be a boolean.", 422)
-            offline_bundle = offline_value == "true"
-            font_failure_policy = form.get("font_failure_policy", "strict")
-            window_options = {}
-            for key in ("transparent", "always_on_top", "frameless"):
-                value = form.get(key, "false")
-                if not isinstance(value, str) or value not in {"true", "false"}:
-                    return _error("E0104", f"{key} must be a boolean.", 422)
-                window_options[key] = value == "true"
-            transparent = window_options["transparent"]
-            always_on_top = window_options["always_on_top"]
-            frameless = window_options["frameless"]
-            icon_upload = form.get("icon")
-            if icon_upload is not None and hasattr(icon_upload, "read"):
-                icon_bytes = await icon_upload.read(MAX_ICON_BYTES + 1)
-                if len(icon_bytes) > MAX_ICON_BYTES:
-                    return _error("E0703", "The icon file exceeds 8MB.", 413)
-            payload = None
-        else:
-            return _error("E0104", "The desktop request format is not supported.", 415)
-        if payload is not None:
-            html = payload.get("html")
-            name = payload.get("name")
-            desktop_id = payload.get("desktop_id")
-            platform = payload.get("platform")
-            output_format = payload.get("format")
-            lang = payload.get("lang")
-            offline_bundle = payload.get("offline_bundle", False)
-            if type(offline_bundle) is not bool:
-                return _error("E0104", "offline_bundle must be a boolean.", 422)
-            font_failure_policy = payload.get("font_failure_policy", "strict")
-            window_options = {}
-            for key in ("transparent", "always_on_top", "frameless"):
-                value = payload.get(key, False)
-                if type(value) is not bool:
-                    return _error("E0104", f"{key} must be a boolean.", 422)
-                window_options[key] = value
-            transparent = window_options["transparent"]
-            always_on_top = window_options["always_on_top"]
-            frameless = window_options["frameless"]
-        if (
-            not isinstance(font_failure_policy, str)
-            or font_failure_policy not in {"strict", "warn-fallback"}
-        ):
-            return _error("E0104", "font_failure_policy must be strict or warn-fallback.", 422)
-        try:
-            job = app.state.desktop_jobs.submit(
-                html=html,
-                project_files=project_files,
-                entry_path=entry_path,
-                icon_bytes=icon_bytes,
-                name=name,
-                desktop_id=desktop_id,
-                platform=platform,
-                format=output_format,
-                lang=lang,
-                offline_bundle=offline_bundle,
-                font_failure_policy=font_failure_policy,
-                transparent=transparent,
-                always_on_top=always_on_top,
-                frameless=frameless,
-            )
-        except C2AError as exc:
-            return _error(exc.code, translate(exc.msg), 429 if exc.code == "E0701" else 422)
-        return JSONResponse({"id": job.id, "status": job.status}, status_code=202, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
-
-    @app.get("/api/desktop/jobs/{job_id}")
-    async def desktop_job_status(job_id: str):
-        job, failure = desktop_job_or_error(job_id)
-        if failure:
-            return failure
-        return JSONResponse(app.state.desktop_jobs.snapshot(job), headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
-
-    @app.get("/api/desktop/jobs/{job_id}/download")
-    async def desktop_job_download(job_id: str):
-        job, failure = desktop_job_or_error(job_id)
-        if failure:
-            return failure
-        if job.status != "done":
-            return _error("E0001", "Desktop output is not ready.", 409)
-        try:
-            archive, media_type = app.state.desktop_jobs.archive(job)
-        except (C2AError, OSError, ValueError) as exc:
-            if isinstance(exc, C2AError):
-                return _error(exc.code, exc.msg, 409)
-            return _error("E0001", "Desktop output could not be packaged.", 500)
-        safe_name = "".join(char if char.isalnum() or char in "._-" else "_" for char in job.name).strip("._") or "c2a-desktop"
-        suffix = ".tar.gz" if job.platform == "linux" else ".zip"
-        return FileResponse(
-            archive,
-            media_type=media_type,
-            filename=f"{safe_name}{suffix}",
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
+    register_inspect_routes(
+        app,
+        error=_error,
+        translate=translate,
+        read_uploaded_project=_read_uploaded_project,
+        run_analysis=_run_analysis,
+        extract_metadata=metadata_module.extract_metadata,
+        list_profiles=profiles_module.list_profiles,
+        max_html_bytes=lambda: MAX_HTML_BYTES,
+    )
+    register_jobs_routes(
+        app,
+        error=_error,
+        translate=translate,
+        options_from_payload=_options_from_payload,
+        validate_icon_sources=_validate_icon_sources,
+        read_uploaded_project=_read_uploaded_project,
+        max_html_bytes=lambda: MAX_HTML_BYTES,
+        max_request_bytes=lambda: MAX_REQUEST_BYTES,
+        max_icon_bytes=lambda: MAX_ICON_BYTES,
+        get_toolchain_module=lambda: toolchain_module,
+        report_summary=report_summary,
+        lan_ips=lan_ips,
+        eligible_lan_addresses=eligible_lan_addresses,
+        preferred_lan_ip=preferred_lan_ip,
+        lan_share_session=LANShareSession,
+        get_language=get_language,
+        set_language=set_language,
+        reset_language=reset_language,
+        stop_share=stop_share,
+        profiles_module=profiles_module,
+    )
+    register_desktop_routes(
+        app,
+        error=_error,
+        translate=translate,
+        read_uploaded_project=_read_uploaded_project,
+        max_icon_bytes=MAX_ICON_BYTES,
+    )
 
     return app

@@ -108,6 +108,54 @@ def test_report_patches_keeps_stable_patch_summary(react_mode, importmap_mode, e
     assert build_module._report_patches(result) == expected
 
 
+def test_build_report_facade_preserves_schema_and_patch_summary_seam(monkeypatch) -> None:
+    analysis = SimpleNamespace(
+        analysis=SimpleNamespace(title="Demo", to_dict=lambda: {"title": "Demo"})
+    )
+    patched = SimpleNamespace(
+        report={
+            "transform": {
+                "jsx": {"mode": "none"},
+                "react": {"mode": "none"},
+                "importmap": {"mode": "none"},
+                "selectable": {"mode": "default"},
+                "viewport": {"content": "width=device-width"},
+                "blockHash": "block-hash",
+            },
+            "offline": {"enabled": False},
+            "theme": {"mode": "default"},
+        }
+    )
+    calls = []
+    monkeypatch.setattr(
+        build_module,
+        "_report_patches",
+        lambda value: calls.append(value) or ["compatibility summary"],
+    )
+
+    report = build_module._build_report(
+        build_id="build-id",
+        engine=None,
+        package="app.c2a.demo",
+        package_salt=None,
+        started_at="2026-12-20T00:00:00Z",
+        timings={"total": 1},
+        raw=b"<html></html>",
+        input_path="index.html",
+        analysis=analysis,
+        patched=patched,
+        warnings=[],
+        icon_info={},
+        apk_info=None,
+    )
+
+    assert report["schema"] == 2
+    assert report["input"]["title"] == "Demo"
+    assert report["transform"]["blockHash"] == "block-hash"
+    assert report["patches"] == ["compatibility summary"]
+    assert calls == [patched]
+
+
 def test_final_apk_validation_rejects_wrong_package_from_badging() -> None:
     with pytest.raises(C2AError, match="after signing differs from the request"):
         _validate_final_apk_package("app.c2a.expected123", "app.c2a.wrong123", source="badging")
@@ -801,3 +849,24 @@ def test_serve_rejects_wildcard_host_for_ui_and_preview(
     output = captured.out + captured.err
     assert code != 0
     assert "loopback" in output.lower()
+
+
+def test_dry_run_preserves_build_step_order_after_transform_extraction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    emitted = []
+    result = build_module._build_apk_unlocked(
+        BuildOptions(
+            input_path=str(FIXTURE),
+            name="Transform order",
+            package=package_for_name("Transform order"),
+            dry_run=True,
+            out=str(tmp_path / "out"),
+        ),
+        on_step=emitted.append,
+    )
+
+    expected = ["analyze", "patch", "icon", "report"]
+    assert [step.name for step in emitted] == expected
+    assert [step.name for step in result.steps] == expected

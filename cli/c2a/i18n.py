@@ -24,12 +24,8 @@ TOUCH_ONLY_GUIDANCE_KO_RE = re.compile(r"터치\s*전용|화면을\s*탭|화면�
 EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expected=',
  ' Cannot execute: ': ' Cannot execute: ',
  ' ConvertSidToStringSidW failed: GetLastError=': ' ConvertSidToStringSidW failed: GetLastError=',
- ' Description': ' Description',
- ' Download': ' Download',
  ' Downloading...': ' Downloading...',
  ' Downloading... ': ' Downloading... ',
- ' English message:  message message message message: ': ' English message:  message message '
-                                                         'message message: ',
  ' Error releasing SID string memory: ': ' Error releasing SID string memory: ',
  ' Error uninitializing security descriptor memory: ': ' Error uninitializing security descriptor '
                                                        'memory: ',
@@ -52,15 +48,11 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  ' The ACE type is not ACCESS_ALLOWED_ACE: AceType=': ' The ACE type is not ACCESS_ALLOWED_ACE: '
                                                       'AceType=',
  " The current user's SID could not be verified.": " The current user's SID could not be verified.",
- ' The package has not been installed.': ' The package has not been installed.',
  ' The task may affect app updates or signatures.': ' The task may affect app updates or '
                                                     'signatures.',
  ' Verification failed: ': ' Verification failed: ',
- ' Verified!': ' Verified!',
  ' Win32 DACL revalidation failed: ': ' Win32 DACL revalidation failed: ',
- ' of the package ': ' of the package ',
  '(Empty)': '(Empty)',
- ') must be greater than: ': ') must be greater than: ',
  '-- Check the port value': '-- Check the port value',
  '--package cannot be used with --fresh-package/--package-salt': '--package cannot be used with '
                                                                  '--fresh-package/--package-salt',
@@ -101,12 +93,10 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  '4-digit hexadecimal salt for recreating the new package': '4-digit hexadecimal salt for '
                                                             'recreating the new package',
  ': New certSha256=': ': New certSha256=',
- ': Status File ': ': Status File ',
  '; Existing installations cannot be updated.': '; Existing installations cannot be updated.',
  '; Java 17 or later is required': '; Java 17 or later is required',
  '; Not a single ACE.': '; Not a single ACE.',
  '; React script: ': '; React script: ',
- '<buildId>Preserve $C2A_HOME/work/': '<buildId>Preserve $C2A_HOME/work/',
  'A color must be #RRGGBB, #AARRGGBB, or a 32-bit integer.': 'A color must be #RRGGBB, #AARRGGBB, '
                                                              'or a 32-bit integer.',
  'A data URI exceeds 100 KB': 'A data URI exceeds 100 KB',
@@ -154,7 +144,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
                                                              'JSON and package key.',
  'All': 'All',
  'Allow': 'Allow',
- 'Allowed CSS Selectors (Repeatable)': 'Allowed CSS Selectors (Repeatable)',
  'An ARGB color must be within the 32-bit range.': 'An ARGB color must be within the 32-bit range.',
  'An HTML file or pasted HTML is required.': 'An HTML file or pasted HTML is required.',
  'An HTML string is required.': 'An HTML string is required.',
@@ -189,7 +178,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Bundled fonts cannot be used (': 'Bundled fonts cannot be used (',
  'C2A_HOME cannot be placed inside the repository: ': 'C2A_HOME cannot be placed inside the '
                                                       'repository: ',
- 'CSS selectorcheck it': 'CSS selectorcheck it',
  'Canceled.': 'Canceled.',
  'Cannot be read as': 'Cannot be read as',
  'Cannot read as UTF-8 (document declares: ': 'Cannot read as UTF-8 (document declares: ',
@@ -198,7 +186,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Check 4-byte alignment of STORED entries.': 'Check 4-byte alignment of STORED entries.',
  'Check ANDROID_HOME/PATH or run c2a setup.': 'Check ANDROID_HOME/PATH or run c2a setup.',
  'Check JRE and the official apksigner.jar': 'Check JRE and the official apksigner.jar',
- 'Check dog': 'Check dog',
  'Check file access permissions and the path': 'Check file access permissions and the path',
  'Check for PNG/JPEG or 1–2 grapheme emojis/glyphs': 'Check for PNG/JPEG or 1–2 grapheme '
                                                      'emojis/glyphs',
@@ -276,7 +263,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Choose or drop an HTML file': 'Choose or drop an HTML file',
  'Choose project folder': 'Choose project folder',
  'Choose project ZIP': 'Choose project ZIP',
- 'Circle/Squarecl/Squiggle Preview PNG Path': 'Circle/Squarecl/Squiggle Preview PNG Path',
  'Compare the key store with the package-specific status file.': 'Compare the key store with the '
                                                                  'package-specific status file.',
  'Complete the key rotation again or recover the key vault.': 'Complete the key rotation again or '
@@ -442,13 +428,11 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Generate only patch and analysis reports': 'Generate only patch and analysis reports',
  'Generated 10 adaptive and 5 legacy icons': 'Generated 10 adaptive and 5 legacy icons',
  'Get the APK on a phone': 'Get the APK on a phone',
- 'Glyph Foreground Color #RRGGBB': 'Glyph Foreground Color #RRGGBB',
  'HTML patch complete; JSX=': 'HTML patch complete; JSX=',
  'Icon': 'Icon',
  'Icon emoji': 'Icon emoji',
  'Icon fit': 'Icon fit',
  'Icon input or options are invalid: ': 'Icon input or options are invalid: ',
- 'Icon/Theme Background Color #RRGGBB': 'Icon/Theme Background Color #RRGGBB',
  'If you want a new package, use --fresh-package.': 'If you want a new package, use '
                                                     '--fresh-package.',
  'Immersive': 'Immersive',
@@ -464,7 +448,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Input title': 'Input title',
  'Input: ': 'Input: ',
  'Install Java 17 or later, or run c2a setup.': 'Install Java 17 or later, or run c2a setup.',
- 'Install Location ': 'Install Location ',
  'Install build tools automatically': 'Install build tools automatically',
  'Install esbuild or use --jsx runtime.': 'Install esbuild or use --jsx runtime.',
  'Install from a computer (for developers)': 'Install from a computer (for developers)',
@@ -548,7 +531,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
                                                                        'map before the first '
                                                                        'type=module script.',
  'Multi-disk ZIPs are not supported.': 'Multi-disk ZIPs are not supported.',
- 'Name for Package Guidance': 'Name for Package Guidance',
  'Name of this app ': 'Name of this app ',
  'No <head> was present; one was synthesized automatically.': 'No <head> was present; one was '
                                                               'synthesized automatically.',
@@ -563,7 +545,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'None available': 'None available',
  'Not a JSON object: ': 'Not a JSON object: ',
  'Off': 'Off',
- 'Official Archive ': 'Official Archive ',
  'Offline hosts': 'Offline hosts',
  'On a device with USB debugging enabled, you can use Android SDK Platform-Tools.': 'On a device '
                                                                                     'with USB '
@@ -606,9 +587,7 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'P1-4 requires v2 and v3 signatures.': 'P1-4 requires v2 and v3 signatures.',
  'P1-5 permits only apksigner path C': 'P1-5 permits only apksigner path C',
  'PKCS#12 does not have a P-256 private key': 'PKCS#12 does not have a P-256 private key',
- 'PNG/JPEG Launcher Icon Path': 'PNG/JPEG Launcher Icon Path',
  'Package': 'Package',
- 'Package name to continue ': 'Package name to continue ',
  'Package {package}': 'Package {package}',
  'Padded approximation': 'Padded approximation',
  'Parse HTML input': 'Parse HTML input',
@@ -625,12 +604,10 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Patch the HTML and generate a signed APK.': 'Patch the HTML and generate a signed APK.',
  'Plain HTTP external resource: ': 'Plain HTTP external resource: ',
  'Please check the downloaded file again.': 'Please check the downloaded file again.',
- 'Please enter: ': 'Please enter: ',
  'Portrait': 'Portrait',
  'Prepare APK build tools': 'Prepare APK build tools',
  'Prepare the official Android build tools and Java 17': 'Prepare the official Android build tools '
                                                          'and Java 17',
- 'Prepare the official tool for .': 'Prepare the official tool for .',
  'Preparing for installation…': 'Preparing for installation…',
  'Preserve the state file and restore it manually.': 'Preserve the state file and restore it '
                                                      'manually.',
@@ -700,7 +677,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'ResTable_entry exceeds the type chunk.': 'ResTable_entry exceeds the type chunk.',
  'Res_value exceeds the type chunk.': 'Res_value exceeds the type chunk.',
  'Reset Status': 'Reset Status',
- 'Resolve': 'Resolve',
  'Restart c2a serve.': 'Restart c2a serve.',
  'Restore the bundled fonts or run c2a doctor --fonts.': 'Restore the bundled fonts or run c2a '
                                                          'doctor --fonts.',
@@ -732,7 +708,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Signing SHA-256 {fingerprint}': 'Signing SHA-256 {fingerprint}',
  'Single HTML file to analyze': 'Single HTML file to analyze',
  'Single HTML file to build': 'Single HTML file to build',
- 'Skip confirmation to overwrite in Strict Mode': 'Skip confirmation to overwrite in Strict Mode',
  'Skip warning confirmation twice': 'Skip warning confirmation twice',
  'Specified encoding ': 'Specified encoding ',
  'Specified package slug ': 'Specified package slug ',
@@ -1057,7 +1032,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'The type/key string-pool offset exceeds the package boundary.': 'The type/key string-pool offset '
                                                                   'exceeds the package boundary.',
  'The typedValue size is less than 8.': 'The typedValue size is less than 8.',
- 'The versionCode is the previous value (': 'The versionCode is the previous value (',
  'The warning was promoted to an error in strict mode.': 'The warning was promoted to an error in '
                                                          'strict mode.',
  "The worker process exited unexpectedly (exit={result.get('exitcode')}).": 'The worker process '
@@ -1185,21 +1159,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
                                                                                                                                                                                                            'approve '
                                                                                                                                                                                                            'installation.',
  'Title : ': 'Title : ',
- 'To connect from another device, run c2a serve --host 0.0.0.0 --port {port} in a terminal.': 'To '
-                                                                                              'connect '
-                                                                                              'from '
-                                                                                              'another '
-                                                                                              'device, '
-                                                                                              'run '
-                                                                                              'c2a '
-                                                                                              'serve '
-                                                                                              '--host '
-                                                                                              '0.0.0.0 '
-                                                                                              '--port '
-                                                                                              '{port} '
-                                                                                              'in '
-                                                                                              'a '
-                                                                                              'terminal.',
  'Total JSX transformation time exceeded 15 seconds.': 'Total JSX transformation time exceeded 15 '
                                                        'seconds.',
  'Try again shortly.': 'Try again shortly.',
@@ -1211,10 +1170,8 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Unsupported installation platform: ': 'Unsupported installation platform: ',
  "Unsupported options: {', '.join(sorted(unexpected))}": "Unsupported options: {', "
                                                          "'.join(sorted(unexpected))}",
- 'Update (package=': 'Update (package=',
  'Update . To continue, enter the package name. ': 'Update . To continue, enter the package name. ',
  'Update to existing app: ': 'Update to existing app: ',
- 'Use': 'Use',
  'Use --emoji or another --glyph instead.': 'Use --emoji or another --glyph instead.',
  'Use --engine c until P1-6 is complete': 'Use --engine c until P1-6 is complete',
  'Use --glyph instead.': 'Use --glyph instead.',
@@ -1243,38 +1200,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'Verify the certificate hash in the status file': 'Verify the certificate hash in the status file',
  'Version': 'Version',
  'Warning ': 'Warning ',
- 'Warning (1/3): The 0.0.0.0 binding receives requests from all network interfaces.': 'Warning '
-                                                                                      '(1/3): The '
-                                                                                      '0.0.0.0 '
-                                                                                      'binding '
-                                                                                      'receives '
-                                                                                      'requests '
-                                                                                      'from all '
-                                                                                      'network '
-                                                                                      'interfaces.',
- 'Warning (2/3): Other devices on the same Wi-Fi/LAN may also connect.': 'Warning (2/3): Other '
-                                                                         'devices on the same '
-                                                                         'Wi-Fi/LAN may also '
-                                                                         'connect.',
- 'Warning (3/3): Do not share the token URL, and shut down the server when you are done using it.': 'Warning '
-                                                                                                    '(3/3): '
-                                                                                                    'Do '
-                                                                                                    'not '
-                                                                                                    'share '
-                                                                                                    'the '
-                                                                                                    'token '
-                                                                                                    'URL, '
-                                                                                                    'and '
-                                                                                                    'shut '
-                                                                                                    'down '
-                                                                                                    'the '
-                                                                                                    'server '
-                                                                                                    'when '
-                                                                                                    'you '
-                                                                                                    'are '
-                                                                                                    'done '
-                                                                                                    'using '
-                                                                                                    'it.',
  'Warning: ': 'Warning: ',
  'Warning: with icacls ': 'Warning: with icacls ',
  'When installation finishes, tap Open to launch the app.': 'When installation finishes, tap Open '
@@ -1360,7 +1285,6 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
  'is being used for ': 'is being used for ',
  'max_fraction must be greater than 0 and at most 1.': 'max_fraction must be greater than 0 and at '
                                                        'most 1.',
- 'not found.': 'not found.',
  'overwrites it with a different name. Non-interactive execution requires --yes': 'overwrites it '
                                                                                   'with a '
                                                                                   'different name. '
@@ -1405,11 +1329,8 @@ EN: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID mismatch: Expect
 KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예상=',
  ' Cannot execute: ': ' 실행 불가: ',
  ' ConvertSidToStringSidW failed: GetLastError=': ' ConvertSidToStringSidW 실패: GetLastError=',
- ' Description': '  내용',
- ' Download': ' 다운로드·',
  ' Downloading...': ' 다운로드 중…',
  ' Downloading... ': ' 다운로드 중… ',
- ' English message:  message message message message: ': ' 색상 형식이 올바르지 않습니다: ',
  ' Error releasing SID string memory: ': ' SID 문자열 메모리 해제 중 오류: ',
  ' Error uninitializing security descriptor memory: ': ' 보안 설명자 메모리 해제 중 오류: ',
  ' Execution failed: ': ' 실행 실패: ',
@@ -1426,14 +1347,10 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  ' The ACE size is too small to contain the SID: AceSize=': ' ACE 크기가 SID를 담기에 작습니다: AceSize=',
  ' The ACE type is not ACCESS_ALLOWED_ACE: AceType=': ' ACE 유형이 ACCESS_ALLOWED_ACE가 아닙니다: AceType=',
  " The current user's SID could not be verified.": ' 현재 사용자 SID를 확인하지 못했습니다.',
- ' The package has not been installed.': ' 패키지가 설치되지 않았습니다',
  ' The task may affect app updates or signatures.': ' 작업은 앱 업데이트 또는 서명에 영향을 줄 수 있습니다.',
  ' Verification failed: ': ' 검증에 실패했습니다: ',
- ' Verified!': ' 검증 완료',
  ' Win32 DACL revalidation failed: ': ' Win32 DACL 재검증 실패: ',
- ' of the package ': ' 패키지의 ',
  '(Empty)': '(없음)',
- ') must be greater than: ': ')보다 커야 합니다: ',
  '-- Check the port value': '--port 값을 확인하세요',
  '--package cannot be used with --fresh-package/--package-salt': '--package는 '
                                                                  '--fresh-package/--package-salt와 '
@@ -1451,12 +1368,10 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  '390×844 Portrait frame · iframe CSS viewport 390×844px · displays HTML isolated on a separate origin. Only HTTPS CDNs are allowed.': '390×844 세로 모드 프레임 · iframe CSS 뷰포트 390×844px · 별도 출처에서 격리된 HTML을 표시합니다. HTTPS CDN만 허용됩니다.',
  '4-digit hexadecimal salt for recreating the new package': '새 패키지 재현용 4자리 16진 salt',
  ': New certSha256=': ': 새 certSha256=',
- ': Status File ': ': 상태 파일 ',
  '; Existing installations cannot be updated.': '; 기존 설치본은 업데이트할 수 없습니다.',
  '; Java 17 or later is required': '; Java 17 이상이 필요합니다',
  '; Not a single ACE.': '; 단일 ACE가 아닙니다.',
  '; React script: ': '; React 스크립트: ',
- '<buildId>Preserve $C2A_HOME/work/': '$C2A_HOME/work/<buildId>를 보존합니다',
  'A color must be #RRGGBB, #AARRGGBB, or a 32-bit integer.': '색상은 #RRGGBB, #AARRGGBB 또는 32-bit '
                                                              '정수여야 합니다',
  'A data URI exceeds 100 KB': '100KB 초과 data URI가 있습니다',
@@ -1492,7 +1407,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'After saving state.json, check the JSON and package key.': 'state.json을 보존한 뒤 JSON과 패키지 키를 확인하세요',
  'All': '전체',
  'Allow': '허용',
- 'Allowed CSS Selectors (Repeatable)': '선택 허용 CSS 셀렉터(반복 가능)',
  'An ARGB color must be within the 32-bit range.': 'ARGB 색상은 32-bit 범위여야 합니다',
  'An HTML file or pasted HTML is required.': 'HTML 파일 또는 붙여넣은 HTML이 필요합니다',
  'An HTML string is required.': 'HTML 문자열이 필요합니다',
@@ -1519,7 +1433,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
                                                                             '번들 자산 시킹이 제한될 수 있습니다',
  'Bundled fonts cannot be used (': '번들 글꼴을 사용할 수 없습니다 (',
  'C2A_HOME cannot be placed inside the repository: ': 'C2A_HOME은 저장소 내부에 둘 수 없습니다: ',
- 'CSS selectorcheck it': 'CSS selector를 확인하세요',
  'Canceled.': '취소했습니다.',
  'Cannot be read as': '으로 읽을 수 없습니다',
  'Cannot read as UTF-8 (document declares: ': 'UTF-8로 읽을 수 없습니다(문서 표기: ',
@@ -1528,7 +1441,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Check 4-byte alignment of STORED entries.': 'STORED 엔트리의 4바이트 정렬을 확인하세요',
  'Check ANDROID_HOME/PATH or run c2a setup.': 'ANDROID_HOME/PATH를 확인하거나 c2a setup을 실행하세요',
  'Check JRE and the official apksigner.jar': 'JRE와 공식 apksigner.jar를 확인하세요',
- 'Check dog': '개 확인',
  'Check file access permissions and the path': '파일 접근 권한과 경로를 확인하세요',
  'Check for PNG/JPEG or 1–2 grapheme emojis/glyphs': 'PNG/JPEG 또는 1~2 grapheme 이모지/글리프를 확인하세요',
  'Check for Service Worker/Worker usage': 'Service Worker/Worker 사용을 확인하세요',
@@ -1594,7 +1506,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Choose or drop an HTML file': 'HTML 파일 선택 또는 드롭',
  'Choose project folder': '프로젝트 폴더 선택',
  'Choose project ZIP': '프로젝트 ZIP 선택',
- 'Circle/Squarecl/Squiggle Preview PNG Path': '원형/스퀘어클/스퀴클 미리보기 PNG 경로',
  'Compare the key store with the package-specific status file.': '키 저장소와 패키지별 상태 파일을 대조하세요',
  'Complete the key rotation again or recover the key vault.': '키 회전을 다시 완료하거나 키 저장소를 복구하세요',
  'Complete · APK is ready to download': '완료 · APK를 다운로드할 수 있습니다',
@@ -1714,13 +1625,11 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Generate only patch and analysis reports': '패치·분석 리포트만 생성',
  'Generated 10 adaptive and 5 legacy icons': '적응형 10장 + 레거시 5장 생성',
  'Get the APK on a phone': '휴대폰에서 APK 받기',
- 'Glyph Foreground Color #RRGGBB': '글리프 전경색 #RRGGBB',
  'HTML patch complete; JSX=': 'HTML 패치 완료; JSX=',
  'Icon': '아이콘',
  'Icon emoji': '아이콘 이모지',
  'Icon fit': '아이콘 맞춤',
  'Icon input or options are invalid: ': '아이콘 입력 또는 옵션이 올바르지 않습니다: ',
- 'Icon/Theme Background Color #RRGGBB': '아이콘/테마 배경색 #RRGGBB',
  'If you want a new package, use --fresh-package.': '새 패키지를 원하면 --fresh-package를 사용하세요',
  'Immersive': '몰입형',
  'Include external files in the HTML or use --allow-multifile': '외부 파일을 HTML에 포함하거나 '
@@ -1734,7 +1643,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Input title': '입력 제목',
  'Input: ': '입력: ',
  'Install Java 17 or later, or run c2a setup.': 'Java 17 이상을 설치하거나 c2a setup을 실행하세요',
- 'Install Location ': '설치 위치: ',
  'Install build tools automatically': '빌드 도구 자동 설치',
  'Install esbuild or use --jsx runtime.': 'esbuild를 설치하거나 --jsx runtime을 사용하세요',
  'Install from a computer (for developers)': '컴퓨터에서 설치하기 (개발자용)',
@@ -1794,7 +1702,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
                                                                        'type=module 스크립트 앞으로 '
                                                                        '이동했습니다',
  'Multi-disk ZIPs are not supported.': '다중 디스크 ZIP은 지원하지 않습니다',
- 'Name for Package Guidance': '패키지 유도용 이름',
  'Name of this app ': '이 앱 이름 ',
  'No <head> was present; one was synthesized automatically.': '<head>가 없어 자동으로 합성했습니다',
  'No APK artifact was produced.': 'APK 산출물이 없습니다',
@@ -1808,7 +1715,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'None available': '사용 가능한 항목 없음',
  'Not a JSON object: ': 'JSON 객체가 아닙니다: ',
  'Off': '끔',
- 'Official Archive ': '공식 아카이브 ',
  'Offline hosts': '오프라인 호스트',
  'On a device with USB debugging enabled, you can use Android SDK Platform-Tools.': 'USB 디버깅을 켠 '
                                                                                     '기기에서는 Android '
@@ -1840,9 +1746,7 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'P1-4 requires v2 and v3 signatures.': 'P1-4는 v2와 v3 서명을 요구합니다',
  'P1-5 permits only apksigner path C': 'P1-5에서는 apksigner 경로 C만 사용할 수 있습니다',
  'PKCS#12 does not have a P-256 private key': 'PKCS#12에 P-256 개인 키가 없습니다',
- 'PNG/JPEG Launcher Icon Path': 'PNG/JPEG 런처 아이콘 경로',
  'Package': '패키지',
- 'Package name to continue ': '계속하려면 패키지명 ',
  'Package {package}': '패키지 {package}',
  'Padded approximation': '패딩 근사',
  'Parse HTML input': 'HTML 입력을 분석합니다',
@@ -1857,11 +1761,9 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Patch the HTML and generate a signed APK.': 'HTML을 패치하고 서명된 APK를 생성합니다',
  'Plain HTTP external resource: ': '평문 HTTP 외부 리소스: ',
  'Please check the downloaded file again.': '다운로드 파일을 다시 확인하세요',
- 'Please enter: ': '을 입력하세요: ',
  'Portrait': '세로',
  'Prepare APK build tools': 'APK 만들기 도구 준비',
  'Prepare the official Android build tools and Java 17': '공식 Android 빌드 도구와 Java 17을 준비합니다',
- 'Prepare the official tool for .': '용 공식 도구를 준비합니다.',
  'Preparing for installation…': '설치 준비 중…',
  'Preserve the state file and restore it manually.': 'state 파일을 보존하고 수동으로 복구하세요',
  'Preserve your existing job and rerun it with a different build ID.': '기존 작업을 보존하고 다른 빌드 ID로 다시 '
@@ -1914,7 +1816,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'ResTable_entry exceeds the type chunk.': 'ResTable_entry가 type 청크를 벗어납니다',
  'Res_value exceeds the type chunk.': 'Res_value가 type 청크를 벗어납니다',
  'Reset Status': '상태 초기화',
- 'Resolve': '를 해결하세요',
  'Restart c2a serve.': 'c2a serve를 다시 시작하세요',
  'Restore the bundled fonts or run c2a doctor --fonts.': '번들 글꼴을 복구하거나 c2a doctor --fonts로 점검하세요',
  'Restore the bundled fonts.': '번들 글꼴을 복구하세요',
@@ -1941,7 +1842,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Signing SHA-256 {fingerprint}': '서명 SHA-256 {fingerprint}',
  'Single HTML file to analyze': '분석할 단일 HTML 파일',
  'Single HTML file to build': '빌드할 단일 HTML 파일',
- 'Skip confirmation to overwrite in Strict Mode': '엄격 모드 덮어쓰기 확인을 생략합니다',
  'Skip warning confirmation twice': '경고 확인을 두 번 생략',
  'Specified encoding ': '지정한 인코딩 ',
  'Specified package slug ': '명시한 package slug ',
@@ -2161,7 +2061,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'The type/key string-pool offset exceeds the package boundary.': 'type/key string-pool 오프셋이 패키지 '
                                                                   '경계를 벗어납니다',
  'The typedValue size is less than 8.': 'typedValue 크기가 8보다 작습니다',
- 'The versionCode is the previous value (': 'versionCode는 이전 값(',
  'The warning was promoted to an error in strict mode.': 'strict 모드에서 경고가 오류로 승격됐습니다',
  "The worker process exited unexpectedly (exit={result.get('exitcode')}).": '워커 프로세스가 비정상 종료됐습니다 '
                                                                             "(exit={result.get('exitcode')})",
@@ -2245,17 +2144,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
                                                                                                                                                                                                            '승인하지 '
                                                                                                                                                                                                            '않습니다.',
  'Title : ': '제목: ',
- 'To connect from another device, run c2a serve --host 0.0.0.0 --port {port} in a terminal.': '다른 '
-                                                                                              '기기에서도 '
-                                                                                              '접속하려면 '
-                                                                                              '터미널에서 '
-                                                                                              'c2a '
-                                                                                              'serve '
-                                                                                              '--host '
-                                                                                              '0.0.0.0 '
-                                                                                              '--port '
-                                                                                              '{port}로 '
-                                                                                              '실행하세요.',
  'Total JSX transformation time exceeded 15 seconds.': '전체 JSX 변환 시간이 15초를 초과했습니다',
  'Try again shortly.': '잠시 후 다시 시도하세요',
  'Unable to parse version: ': '버전을 해석할 수 없습니다: ',
@@ -2266,10 +2154,8 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Unsupported installation platform: ': '지원하지 않는 설치 플랫폼입니다: ',
  "Unsupported options: {', '.join(sorted(unexpected))}": "지원하지 않는 옵션: {', "
                                                          "'.join(sorted(unexpected))}",
- 'Update (package=': '을 업데이트합니다 (package=',
  'Update . To continue, enter the package name. ': '을 업데이트합니다. 계속하려면 패키지명 ',
  'Update to existing app: ': '기존 앱 업데이트: ',
- 'Use': '를 사용합니다',
  'Use --emoji or another --glyph instead.': '--emoji 또는 다른 --glyph로 대체하세요',
  'Use --engine c until P1-6 is complete': 'P1-6이 끝날 때까지 --engine c를 사용하세요',
  'Use --glyph instead.': '--glyph로 대체하세요',
@@ -2291,23 +2177,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'Verify the certificate hash in the status file': '상태 파일의 인증서 해시를 확인하세요',
  'Version': '버전',
  'Warning ': '경고 ',
- 'Warning (1/3): The 0.0.0.0 binding receives requests from all network interfaces.': '경고(1/3): '
-                                                                                      '0.0.0.0 '
-                                                                                      '바인딩은 모든 '
-                                                                                      '네트워크 '
-                                                                                      '인터페이스에서 요청을 '
-                                                                                      '받습니다.',
- 'Warning (2/3): Other devices on the same Wi-Fi/LAN may also connect.': '경고(2/3): 같은 Wi-Fi/LAN의 '
-                                                                         '다른 기기도 접속할 수 있습니다.',
- 'Warning (3/3): Do not share the token URL, and shut down the server when you are done using it.': '경고(3/3): '
-                                                                                                    '토큰 '
-                                                                                                    'URL을 '
-                                                                                                    '공유하지 '
-                                                                                                    '말고 '
-                                                                                                    '사용이 '
-                                                                                                    '끝나면 '
-                                                                                                    '서버를 '
-                                                                                                    '종료하세요.',
  'Warning: ': '경고: ',
  'Warning: with icacls ': '경고: icacls로 ',
  'When installation finishes, tap Open to launch the app.': '설치가 끝나면 열기를 눌러 앱을 시작합니다.',
@@ -2372,7 +2241,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
  'import map scopes must be an object.': 'import map scopes는 object여야 합니다',
  'is being used for ': '에 사용 중이며 ',
  'max_fraction must be greater than 0 and at most 1.': 'max_fraction은 0 초과 1 이하이어야 합니다',
- 'not found.': '을(를) 찾을 수 없습니다',
  'overwrites it with a different name. Non-interactive execution requires --yes': '을 다른 이름으로 '
                                                                                   '덮어씁니다. 비대화형 '
                                                                                   '실행에는 --yes가 '
@@ -2393,42 +2261,6 @@ KO: dict[str, str] = {' ACE SID mismatch: Expected=': ' ACE SID 불일치: 예�
 }
 EN.update({key: key for key in ('The APK to verify does not exist: {path}', 'apksigner verification failed: {output}', 'APK signature schemes do not meet requirements (v2={v2}, v3={v3})', 'aapt2 dump badging failed: {output}', 'The APK to sign does not exist: {source}', 'PKCS#12 keystore does not exist: {key}', 'apksigner signing failed: {detail}', 'The APK to check alignment does not exist: {path}', 'zipalign alignment validation failed: {output}', 'Could not execute Android tool: {candidate}', 'Android tool not found: {name}', 'Execution failed for Android tool {tool}: {exc}', 'Color must use #RRGGBB format: {value}', 'Image is too large: {width}×{height}', 'Could not decode the icon image: {exc}', 'Could not read DejaVuSans-Bold.ttf: {exc}', 'Upscaled the original image ({width}×{height}px) to icon size', 'Expected 15 icon files, found {count}', 'Font file not found: {name}', 'Glyph rendering failed: {text} ({exc})', 'Glyph rendering failed: {text}', 'Emoji rendering failed: {text} ({detail})', 'Could not process resources.arsc: {message}', 'Invalid ARGB color: {color}', 'Color must be #RRGGBB, #AARRGGBB, or a 32-bit integer: {color}', 'Invalid chunk boundary: 0x{kind:04x}', 'Truncated binary structure: {exc}', 'Unsupported JSX mode: {mode}', 'JSX transformation failed: {detail}', 'The P1-2 patch orchestrator could not be found: {path}', 'Existing import map JSON could not be parsed: {invalid_error}', 'APK metadata aapt2 dump badging failed: {output}', 'The binary manifest could not be parsed: {message}', 'UTF-16 surrogate error: {exc}', 'UTF-16 string decoding error: {exc}', 'Invalid string index: {index}', 'Expected exactly one string pool, found {count}', 'Attribute {element}.{name} is not a string', 'Attribute {element}.{name} typedValue is not a string', 'Attribute {element}.{name} has no string index', 'Fixed-length string byte length mismatch: {actual} != {expected}', 'Attribute {element}.{name} has an unexpected typedValue type', 'Manifest is missing attribute {element}.{namespace}{name}', 'Unsupported screen orientation: {orientation}', 'Invalid package format: {package}', 'Invalid versionCode: {version_code}', 'Existing installations cannot be updated.', 'Malformed deflate payload: {exc}', 'Unsupported ZIP compression method {method}: {name}', 'Could not read APK ZIP: {exc}', 'Invalid ZIP filename: {exc}', 'Duplicate ZIP entry name: {name}', 'Invalid local file header offset: {name}', 'Invalid local file header signature: {name}', 'Central and local header attributes differ: {name}', 'Local payload overlaps the central directory: {name}', 'Central and local filenames differ: {name}', 'Local/central sizes or CRC differ without a data descriptor: {name}', 'Template ZIP entry is missing: {name}', 'Template ZIP entry to replace is missing: {name}', 'ZIP entry is not in the P1-4 fixed replacement list: {name}', 'Unsupported ZIP replacement compression method: {method}', 'Local extra field is too large: {name}', 'Could not rewrite APK ZIP: {exc}', 'Overlapping HTML patch ranges: {start}:{end}', 'Warning {code}: fix this warning.', 'Unsupported React mode: {react}', 'Unsupported safe mode: {safe}', 'Unsupported zoom mode: {zoom}', 'Unsupported selectable mode: {selectable}', 'Unsupported React UMD version: {react_version}', 'Injected the React {version} UMD runtime', 'Warning: {name} ACL mask 0x{mask:08x} is missing required read/write permissions (missing=0x{missing_mask:08x}).', 'Warning: {name} ACL mask 0x{mask:08x} contains permissions that are not allowed (extra=0x{unexpected_mask:08x}{detail}).', 'Warning: failed to free the SID string for {name}: GetLastError={error}', 'Warning: failed to free the security descriptor for {name}: GetLastError={error}', 'Warning: icacls could not restrict access to {name}: returncode={returncode}, stderr={stderr}', 'The signing certificate was rotated. Existing installations cannot be updated.')})
 KO.update({'The APK to verify does not exist: {path}': '검증할 APK가 없습니다: {path}', 'apksigner verification failed: {output}': 'apksigner 검증에 실패했습니다: {output}', 'APK signature schemes do not meet requirements (v2={v2}, v3={v3})': 'APK 서명 방식이 요구 조건을 충족하지 않습니다(v2={v2}, v3={v3}).', 'aapt2 dump badging failed: {output}': 'aapt2 dump badging에 실패했습니다: {output}', 'The APK to sign does not exist: {source}': '서명할 APK가 없습니다: {source}', 'PKCS#12 keystore does not exist: {key}': 'PKCS#12 키 저장소가 없습니다: {key}', 'apksigner signing failed: {detail}': 'apksigner 서명에 실패했습니다: {detail}', 'The APK to check alignment does not exist: {path}': '정렬 검증 대상 APK가 없습니다: {path}', 'zipalign alignment validation failed: {output}': 'zipalign 정렬 검증에 실패했습니다: {output}', 'Could not execute Android tool: {candidate}': 'Android 도구를 실행할 수 없습니다: {candidate}', 'Android tool not found: {name}': 'Android 도구를 찾을 수 없습니다: {name}', 'Execution failed for Android tool {tool}: {exc}': 'Android 도구 실행에 실패했습니다({tool}): {exc}', 'Color must use #RRGGBB format: {value}': '색상은 #RRGGBB 형식이어야 합니다: {value}', 'Image is too large: {width}×{height}': '이미지가 너무 큽니다: {width}×{height}', 'Could not decode the icon image: {exc}': '아이콘 이미지를 디코딩하지 못했습니다: {exc}', 'Could not read DejaVuSans-Bold.ttf: {exc}': 'DejaVuSans-Bold.ttf 글꼴을 읽을 수 없습니다: {exc}', 'Upscaled the original image ({width}×{height}px) to icon size': '원본 이미지({width}×{height}px)를 아이콘 크기로 확대했습니다', 'Expected 15 icon files, found {count}': '아이콘 파일은 15개여야 하지만 {count}개를 찾았습니다', 'Font file not found: {name}': '글꼴 파일을 찾을 수 없습니다: {name}', 'Glyph rendering failed: {text} ({exc})': '글리프 렌더링에 실패했습니다: {text} ({exc})', 'Glyph rendering failed: {text}': '글리프 렌더링에 실패했습니다: {text}', 'Emoji rendering failed: {text} ({detail})': '이모지 렌더링에 실패했습니다: {text} ({detail})', 'Could not process resources.arsc: {message}': 'resources.arsc를 처리할 수 없습니다: {message}', 'Invalid ARGB color: {color}': '잘못된 ARGB 색상입니다: {color}', 'Color must be #RRGGBB, #AARRGGBB, or a 32-bit integer: {color}': '색상은 #RRGGBB, #AARRGGBB 또는 32비트 정수여야 합니다: {color}', 'Invalid chunk boundary: 0x{kind:04x}': '청크 경계가 잘못되었습니다: 0x{kind:04x}', 'Truncated binary structure: {exc}': '바이너리 구조가 잘렸습니다: {exc}', 'Unsupported JSX mode: {mode}': '지원하지 않는 JSX 모드입니다: {mode}', 'JSX transformation failed: {detail}': 'JSX 변환에 실패했습니다: {detail}', 'The P1-2 patch orchestrator could not be found: {path}': 'P1-2 패치 오케스트레이터를 찾을 수 없습니다: {path}', 'Existing import map JSON could not be parsed: {invalid_error}': '기존 import map JSON을 해석하지 못했습니다: {invalid_error}', 'APK metadata aapt2 dump badging failed: {output}': 'APK 메타데이터 aapt2 dump badging에 실패했습니다: {output}', 'The binary manifest could not be parsed: {message}': '바이너리 매니페스트를 해석할 수 없습니다: {message}', 'UTF-16 surrogate error: {exc}': 'UTF-16 서로게이트 오류: {exc}', 'UTF-16 string decoding error: {exc}': 'UTF-16 문자열 디코딩 오류: {exc}', 'Invalid string index: {index}': '문자열 인덱스가 잘못되었습니다: {index}', 'Expected exactly one string pool, found {count}': '문자열 풀은 하나여야 하지만 {count}개입니다', 'Attribute {element}.{name} is not a string': '속성 {element}.{name}의 값이 문자열이 아닙니다', 'Attribute {element}.{name} typedValue is not a string': '속성 {element}.{name}의 typedValue가 문자열이 아닙니다', 'Attribute {element}.{name} has no string index': '속성 {element}.{name}에 문자열 인덱스가 없습니다', 'Fixed-length string byte length mismatch: {actual} != {expected}': '고정 길이 문자열의 바이트 길이가 일치하지 않습니다: {actual} != {expected}', 'Attribute {element}.{name} has an unexpected typedValue type': '속성 {element}.{name}의 typedValue 유형이 예상과 다릅니다', 'Manifest is missing attribute {element}.{namespace}{name}': '매니페스트에 {element}.{namespace}{name} 속성이 없습니다', 'Unsupported screen orientation: {orientation}': '지원하지 않는 화면 방향입니다: {orientation}', 'Invalid package format: {package}': '패키지 형식이 올바르지 않습니다: {package}', 'Invalid versionCode: {version_code}': 'versionCode 값이 올바르지 않습니다: {version_code}', 'Existing installations cannot be updated.': '기존 설치본은 업데이트할 수 없습니다.', 'Malformed deflate payload: {exc}': 'deflate 페이로드가 손상되었습니다: {exc}', 'Unsupported ZIP compression method {method}: {name}': '지원하지 않는 ZIP 압축 방식입니다({method}): {name}', 'Could not read APK ZIP: {exc}': 'APK ZIP을 읽지 못했습니다: {exc}', 'Invalid ZIP filename: {exc}': 'ZIP 파일명이 잘못되었습니다: {exc}', 'Duplicate ZIP entry name: {name}': '중복 ZIP 엔트리 이름입니다: {name}', 'Invalid local file header offset: {name}': '로컬 파일 헤더 오프셋이 잘못되었습니다: {name}', 'Invalid local file header signature: {name}': '로컬 파일 헤더 시그니처가 잘못되었습니다: {name}', 'Central and local header attributes differ: {name}': '중앙 디렉터리와 로컬 헤더의 속성이 다릅니다: {name}', 'Local payload overlaps the central directory: {name}': '로컬 페이로드가 중앙 디렉터리와 겹칩니다: {name}', 'Central and local filenames differ: {name}': '중앙 디렉터리와 로컬 파일명이 다릅니다: {name}', 'Local/central sizes or CRC differ without a data descriptor: {name}': '데이터 디스크립터 없이 로컬/중앙 크기 또는 CRC가 다릅니다: {name}', 'Template ZIP entry is missing: {name}': '템플릿 ZIP 엔트리가 없습니다: {name}', 'Template ZIP entry to replace is missing: {name}': '교체할 템플릿 ZIP 엔트리가 없습니다: {name}', 'ZIP entry is not in the P1-4 fixed replacement list: {name}': 'P1-4 고정 교체 목록에 없는 ZIP 엔트리입니다: {name}', 'Unsupported ZIP replacement compression method: {method}': '지원하지 않는 ZIP 교체 압축 방식입니다: {method}', 'Local extra field is too large: {name}': '로컬 extra field가 너무 큽니다: {name}', 'Could not rewrite APK ZIP: {exc}': 'APK ZIP을 다시 쓰지 못했습니다: {exc}', 'Overlapping HTML patch ranges: {start}:{end}': 'HTML 패치 범위가 겹칩니다: {start}:{end}', 'Warning {code}: fix this warning.': '경고 {code}를 수정하세요.', 'Unsupported React mode: {react}': '지원하지 않는 React 모드입니다: {react}', 'Unsupported safe mode: {safe}': '지원하지 않는 safe 모드입니다: {safe}', 'Unsupported zoom mode: {zoom}': '지원하지 않는 zoom 모드입니다: {zoom}', 'Unsupported selectable mode: {selectable}': '지원하지 않는 selectable 모드입니다: {selectable}', 'Unsupported React UMD version: {react_version}': '지원하지 않는 React UMD 버전입니다: {react_version}', 'Injected the React {version} UMD runtime': 'React {version} UMD 런타임을 삽입했습니다', 'Warning: {name} ACL mask 0x{mask:08x} is missing required read/write permissions (missing=0x{missing_mask:08x}).': '경고: {name} ACL 마스크 0x{mask:08x}에 필수 읽기/쓰기 권한이 없습니다(누락=0x{missing_mask:08x}).', 'Warning: {name} ACL mask 0x{mask:08x} contains permissions that are not allowed (extra=0x{unexpected_mask:08x}{detail}).': '경고: {name} ACL 마스크 0x{mask:08x}에 허용되지 않은 권한이 있습니다(초과=0x{unexpected_mask:08x}{detail}).', 'Warning: failed to free the SID string for {name}: GetLastError={error}': '경고: {name}의 SID 문자열 메모리를 해제하지 못했습니다: GetLastError={error}', 'Warning: failed to free the security descriptor for {name}: GetLastError={error}': '경고: {name}의 보안 설명자 메모리를 해제하지 못했습니다: GetLastError={error}', 'Warning: icacls could not restrict access to {name}: returncode={returncode}, stderr={stderr}': '경고: icacls가 {name} 접근 권한을 제한하지 못했습니다: returncode={returncode}, stderr={stderr}', 'The signing certificate was rotated. Existing installations cannot be updated.': '서명 인증서를 교체했습니다. 기존 설치본은 업데이트할 수 없습니다.'})
-for _obsolete_catalog_key in (
-    " English message:  message message message message: ",
-    "CSS selectorcheck it",
-    "Check dog",
-    "Prepare the official tool for .",
-    "The versionCode is the previous value (",
-    "Update (package=",
-    " The package has not been installed.",
-    ": Status File ",
-    " Description",
-    " Download",
-    " Verified!",
-    " of the package ",
-    ") must be greater than: ",
-    "<buildId>Preserve $C2A_HOME/work/",
-    "Circle/Squarecl/Squiggle Preview PNG Path",
-    "Name for Package Guidance",
-    "PNG/JPEG Launcher Icon Path",
-    "Skip confirmation to overwrite in Strict Mode",
-    "Allowed CSS Selectors (Repeatable)",
-    "Icon/Theme Background Color #RRGGBB",
-    "Glyph Foreground Color #RRGGBB",
-    "Resolve",
-    "Use",
-    "Please enter: ",
-    "Package name to continue ",
-    "Install Location ",
-    "Official Archive ",
-    "not found.",
-    "To connect from another device, run c2a serve --host 0.0.0.0 --port {port} in a terminal.",
-    "Warning (1/3): The 0.0.0.0 binding receives requests from all network interfaces.",
-    "Warning (2/3): Other devices on the same Wi-Fi/LAN may also connect.",
-    "Warning (3/3): Do not share the token URL, and shut down the server when you are done using it.",
-):
-    EN.pop(_obsolete_catalog_key, None)
-    KO.pop(_obsolete_catalog_key, None)
 
 EN.update(
     {

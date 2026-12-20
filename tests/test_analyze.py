@@ -782,3 +782,34 @@ def test_cli_preflight_localizes_severity_and_confidence_in_korean(tmp_path, mon
     monkeypatch.setattr("c2a.cli.build_module.build_apk", fake_build)
     assert main(["--lang", "ko", "build", str(source), "--name", "Preflight", "--dry-run"]) == 0
     assert "[경고 · 높음] CDN_DEPENDENCE" in observed[0]
+
+
+def test_api_key_detector_extraction_preserves_analyzer_compatibility_seam(monkeypatch):
+    secret = "sk-proj-1234567890abcdefghijklmnopqrst"
+    calls = []
+    original = analyze_module._api_key_local_context
+
+    def wrapped(script_text, current_match):
+        calls.append(current_match.group("field"))
+        return original(script_text, current_match)
+
+    monkeypatch.setattr(analyze_module, "_api_key_local_context", wrapped)
+    result = analyze_module.analyze_bytes(
+        f'<html><body><script>const apiKey="{secret}";new OpenAI()</script></body></html>'.encode()
+    )
+
+    assert calls == ["apiKey"]
+    warning = next(item for item in result.warnings if item.code == "API_KEY_EMBEDDED")
+    assert warning.severity == "warn"
+    assert secret not in json.dumps(result.to_dict())
+
+
+def test_analysis_data_models_remain_reexported_from_analyze():
+    import importlib
+
+    models = importlib.import_module("c2a.analyze_models")
+    assert analyze_module.Analysis is models.Analysis
+    assert analyze_module.AnalysisWarning is models.AnalysisWarning
+    assert analyze_module.AnalysisResult is models.AnalysisResult
+    assert analyze_module.JsxInfo is models.JsxInfo
+    assert analyze_module.ReactInfo is models.ReactInfo

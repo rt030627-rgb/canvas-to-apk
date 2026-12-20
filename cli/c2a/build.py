@@ -23,7 +23,9 @@ from typing import Any
 from urllib.parse import quote
 
 from . import analyze as analyze_module
+from . import build_identity as build_identity_module
 from . import build_publish as build_publish_module
+from . import build_transform as build_transform_module
 from . import metadata as metadata_module
 from . import offline_bundle as offline_bundle_module
 from . import profiles as profiles_module
@@ -40,6 +42,7 @@ from .apk.axml import ANDROID_NS, BinaryXml
 from .apk.manifest import patch as patch_manifest_values
 from .apk.metadata import parse_badging
 from .apk.tools import find_tool, run_tool
+from .build_report import build_report as _assemble_build_report
 from .build_report import report_patches as _report_patches
 from .errors import C2AError
 from .icon import render_icon_set
@@ -458,42 +461,25 @@ def _build_report(
     metadata_info: dict[str, Any] | None = None,
     offline_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    transform_source = patched.report["transform"]
-    transform = {
-        "jsx": transform_source["jsx"],
-        "react": transform_source["react"],
-        "importmap": transform_source["importmap"],
-        "selectable": transform_source["selectable"]["mode"],
-        "viewport": transform_source["viewport"]["content"],
-        "blockHash": transform_source["blockHash"],
-    }
-    return {
-        "schema": 2,
-        "build": {
-            "id": build_id,
-            "engine": engine,
-            "package": package,
-            "profileId": profile_id,
-            "packageSalt": package_salt,
-            "startedAt": started_at,
-            "durMs": timings,
-        },
-        "input": {
-            "path": input_path,
-            "bytes": len(raw),
-            "sha256": hashlib.sha256(raw).hexdigest(),
-            "title": analysis.analysis.title,
-        },
-        "metadata": metadata_info or {},
-        "analysis": analysis.analysis.to_dict(),
-        "transform": transform,
-        "patches": _report_patches(patched),
-        "offline": offline_report if offline_report is not None else patched.report["offline"],
-        "warnings": warnings,
-        "theme": patched.report["theme"],
-        "icon": icon_info,
-        "apk": apk_info,
-    }
+    return _assemble_build_report(
+        build_id=build_id,
+        engine=engine,
+        package=package,
+        package_salt=package_salt,
+        started_at=started_at,
+        timings=timings,
+        raw=raw,
+        input_path=input_path,
+        analysis=analysis,
+        patched=patched,
+        warnings=warnings,
+        icon_info=icon_info,
+        apk_info=apk_info,
+        profile_id=profile_id,
+        metadata_info=metadata_info,
+        offline_report=offline_report,
+        patches_fn=_report_patches,
+    )
 
 
 def _render_icon(options: BuildOptions, background: str, foreground: str | None):
@@ -631,173 +617,21 @@ def _import_build_sidecar(sidecar: dict[str, Any], *, dry_run: bool) -> dict[str
 
 
 def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[str, Any], list[str], str | None]:
-    """Lock app identity first; resolve display metadata without network access."""
-    input_path = Path(options.input_path).expanduser()
-    project_data = project_module.load_project(input_path, options.entry)
-    entry_path = project_data.entry_path
-    if entry_path is None:
-        raise C2AError("E0104", "An entry HTML file must be selected.", "Specify --entry with a project-relative HTML path.")
-    raw = project_data.files[entry_path]
-    options = replace(options, entry=entry_path)
-    metadata = metadata_module.extract_metadata(raw)
-    registry_was_present = profiles_module.registry_path().exists()
-    registry_profiles = profiles_module.list_profiles()
-    sidecar_path = profiles_module.sidecar_path(input_path) if input_path.is_file() and input_path.suffix.lower() == ".html" else None
-    sidecar = profiles_module.read_sidecar(sidecar_path) if sidecar_path is not None else None
-    notices: list[str] = []
-    selected: dict[str, Any] | None = None
-    fresh_salt: str | None = None
-    package_source = "selected profile"
-    locked_name_source: str | None = None
-    name_truncated = False
-    original_name_length = 0
-
-    if options.fresh_package and options.package:
-        raise C2AError("E0109", "--package cannot be combined with --fresh-package.", "Specify one explicit package identity choice.")
-    if options.fresh_package and options.profile_id:
-        raise C2AError("E0109", "--profile cannot be combined with --fresh-package.", "Select a profile or create a new app, not both.")
-
-    if options.fresh_package:
-        name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=options.name)
-        salt = options.package_salt.lower() if options.package_salt else os.urandom(2).hex()
-        package = package_for_name(name, slug=options.slug, salt=salt)
-        selected = _create_build_profile(package, name, _profile_options(options), dry_run=options.dry_run)
-        fresh_salt = salt
-        package_source = "Package ID derived from name — profile locked"
-        locked_name_source = name_source
-        options = replace(options, package=package, profile_id=selected["profile_id"], fresh_package=False, package_salt=None)
-    elif options.profile_id:
-        selected = profiles_module.get_profile(options.profile_id)
-        if selected is None and sidecar and not registry_was_present:
-            selected = _import_build_sidecar(sidecar, dry_run=options.dry_run)
-            if selected["profile_id"] != options.profile_id:
-                raise C2AError("E0504", "The selected profile ID differs from the valid HTML sidecar.", "Select the sidecar profile explicitly or resolve the conflict first.")
-        if selected is None:
-            raise C2AError("E0504", f"The selected profile is unavailable: {options.profile_id}", "Import a valid sidecar or select an existing profile.")
-        if options.package and options.package != selected["package_id"]:
-            raise C2AError("E0504", "The selected profile conflicts with the requested package ID.", "Select the matching profile or use --fresh-package for a new app.")
-        if sidecar and (sidecar["profile_id"], sidecar["package_id"]) != (selected["profile_id"], selected["package_id"]):
-            notices.append("The HTML sidecar points to a different profile; the explicitly selected registry profile was kept and the sidecar was not overwritten.")
-    elif sidecar and not registry_was_present:
-        if options.package and options.package != sidecar["package_id"]:
-            raise C2AError(
-                "E0504",
-                "The requested package conflicts with the HTML sidecar or local profile registry.",
-                "Select a matching profile or use --fresh-package for a separate app; no profile was overwritten.",
-            )
-        else:
-            selected = _import_build_sidecar(sidecar, dry_run=options.dry_run)
-            registry_profiles = profiles_module.list_profiles()
-    elif sidecar and registry_was_present:
-        match = next((item for item in registry_profiles if item["profile_id"] == sidecar["profile_id"]), None)
-        if match is None or match["package_id"] != sidecar["package_id"]:
-            raise C2AError(
-                "E0504",
-                "The requested package conflicts with the HTML sidecar or local profile registry.",
-                "Select a matching profile or use --fresh-package for a separate app; no profile was overwritten.",
-            )
-        elif match != {key: sidecar[key] for key in ("profile_id", "package_id", "display_name", "options")}:
-            notices.append("The HTML sidecar differs from the local registry; the registry is authoritative.")
-        else:
-            selected = match
-
-    if selected is None and options.package:
-        selected = profiles_module.find_by_package(options.package)
-        if selected is None:
-            resolved_name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=options.name)
-            selected = _create_build_profile(options.package, resolved_name, _profile_options(options), dry_run=options.dry_run)
-            locked_name_source = name_source
-        package_source = "explicit --package"
-
-    if selected is None and registry_profiles:
-        candidates = "; ".join(
-            f"{item['display_name']} (--profile {item['profile_id']}, {item['package_id']})"
-            for item in registry_profiles
-        )
-        raise C2AError(
-            "E0504",
-            f"No profile was selected. Candidate profiles: {candidates}",
-            "Specify --profile PROFILE_ID or use --fresh-package.",
-        )
-
-    if selected is None:
-        if not registry_profiles and not sidecar:
-            # A missing registry next to old package state is ambiguous. Do not
-            # derive a new identity until the owner names the package to recover.
-            existing_state_files = [item for item in state.state_dir().glob("*.json") if item.name != "_meta.json"]
-            if existing_state_files:
-                raise C2AError("E0504", "The profile registry is missing while package state exists.", "Use --package for an exact package recovery, or restore a valid HTML sidecar.")
-        name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=options.name)
-        package, fresh_salt = _package_and_salt(replace(options, name=name, profile_id=None))
-        selected = _create_build_profile(package, name, _profile_options(options), dry_run=options.dry_run)
-        package_source = "Package ID derived from name — profile locked"
-        locked_name_source = name_source
-        options = replace(options, package=package, profile_id=selected["profile_id"], fresh_package=False, package_salt=None)
-
-    options = _apply_profile_options(options, selected)
-    explicit_name = options.name.strip() if isinstance(options.name, str) and options.name.strip() else None
-    if explicit_name:
-        name, name_source, name_truncated, original_name_length = metadata.name_details(explicit=explicit_name)
-    elif locked_name_source:
-        name, name_source = selected["display_name"], locked_name_source
-    else:
-        name, name_source, name_truncated, original_name_length = metadata.name_details(profile_name=selected["display_name"])
-    if explicit_name and explicit_name != selected["display_name"]:
-        selected = _save_build_profile({**selected, "display_name": explicit_name, "options": _profile_options(options) or selected["options"]}, dry_run=options.dry_run)
-    elif not selected["options"] and _profile_options(options):
-        selected = _save_build_profile({**selected, "options": _profile_options(options)}, dry_run=options.dry_run)
-
-    if name_truncated:
-        notices.append(f"Auto-filled app name was {original_name_length} characters; it was truncated to 40 characters.")
-
-    explicit_icon = bool(options.icon or options.emoji or options.glyph)
-    icon_bytes = None if explicit_icon else metadata.icon_bytes
-    icon_source = "explicit option" if explicit_icon else metadata.icon_source or "c2a default"
-    bg_value = options.bg if options.bg is not None else metadata.theme_color
-    bg_source = (
-        "explicit option" if "bg" in options.explicit_option_keys
-        else "selected profile" if "bg" in selected["options"]
-        else metadata.theme_color_source or "c2a default"
-    )
-    orientation = options.orientation or metadata.orientation or "auto"
-    orientation_source = (
-        "explicit option" if "orientation" in options.explicit_option_keys
-        else "selected profile" if "orientation" in selected["options"]
-        else metadata.orientation_source or "c2a default"
-    )
-    name_info: dict[str, Any] = {"value": name, "source": name_source}
-    if name_truncated:
-        name_info.update({"truncated": True, "originalLength": original_name_length})
-    metadata_info = {
-        "name": name_info,
-        "icon": {"source": icon_source, "dimensions": list(metadata.icon_dimensions) if icon_bytes is not None and metadata.icon_dimensions else None},
-        "themeColor": {"value": bg_value, "source": bg_source},
-        "orientation": {"value": orientation, "source": orientation_source},
-        "packageId": {"value": selected["package_id"], "source": package_source},
-    }
-    options = replace(
+    """Compatibility wrapper for build identity/profile preparation."""
+    return build_identity_module.prepare_build_options(
         options,
-        name=name,
-        package=selected["package_id"],
-        profile_id=selected["profile_id"],
-        icon_bytes=icon_bytes,
-        bg=bg_value,
-        orientation=orientation,
-        resolved_metadata={**metadata_info, "packageSalt": fresh_salt},
+        project_module=project_module,
+        metadata_module=metadata_module,
+        profiles_module=profiles_module,
+        state_module=state,
+        package_for_name=package_for_name,
+        package_and_salt=_package_and_salt,
+        profile_options=_profile_options,
+        create_build_profile=_create_build_profile,
+        save_build_profile=_save_build_profile,
+        import_build_sidecar=_import_build_sidecar,
+        apply_profile_options=_apply_profile_options,
     )
-    sidecar_conflict = bool(
-        sidecar
-        and sidecar != {
-            key: selected[key]
-            for key in ("profile_id", "package_id", "display_name", "options")
-        }
-    )
-    sidecar_target = (
-        str(sidecar_path)
-        if sidecar_path is not None and options.write_sidecar and not options.dry_run and not sidecar_conflict
-        else None
-    )
-    return options, metadata_info, notices, sidecar_target
 
 
 def _write_report(path: Path, report: dict[str, Any]) -> None:
@@ -888,18 +722,20 @@ def _build_apk_unlocked(
             on_step(step)
 
     notices: list[str] = []
-    analyze_started = time.perf_counter()
-    analysis = analyze_module.analyze_bytes(
-        raw,
-        input_path=str(input_path),
-        encoding=options.encoding,
-        allow_multifile=options.allow_multifile,
-        project_files=project_data.files if is_project_input else None,
+    analyzed = build_transform_module.analyze_input(
+        raw=raw,
+        input_path=input_path,
+        project_files=project_data.files,
+        is_project_input=is_project_input,
         entry_path=entry_path,
+        options=options,
+        analyze_bytes_fn=analyze_module.analyze_bytes,
+        check_result_type=CheckResult,
+        emit_step=emit_step,
+        clock=time.perf_counter,
     )
-    timings["analyze"] = round((time.perf_counter() - analyze_started) * 1000)
-    emit_step(CheckResult("analyze", "ok", f"{len(raw)} bytes, sha256={analysis.analysis.sha256[:12]}"))
-
+    analysis = analyzed.analysis
+    timings["analyze"] = analyzed.elapsed_ms
     previous_state = state.load(package)
     old_name = previous_state.get("name")
     if isinstance(old_name, str) and old_name and old_name != app_name:
@@ -925,73 +761,31 @@ def _build_apk_unlocked(
             "severity": "info",
             "detail": f"Existing package={package} used app name {old_name!r}; this build uses {app_name!r}.",
         })
-
-    patch_options = PatchOptions(
-        jsx=options.jsx,
-        jsx_transpiler=options.transpiler,
-        strict_jsx=options.strict_jsx,
-        react=options.react,
-        react_version=options.react_version,
-        strict=options.strict,
-        strict_runtime=options.strict_runtime,
-        strict_imports=options.strict_imports,
-        safe=options.safe,
-        zoom=options.zoom,
-        selectable=options.selectable,
-        select_scope=options.select_scope,
-        keep_screen_on=options.keep_screen_on,
-        media_autoplay=options.media_autoplay,
-        virtual_dpad=options.virtual_dpad,
-        orientation=options.orientation,
-        dark=options.dark,
-        name=app_name,
+    transformed = build_transform_module.transform_content(
+        options=options,
+        raw=raw,
+        input_path=input_path,
+        project_files=project_data.files,
+        is_project_input=is_project_input,
+        entry_path=entry_path,
+        app_name=app_name,
         package=package,
         version_code=version_code,
-        bg=bg_override,
+        bg_override=bg_override,
         build_id=build_id,
-        built_at=started_at,
-        encoding=options.encoding,
-        allow_multifile=options.allow_multifile,
-        project_files=project_data.files if is_project_input else None,
-        entry_path=entry_path if is_project_input else None,
+        started_at=started_at,
+        patch_options_type=PatchOptions,
+        patch_html_fn=patch_html,
+        offline_bundle_module=offline_bundle_module,
+        check_result_type=CheckResult,
+        emit_step=emit_step,
+        clock=time.perf_counter,
     )
-    jsx_timing: dict[str, int] = {}
-    patch_started = time.perf_counter()
-    patched = patch_html(
-        raw,
-        patch_options,
-        input_path=entry_path if is_project_input else str(input_path),
-        timing_sink=jsx_timing,
-    )
-    patch_elapsed = round((time.perf_counter() - patch_started) * 1000)
-    timings["jsx"] = jsx_timing.get("jsx", 0)
-    timings["patch"] = max(0, patch_elapsed - int(timings["jsx"] or 0))
-    emit_step(CheckResult("patch", "ok", f"HTML patch complete; JSX={patched.report['transform']['jsx'].get('mode', 'none')}"))
-
-    offline_report = offline_bundle_module.disabled_report()
-    build_html_bytes = patched.html_bytes
-    offline_assets: dict[str, bytes] = {}
-    if options.offline_bundle:
-        bundle_result = offline_bundle_module.bundle_html(
-            patched.html,
-            # Relative project files are already packaged locally; only absolute
-            # allowlisted CDN references should be fetched from the HTML entry.
-            base_url="https://c2a.invalid/",
-            font_failure_policy=options.font_failure_policy,
-            local_files=project_data.files if is_project_input else None,
-            entry_path=entry_path if is_project_input else None,
-        )
-        offline_bundle_module.require_complete(bundle_result)
-        offline_report = bundle_result.report["offline"]
-        build_html_bytes = bundle_result.html.encode("utf-8")
-        offline_assets = bundle_result.assets
-        emit_step(
-            CheckResult(
-                "offline_bundle",
-                "ok",
-                f"Bundled {len(offline_assets)} CDN resources; {offline_report.get('total_bytes', 0)} bytes downloaded.",
-            )
-        )
+    patched = transformed.patched
+    offline_report = transformed.offline_report
+    build_html_bytes = transformed.build_html_bytes
+    offline_assets = transformed.offline_assets
+    timings.update(transformed.timings)
 
     theme = patched.report["theme"]
     icon_background = bg_override or theme["color"]

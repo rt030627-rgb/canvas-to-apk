@@ -90,6 +90,24 @@ def test_broken_registry_stops_build_before_profile_creation(
     assert profiles.registry_path().read_text(encoding="utf-8") == "{"
 
 
+def test_prepare_build_options_keeps_package_and_salt_monkeypatch_seam(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("C2A_HOME", str(tmp_path / "c2a-home"))
+    html = tmp_path / "app.html"
+    html.write_text("<title>Monkeypatched identity</title>", encoding="utf-8")
+    expected_package = "app.c2a.seamtest01"
+    monkeypatch.setattr(build_module, "_package_and_salt", lambda _options: (expected_package, "beef"))
+
+    options, metadata, _, _ = build_module._prepare_build_options(
+        build_module.BuildOptions(input_path=str(html))
+    )
+
+    assert options.package == expected_package
+    assert metadata["packageId"]["value"] == expected_package
+
+
 def test_cli_name_is_optional() -> None:
     parsed = _parser().parse_args(["build", "app.html"])
 
