@@ -325,6 +325,8 @@ def _write_common(
             patched_html,
             base_url="https://c2a.invalid/",
             font_failure_policy=font_failure_policy,
+            local_files=project_files,
+            entry_path=entry_path,
         )
         offline_bundle_module.require_complete(bundle_result)
         offline_report = bundle_result.report["offline"]

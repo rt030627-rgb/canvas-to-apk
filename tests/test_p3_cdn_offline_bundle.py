@@ -29,6 +29,7 @@ def test_allowlist_is_exact_https_and_rejects_lookalikes_and_nondefault_ports() 
     expected = {
         "cdnjs.cloudflare.com",
         "cdn.jsdelivr.net",
+        "esm.sh",
         "unpkg.com",
         "ajax.googleapis.com",
         "cdn.tailwindcss.com",
@@ -68,6 +69,10 @@ def test_default_limits_and_fixed_chrome_user_agent_match_spec() -> None:
         max_font_resource_bytes=10 * 1024 * 1024,
         max_font_total_bytes=100 * 1024 * 1024,
         max_font_requests=512,
+        max_module_depth=64,
+        max_module_requests=150,
+        max_module_resource_bytes=5 * 1024 * 1024,
+        max_module_total_bytes=20 * 1024 * 1024,
     )
     assert "Chrome/131.0.0.0" in bundler.CHROME_USER_AGENT
     result = bundler.bundle_html("<p>no external references</p>")
@@ -352,7 +357,7 @@ def test_overall_time_limit_stops_even_when_transport_returns() -> None:
     assert result.assets == {}
 
 
-def test_esm_importmap_remain_unresolved_without_requests() -> None:
+def test_legacy_esm_classic_scripts_remain_unresolved_without_requests() -> None:
     html = """
     <script src="https://esm.sh/react@18"></script>
     <script src="https://cdn.jsdelivr.net/npm/pkg/+esm"></script>
@@ -364,8 +369,9 @@ def test_esm_importmap_remain_unresolved_without_requests() -> None:
     result = bundler.bundle_html(html, client=client)
     assert not result.successful
     assert client.requests == []
-    assert len(offline_report(result)["unresolved"]) >= 5
-    assert any(item["url"] == "inline:importmap" for item in offline_report(result)["unresolved"])
+    assert len(offline_report(result)["unresolved"]) == 4
+    assert not any(item["url"] == "inline:importmap" for item in offline_report(result)["unresolved"])
+    assert "type=\"importmap\"" not in result.html
     assert result.html
 
 

@@ -1023,6 +1023,8 @@ def _build_apk_unlocked(
             # allowlisted CDN references should be fetched from the HTML entry.
             base_url="https://c2a.invalid/",
             font_failure_policy=options.font_failure_policy,
+            local_files=project_data.files if is_project_input else None,
+            entry_path=entry_path if is_project_input else None,
         )
         offline_bundle_module.require_complete(bundle_result)
         offline_report = bundle_result.report["offline"]

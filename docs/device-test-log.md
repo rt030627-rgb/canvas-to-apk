@@ -172,3 +172,16 @@
 - 위 두 항목은 앞선 웹 UI 확인과 별개의 메인 데스크톱 설치본 실기 결과다. 해당 항목들의 앞선 PENDING 표기는 이 후속 실기 보고로 대체한다.
 - Linux 배포판 실기, 제품 템플릿 Windows 설치·SmartScreen/SAC·WebView2 및 실제 Windows DPI·창 크기 헤더 확인은 미실행 상태로 유지한다.
 - Android P0 G0-4는 `BLOCKED (연결 기기 없음)`, G0-5는 **PENDING 15개 항목**으로 유지한다. 나머지 기존 미실행 실기 항목도 변경하지 않는다.
+
+## v0.5 소유자 실기 결과 — 2026-12-20 (소유자 보고)
+
+- 기준 커밋: `ebd572523ad89c15c15c7f95f6e2c0acc9c9a5e7` (`ebd5725`). 출처는 소유자의 직접 보고이며, 별도 화면·로그 증적 대조나 이 환경에서의 재실행 결과가 아니다. CI 자동 검증과 구분한다.
+
+| 확인 항목 | 상태 | 근거 |
+|---|---|---|
+| 데스크톱 위젯 내보내기: `transparent + always_on_top + frameless` 창이 테두리 없이 표시되고 드래그 이동·닫기·재실행 | PASS — 소유자 보고 | Windows 11, 기준 커밋 `ebd5725` |
+| Google Fonts 오프라인 번들링: `Noto Sans KR` 포함 HTML을 APK 고급 옵션 `strict`로 빌드하고 자산 126개 포함 확인 | PASS — 소유자 보고 | Android, 기준 커밋 `ebd5725` |
+| Google Fonts 오프라인 번들링: 비행기 모드 첫 실행에서 글꼴 정상 표시 | PASS — 소유자 보고 | Android, 위와 같은 strict APK |
+
+- 이 결과는 위 표에 명시한 두 실기 시나리오에 한정한다. 기존 P0 G0-4 `BLOCKED (연결 기기 없음)` 및 G0-5의 15개 `PENDING` 항목, 그 밖의 미실행 항목은 변경하지 않았다.
+- 보호 대상 미추적 fixture 두 개는 변경·스테이징하지 않았다. 태그와 GitHub Release도 생성하지 않았다.
