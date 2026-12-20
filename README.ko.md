@@ -80,6 +80,8 @@ c2a desktop ./my-project/ --platform windows --format zip --desktop-id my-projec
 - 서명 키는 컴퓨터별 로컬 키입니다. 다른 키로 만든 APK는 원래 키로 서명한 앱을 업데이트할 수 없습니다. Android WebView `localStorage`의 앱 삭제·재설치 후 동작은 검증되지 않았습니다. 저장소를 분리할 데스크톱 앱에는 고유 ID를 사용하세요.
 - 제품 템플릿의 Windows 설치·실행, SmartScreen/SAC, WebView2 실기 검사와 Linux 배포판별 실행 검사는 아직 남아 있습니다. CI는 자동 검사이며 소유자 PC 실기 검증을 대신하지 않습니다. 최신 상태는 [v0.5.0 릴리스 노트](docs/release-notes-v0.5.0.md)를 확인하세요.
 
+전체 호환성 세부 사항은 [알려진 한계](docs/known-limitations.ko.md)를 확인하세요.
+
 신뢰할 수 있는 HTML만 패키지하세요. HTML 앱은 외부 스크립트를 실행할 수 있고 클라이언트에 포함된 API 키는 앱이나 소스에서 추출될 수 있습니다.
 
 ## 소스에서 빌드

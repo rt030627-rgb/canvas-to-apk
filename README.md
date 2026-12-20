@@ -80,6 +80,8 @@ Use a distinct `--desktop-id` for each app that needs separate WebView storage s
 - Signing keys are local to the computer; a build made with a different key cannot update an app signed with the original key. Android WebView `localStorage` behavior after uninstall/reinstall has not been verified. Avoid reusing a desktop ID when apps need separate storage.
 - Product-template Windows installation/launch, SmartScreen/SAC, WebView2 physical checks, and Linux distribution launch checks remain pending. CI results are automated checks, not owner-PC physical testing; see the [v0.5.0 release notes](docs/release-notes-v0.5.0.md) for the current verification record.
 
+For the full compatibility details, see [known limitations](docs/known-limitations.md).
+
 Only package HTML you trust: HTML apps can execute external scripts, and client-side API keys can be extracted from the app or source.
 
 ## Build from source
