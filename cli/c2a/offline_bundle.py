@@ -822,17 +822,35 @@ class Bundler:
         parts = urlsplit(url)
         segments = [unquote(segment).lower() for segment in parts.path.split("/") if segment]
         for index, segment in enumerate(segments):
-            if segment == "react" or segment.startswith("react@"):
+            package_segment = segment.lstrip("*")
+            is_react_package = package_segment == "react" or package_segment.startswith(
+                "react@"
+            )
+            if is_react_package:
                 rest = segments[index + 1 :]
-                return rest in (
+                if rest in (
                     [],
                     ["+esm"],
                     ["index.js"],
                     ["react.mjs"],
+                    ["react.development.mjs"],
+                    ["react.production.min.mjs"],
                     ["es2022", "react.mjs"],
                     ["es2022", "react.development.mjs"],
+                    ["es2022", "react.production.min.mjs"],
+                ):
+                    return True
+                return (
+                    len(rest) == 2
+                    and rest[0].startswith("es")
+                    and (rest[0] == "esnext" or (len(rest[0]) == 6 and rest[0][2:].isdigit()))
+                    and rest[1] in {"react.mjs", "react.development.mjs", "react.production.min.mjs"}
                 )
-            if segment == "node_modules" and index + 1 < len(segments) and segments[index + 1] == "react":
+            if (
+                segment == "node_modules"
+                and index + 1 < len(segments)
+                and segments[index + 1].lstrip("*") == "react"
+            ):
                 rest = segments[index + 2 :]
                 return rest in (["index.js"], ["cjs", "react.production.min.js"])
         return False

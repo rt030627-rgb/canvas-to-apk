@@ -53,6 +53,30 @@ def test_js_lexer_collects_static_export_and_literal_dynamic_edges_only() -> Non
     ]
 
 
+@pytest.mark.parametrize(
+    "expression",
+    [
+        'import.meta.resolve("./feature.js")',
+        "const resolve = import.meta.resolve;",
+        'import.meta["resolve"]("./feature.js")',
+    ],
+)
+def test_import_meta_resolve_access_fails_closed(expression: str) -> None:
+    result = bundler.bundle_html(
+        f'<script type="module">{expression}</script>',
+        font_failure_policy="warn-fallback",
+    )
+
+    assert not result.successful
+    assert result.assets == {}
+    assert "import.meta.resolve" in report(result)["unresolved"][0]["reason"]
+    assert report(result)["warnings"] == []
+
+
+def test_import_meta_url_remains_metadata_without_becoming_an_import_edge() -> None:
+    assert find_import_edges("const sourceUrl = import.meta.url;") == []
+
+
 def test_importmap_prefix_query_scope_and_longest_prefix_resolution() -> None:
     mapping = parse_import_map(
         '''{
@@ -154,6 +178,37 @@ def test_react_query_variants_fail_when_they_would_create_two_instances() -> Non
     assert result.assets == {}
     assert "duplicate React module instances" in report(result)["unresolved"][0]["reason"]
     assert [url for url, _ in client.requests] == [first, second]
+
+
+@pytest.mark.parametrize(
+    "starred",
+    [
+        "https://esm.sh/*react?target=es2022",
+        "https://esm.sh/*react@18.3.1/esnext/react.mjs?external=react",
+        "https://esm.sh/*react@18.3.1/es2019/react.development.mjs?target=es2019",
+    ],
+)
+def test_starred_react_external_segments_fail_duplicate_instance_check(starred: str) -> None:
+    first = "https://esm.sh/react@18.3.1/es2022/react.mjs?target=es2022"
+    html = (
+        '<script type="importmap">'
+        '{"imports":{"react":"' + first + '","react-star":"' + starred + '"}}'
+        "</script>"
+        '<script type="module">import "react"; import "react-star";</script>'
+    )
+    client = bundler.MockResponseClient(
+        {
+            first: response(b"export const React = {};"),
+            starred: response(b"export const React = {};"),
+        }
+    )
+
+    result = bundler.bundle_html(html, client=client)
+
+    assert not result.successful
+    assert result.assets == {}
+    assert "duplicate React module instances" in report(result)["unresolved"][0]["reason"]
+    assert [url for url, _ in client.requests] == [first, starred]
 
 
 def test_prefix_imports_bundle_react_and_three_subpaths_under_scopes() -> None:
@@ -261,6 +316,7 @@ def test_esm_cycles_are_preserved_and_reported_as_scc() -> None:
         ("import('./' + name + '.js')", "computed or non-literal dynamic import"),
         ("import(name)", "computed or non-literal dynamic import"),
         ("new URL('./module.wasm', import.meta.url)", "WASM asset references"),
+        ("new URL('./asset.js', import.meta.url)", "new URL asset/reference construction"),
         ("new URL('./asset.js', location.href)", "new URL asset/reference construction"),
         ("new URL('https://cdn.jsdelivr.net/module.js')", "new URL asset/reference construction"),
         ("new URL(assetPath)", "new URL asset/reference construction"),

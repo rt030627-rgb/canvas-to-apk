@@ -528,8 +528,25 @@ def find_import_edges(source: str) -> list[ImportEdge]:
             if following is None:
                 raise ESMGraphError("incomplete import expression")
             if following.value == ".":
-                # import.meta is metadata, not an external dependency edge.
                 if index + 2 < len(tokens) and tokens[index + 2].value == "meta":
+                    member_index = index + 3
+                    if member_index < len(tokens) and tokens[member_index].value in {".", "?."}:
+                        member = tokens[member_index + 1] if member_index + 1 < len(tokens) else None
+                        if member is not None and member.value == "resolve":
+                            raise ESMGraphError(
+                                "import.meta.resolve is unsupported for offline module bundling"
+                            )
+                    elif (
+                        member_index + 2 < len(tokens)
+                        and tokens[member_index].value == "["
+                        and tokens[member_index + 1].kind == "string"
+                        and tokens[member_index + 1].value == "resolve"
+                        and tokens[member_index + 2].value == "]"
+                    ):
+                        raise ESMGraphError(
+                            "import.meta.resolve is unsupported for offline module bundling"
+                        )
+                    # import.meta (including import.meta.url) is metadata, not an edge.
                     continue
                 raise ESMGraphError("unsupported import member expression")
             if following.value == "(":
