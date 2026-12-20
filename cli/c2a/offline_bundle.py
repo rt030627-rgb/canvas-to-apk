@@ -398,14 +398,11 @@ class Bundler:
         self.local_files: dict[str, bytes] = {}
         self._module_document_url = ""
         self._inline_css_base_url = ""
-        self._module_entry_parent = ""
         self._module_import_map = ParsedImportMap("", {}, {})
-        self._module_entry_path = ""
         self.download_records: list[dict[str, object]] = []
         self.unresolved: list[dict[str, str]] = []
         self.warnings: list[dict[str, str]] = []
         self._html_base_url = ""
-        self._result: BundleResult | None = None
 
     def bundle(
         self,
@@ -532,9 +529,7 @@ class Bundler:
                 "TAILWIND_PLAY_CDN_DEV_ONLY",
                 "Tailwind Play CDN is for development only and is not intended for production.",
             )
-        result = BundleResult(rewritten_html, self.assets, report)
-        self._result = result
-        return result
+        return BundleResult(rewritten_html, self.assets, report)
 
     def _unresolved(self, url: str, reason: str) -> None:
         self.unresolved.append({"url": url, "reason": reason})
@@ -748,13 +743,9 @@ class Bundler:
             normalized_entry = posixpath.normpath(selected)
             if normalized_entry != selected or selected not in self.local_files:
                 raise ESMGraphError(f"project entry is missing or unsafe: {selected}")
-            self._module_entry_path = selected
             self._module_document_url = "file:///" + quote(selected, safe="/")
-            self._module_entry_parent = posixpath.dirname(selected) or "."
         else:
-            self._module_entry_path = ""
             self._module_document_url = self._html_base_url
-            self._module_entry_parent = "."
         self._inline_css_base_url = self._module_document_url
         self._module_import_map = ParsedImportMap(self._module_document_url, {}, {})
 
@@ -1331,7 +1322,6 @@ class _HTMLRewriter(HTMLParser):
         self.bundler = bundler
         self.parts: list[str] = []
         self.style_depth = 0
-        self.in_importmap = False
 
     def output(self) -> str:
         return "".join(self.parts)
@@ -1370,7 +1360,6 @@ class _HTMLRewriter(HTMLParser):
         if tag.lower() == "script":
             script_type = (normalized.get("type") or "").strip().lower()
             if script_type == "importmap":
-                self.in_importmap = True
                 self.bundler._unresolved("inline:importmap", "embedded importmap is out of scope")
             src = normalized.get("src")
             if src:
@@ -1461,8 +1450,6 @@ class _HTMLRewriter(HTMLParser):
         self.parts.append(f"</{tag}>")
         if tag.lower() == "style":
             self.style_depth = max(0, self.style_depth - 1)
-        if tag.lower() == "script":
-            self.in_importmap = False
 
     def handle_data(self, data: str) -> None:
         if self.style_depth:
@@ -1497,7 +1484,6 @@ def _edit_tag_attributes(
         r"(?P<space>\s+)(?P<name>[^\s=/>]+)(?:\s*=\s*(?P<value>\"[^\"]*\"|'[^']*'|[^\s>]+))?"
     )
     patches: list[tuple[int, int, str]] = []
-    seen: set[str] = set()
     for match in attr_pattern.finditer(tag_text):
         name = match.group("name").lower()
         if name in removals:
@@ -1507,7 +1493,6 @@ def _edit_tag_attributes(
             quote = value[0] if value.startswith(("\"", "'")) else '"'
             escaped = replacements[name].replace("&", "&amp;").replace(quote, "&#34;" if quote == '"' else "&#39;")
             patches.append((match.start("value"), match.end("value"), f"{quote}{escaped}{quote}"))
-            seen.add(name)
     edited = tag_text
     for start, end, value in reversed(patches):
         edited = edited[:start] + value + edited[end:]

@@ -1650,3 +1650,12 @@ def test_chunked_json_and_multipart_html_limits_are_enforced_during_stream(
         )
         assert paste_response.status_code == 413
         assert paste_response.json()["error"] == "E0703"
+
+
+def test_server_ui_csp_helper_preserves_exact_output_and_ipv6_authority() -> None:
+    assert server_module._ui_csp("127.0.0.1", 8788) == (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; connect-src 'self' http://127.0.0.1:8788; "
+        "frame-src http://127.0.0.1:8788; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+    )
+    assert "connect-src 'self' http://[::1]:9001" in server_module._ui_csp("::1", 9001)

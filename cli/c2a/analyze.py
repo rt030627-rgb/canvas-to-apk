@@ -19,7 +19,6 @@ from typing import Any
 from urllib.parse import (
     parse_qsl,
     unquote,
-    unquote_plus,
     urlencode,
     urlsplit,
     urlunsplit,
@@ -27,6 +26,7 @@ from urllib.parse import (
 
 from .errors import C2AError
 from .i18n import KEYBOARD_ONLY_GUIDANCE_KO_RE, TOUCH_ONLY_GUIDANCE_KO_RE
+from .redaction import redact_fragment as _redact_fragment
 
 MAX_INPUT_BYTES = 30 * 1024 * 1024
 
@@ -107,15 +107,6 @@ _SENSITIVE_QUERY_KEY_RE = re.compile(r"(?i)(?:api[_-]?key|access[_-]?token|auth|
 
 def _unique(items: list[str]) -> list[str]:
     return list(dict.fromkeys(items))
-
-
-def _redact_fragment(fragment: str) -> str:
-    def replace(match: re.Match[str]) -> str:
-        key = unquote_plus(match.group(2))
-        value = "[redacted]" if _SENSITIVE_QUERY_KEY_RE.search(key) else match.group(3)
-        return f"{match.group(1)}{match.group(2)}={value}"
-
-    return re.sub(r"(^|[?&])([^=&]+)=([^&]*)", replace, fragment)
 
 
 def _redact_url(value: str) -> str:

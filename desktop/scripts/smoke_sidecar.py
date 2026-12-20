@@ -16,48 +16,12 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+from common_smoke import is_launcher_child as _is_launcher_child
+from common_smoke import pid_alive as _pid_alive
+from common_smoke import pump as _pump
+
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_TARGET = "x86_64-unknown-linux-gnu"
-
-
-def _pump(name: str, stream, messages: queue.Queue[tuple[str, str | None]]) -> None:
-    for line in stream:
-        messages.put((name, line.rstrip("\r\n")))
-    messages.put((name, None))
-
-
-def _is_launcher_child(pid: int, launcher_pid: int) -> bool:
-    if pid == launcher_pid:
-        return True
-    if os.name == "nt":
-        try:
-            os.kill(pid, 0)
-            return True
-        except OSError:
-            return False
-    current = pid
-    for _ in range(64):
-        try:
-            fields = Path(f"/proc/{current}/stat").read_text().rsplit(")", 1)[1].split()
-            parent_pid = int(fields[1])
-        except (OSError, IndexError, ValueError):
-            return False
-        if parent_pid == launcher_pid:
-            return True
-        if parent_pid <= 1 or parent_pid == current:
-            return False
-        current = parent_pid
-    return False
-
-
-def _pid_alive(pid: int) -> bool:
-    if os.name == "nt":
-        try:
-            os.kill(pid, 0)
-            return True
-        except OSError:
-            return False
-    return Path(f"/proc/{pid}").exists()
 
 
 def main() -> int:

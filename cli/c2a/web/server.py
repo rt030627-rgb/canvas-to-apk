@@ -42,6 +42,7 @@ from ..i18n import (
 )
 from ..paths import template_apk
 from ..state import read_ui_scale_setting, write_ui_scale_setting
+from .csp import ui_csp as _ui_csp
 from .desktop_jobs import DesktopJobManager
 from .guide import guide_payload, template_apk_metadata
 from .guide import image_path as guide_image_path
@@ -530,20 +531,6 @@ async def _read_uploaded_project(form: Any, *, allow_unselected: bool):
         data = project_module.project_from_files(uploaded, entry, allow_unselected=allow_unselected)
         return data, uploaded, None
     return None
-
-
-def _ui_csp(host: str, preview_port: int = 8788) -> str:
-    authority_host = f"[{host}]" if ":" in host and not host.startswith("[") else host
-    preview_origin = f"http://{authority_host}:{preview_port}"
-    return (
-        "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline'; "
-        "style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data: blob:; "
-        f"connect-src 'self' {preview_origin}; "
-        f"frame-src {preview_origin}; "
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
-    )
 
 
 def create_app(

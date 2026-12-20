@@ -68,6 +68,46 @@ def test_package_name_derivation_is_stable_and_salt_changes_it() -> None:
     assert package_for_name("실기 테스트 앱", salt="1a2b") != package
 
 
+@pytest.mark.parametrize(
+    ("react_mode", "importmap_mode", "expected"),
+    [
+        ("none", "none", ["viewport upserted", "c2a-base injected", "c2a-prelude injected"]),
+        (
+            "inject",
+            "created",
+            [
+                "viewport upserted",
+                "c2a-base injected",
+                "c2a-prelude injected",
+                "react umd injected",
+                "importmap created",
+            ],
+        ),
+        (
+            "none",
+            "merged",
+            [
+                "viewport upserted",
+                "c2a-base injected",
+                "c2a-prelude injected",
+                "importmap merged",
+            ],
+        ),
+    ],
+)
+def test_report_patches_keeps_stable_patch_summary(react_mode, importmap_mode, expected) -> None:
+    result = SimpleNamespace(
+        report={
+            "transform": {
+                "react": {"mode": react_mode},
+                "importmap": {"mode": importmap_mode},
+            }
+        }
+    )
+
+    assert build_module._report_patches(result) == expected
+
+
 def test_final_apk_validation_rejects_wrong_package_from_badging() -> None:
     with pytest.raises(C2AError, match="after signing differs from the request"):
         _validate_final_apk_package("app.c2a.expected123", "app.c2a.wrong123", source="badging")

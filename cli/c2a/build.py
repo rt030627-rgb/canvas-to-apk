@@ -42,6 +42,7 @@ from .apk.axml import ANDROID_NS, BinaryXml
 from .apk.manifest import patch as patch_manifest_values
 from .apk.metadata import parse_badging
 from .apk.tools import find_tool, run_tool
+from .build_report import report_patches as _report_patches
 from .errors import C2AError
 from .icon import render_icon_set
 from .keys.hkdf import ensure_keystore, validate_package
@@ -464,17 +465,6 @@ def _icon_foreground(background: str, foreground: str | None) -> str:
     rgb = tuple(int(background[index:index + 2], 16) for index in (1, 3, 5))
     brightness = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255
     return "#000000" if brightness >= 0.55 else "#FFFFFF"
-
-
-def _report_patches(result: PatchResult) -> list[str]:
-    transform = result.report["transform"]
-    patches = ["viewport upserted", "c2a-base injected", "c2a-prelude injected"]
-    if transform["react"].get("mode") == "inject":
-        patches.append("react umd injected")
-    mode = transform["importmap"].get("mode")
-    if mode in {"created", "merged"}:
-        patches.append(f"importmap {mode}")
-    return patches
 
 
 def _build_report(
