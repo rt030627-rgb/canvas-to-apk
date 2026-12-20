@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from c2a import offline_bundle as bundler
+from c2a import offline_policy as policy
 
 
 def response(body: bytes, *, status: int = 200, headers: dict[str, str] | None = None):
@@ -23,6 +24,18 @@ def offline_report(result):
     report = result.report["offline"]
     assert isinstance(report, dict)
     return report
+
+
+def test_offline_bundle_reexports_security_policy_objects() -> None:
+    assert bundler.ALLOWED_HOSTS is policy.ALLOWED_HOSTS
+    assert bundler.MODULE_HOSTS is policy.MODULE_HOSTS
+    assert bundler.NetworkPolicyError is policy.NetworkPolicyError
+    assert bundler.SecurityPolicyError is policy.SecurityPolicyError
+    assert bundler._header is policy._header
+    assert bundler._public_ip is policy._public_ip
+    assert bundler.validate_url is policy.validate_url
+    assert bundler.resolve_public_ips is policy.resolve_public_ips
+    assert bundler.hashlib.sha256(b"c2a").digest()
 
 
 def test_require_complete_summarizes_failures_and_preserves_offline_report() -> None:

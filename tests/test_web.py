@@ -1209,6 +1209,41 @@ def test_public_root_has_no_token_and_install_guide_data_is_authenticated(
         assert blocked_path.status_code == 404
 
 
+def test_public_route_factory_uses_server_facade_helpers(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    guide_file = tmp_path / "custom-guide.svg"
+    guide_file.write_text("<svg>patched guide</svg>", encoding="utf-8")
+    calls: list[str] = []
+
+    def patched_image_path(filename: str) -> Path | None:
+        calls.append(filename)
+        return guide_file if filename == "custom.svg" else None
+
+    monkeypatch.setattr(server_module, "guide_image_path", patched_image_path)
+    monkeypatch.setattr(server_module, "read_ui_scale_setting", lambda: 75)
+    monkeypatch.setattr(
+        server_module,
+        "template_apk_metadata",
+        lambda: {"package": "patched.template", "permissions": [], "allowBackup": False},
+    )
+    app = create_app(host="127.0.0.1", port=9000, token=TOKEN, storage_root=tmp_path)
+    with TestClient(app, base_url=BASE) as client:
+        image = client.get("/guide/images/custom.svg")
+        assert image.status_code == 200
+        assert image.text == "<svg>patched guide</svg>"
+        assert calls == ["custom.svg"]
+
+        scale = client.get("/api/ui-scale", headers=_headers(Authorization=f"Bearer {TOKEN}"))
+        assert scale.status_code == 200
+        assert scale.json() == {"scale": 75}
+
+        guide = client.get("/api/guide", headers=_headers(Authorization=f"Bearer {TOKEN}"))
+        assert guide.status_code == 200
+        assert guide.json()["apk"]["package"] == "patched.template"
+
+
 def test_preview_server_returns_html_as_static_text_with_dynamic_csp(tmp_path: Path) -> None:
     job_id = "a" * 32
     preview = tmp_path / job_id / "preview"

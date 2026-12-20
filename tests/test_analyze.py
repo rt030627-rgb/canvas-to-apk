@@ -2,8 +2,19 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import c2a.analyze as analyze_module
 import pytest
-from c2a.analyze import MAX_INPUT_BYTES, analyze_bytes, analyze_file
+from c2a.analyze import (
+    MAX_INPUT_BYTES,
+    _Document,
+    _Script,
+    _srcset_urls,
+    analyze_bytes,
+    analyze_file,
+)
+from c2a.analyze_document import _Document as document_module_Document
+from c2a.analyze_document import _Script as document_module_Script
+from c2a.analyze_document import _srcset_urls as document_module_srcset_urls
 from c2a.cli import main
 from c2a.errors import C2AError
 from c2a.patch import PatchOptions, patch_html
@@ -205,6 +216,31 @@ def test_htmlparser_keeps_markup_like_script_text_out_of_tag_signals():
     )
     assert result.analysis.media is False
     assert result.analysis.fixed_width == []
+
+
+def test_parser_models_are_reexported_with_legacy_identity_and_behavior():
+    assert analyze_module._Script is document_module_Script
+    assert analyze_module._Document is document_module_Document
+    assert analyze_module._srcset_urls is document_module_srcset_urls
+    assert _Script is document_module_Script
+    assert _Document is document_module_Document
+    assert _srcset_urls is document_module_srcset_urls
+
+    document = _Document()
+    document.feed(
+        '<html><head><title>One &amp; Two</title><style>.x{color:red}</style>'
+        '</head><body><img srcset="one.png 1x, data:image/svg+xml,a,b 2x">'
+        '<script type="text/JSX">const value = "<Tag />";</script>'
+        '<p>Visible</p></body></html>'
+    )
+    document.close()
+
+    assert document.scripts[0].type == "text/jsx"
+    assert document.scripts[0].text == 'const value = "<Tag />";'
+    assert document.title_chunks == ["One & Two"]
+    assert document.styles == [".x{color:red}"]
+    assert document.visible_text == ["Visible"]
+    assert document.srcset_refs == ["one.png", "data:image/svg+xml,a,b"]
 
 
 def test_autoplay_suggestion_only_detects_real_audio_video_elements():

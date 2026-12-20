@@ -9,16 +9,13 @@ import json
 import os
 import posixpath
 import re
-import shutil
 import sys
-import tempfile
 import time
 import unicodedata
 import uuid
 import zipfile
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
@@ -26,6 +23,7 @@ from typing import Any
 from urllib.parse import quote
 
 from . import analyze as analyze_module
+from . import build_publish as build_publish_module
 from . import metadata as metadata_module
 from . import offline_bundle as offline_bundle_module
 from . import profiles as profiles_module
@@ -267,51 +265,25 @@ def _cli_color(value: str | None, *, name: str) -> str | None:
 
 
 def _atomic_write(path: Path, contents: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
-    temp_path = Path(temp_name)
-    try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(contents)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temp_path, path)
-    except BaseException:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        temp_path.unlink(missing_ok=True)
-        raise
+    build_publish_module._atomic_write(path, contents)
 
 
 def _atomic_copy(source: Path, target: Path) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=target.parent)
-    os.close(fd)
-    temp_path = Path(temp_name)
-    try:
-        shutil.copyfile(source, temp_path)
-        os.replace(temp_path, target)
-    except BaseException:
-        temp_path.unlink(missing_ok=True)
-        raise
+    build_publish_module._atomic_copy(source, target)
 
 
-@contextmanager
 def _work_directory(build_id: str, *, keep: bool, root: Path | None = None) -> Iterator[Path]:
-    root = root or (state.home_dir() / "work")
-    root.mkdir(parents=True, exist_ok=True)
-    if keep:
-        work = root / build_id
-        try:
-            work.mkdir()
-        except FileExistsError as exc:
-            raise C2AError("E0001", f"The working directory already exists: {work}", "Preserve your existing job and rerun it with a different build ID.") from exc
-        yield work
-        return
-    with tempfile.TemporaryDirectory(prefix=f"{build_id}-", dir=root) as temporary:
-        yield Path(temporary)
+    return build_publish_module._work_directory(
+        build_id,
+        keep=keep,
+        root=root,
+        home_dir=state.home_dir,
+        existing_error=lambda detail: C2AError(
+            "E0001",
+            detail,
+            "Preserve your existing job and rerun it with a different build ID.",
+        ),
+    )
 
 
 def _validate_template() -> tuple[Path, dict[str, Any]]:
@@ -829,15 +801,11 @@ def _prepare_build_options(options: BuildOptions) -> tuple[BuildOptions, dict[st
 
 
 def _write_report(path: Path, report: dict[str, Any]) -> None:
-    encoded = (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-    _atomic_write(path, encoded)
+    build_publish_module._write_report(path, report, atomic_write_fn=_atomic_write)
 
 
 def _restore_file(path: Path, snapshot: bytes | None) -> None:
-    if snapshot is None:
-        path.unlink(missing_ok=True)
-    else:
-        _atomic_write(path, snapshot)
+    build_publish_module._restore_file(path, snapshot, atomic_write_fn=_atomic_write)
 
 
 def _publish_transaction(
@@ -850,22 +818,19 @@ def _publish_transaction(
     report_path: Path,
     report: dict[str, Any],
 ) -> None:
-    state_path = state.state_dir() / f"{package}.json"
-    state_backup_path = state_path.with_name(state_path.name + ".bak")
-    paths = (state_path, state_backup_path, apk_path, latest_path, report_path)
-    snapshots = {path: path.read_bytes() if path.is_file() else None for path in paths}
-    try:
-        state.save(package, saved_state)
-        _atomic_copy(signed_apk, apk_path)
-        _atomic_copy(signed_apk, latest_path)
-        _write_report(report_path, report)
-    except BaseException:
-        for path in paths:
-            try:
-                _restore_file(path, snapshots[path])
-            except OSError:
-                pass
-        raise
+    build_publish_module._publish_transaction(
+        package=package,
+        saved_state=saved_state,
+        signed_apk=signed_apk,
+        apk_path=apk_path,
+        latest_path=latest_path,
+        report_path=report_path,
+        report=report,
+        state_module=state,
+        atomic_copy_fn=_atomic_copy,
+        write_report_fn=_write_report,
+        restore_file_fn=_restore_file,
+    )
 
 
 def _build_apk_unlocked(
