@@ -4,18 +4,16 @@
   "architecture": "x86_64",
   "executable": "c2a-desktop.exe",
   "build_provenance": {
-    "workflow": ".github/workflows/ci.yml",
-    "run_id": 50525891817,
-    "source_commit": "2e13f22872d3c1979832738e6ffe40c559efbc61",
-    "artifact_name": "p2-desktop-template-windows-x64",
-    "artifact_url": "https://github.com/rt030627-rgb/canvas-to-apk/actions/runs/50525891817",
-    "binary_sha256": "26d8a764c2f76cff1a367343349c980dae98d46bde9d2ab9e73df547747ce2a8"
+    "workflow": "local build (not GitHub Actions)",
+    "source_commit": "8f12daf0300bd1870d165ec0dd57e19e7264da59",
+    "build_method": "cargo-xwin build --locked --release --manifest-path desktop-template/Cargo.toml --target x86_64-pc-windows-msvc",
+    "binary_sha256": "660cca21fd82de74355b3b3f3da8667d38692835688ef5a499ad23b54545dadc"
   },
   "files": [
     {
       "path": "c2a-desktop.exe",
-      "sha256": "26d8a764c2f76cff1a367343349c980dae98d46bde9d2ab9e73df547747ce2a8",
-      "size": 8815616,
+      "sha256": "660cca21fd82de74355b3b3f3da8667d38692835688ef5a499ad23b54545dadc",
+      "size": 8897536,
       "executable": true
     }
   ]
