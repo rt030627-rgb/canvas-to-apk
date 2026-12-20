@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import base64
+import json
+import shutil
+import subprocess
 
 import pytest
 from c2a import offline_bundle as bundler
 from c2a.esm_graph import (
+    ESMGraphError,
     find_import_edges,
     parse_import_map,
     resolve_specifier,
@@ -33,6 +37,63 @@ def report(result):
 def module_tag(url: str, *, integrity: str | None = None) -> str:
     integrity_attr = f' integrity="{integrity}" crossorigin="anonymous"' if integrity else ""
     return f'<script type="module" src="{url}"{integrity_attr}></script>'
+
+
+def test_inline_importmap_precedes_external_module_and_is_consumed() -> None:
+    react = "https://esm.sh/react@18.3.1/es2022/react.mjs?target=es2022"
+    html = (
+        '<script type="importmap">{"imports":{"react":"' + react + '"}}</script>'
+        '<script type="module" src="/app.mjs"></script>'
+    )
+    client = bundler.MockResponseClient(
+        {react: response(b"export const React = {};")}
+    )
+
+    result = bundler.bundle_html(
+        html,
+        client=client,
+        local_files={"index.html": html.encode(), "app.mjs": b'import "react";'},
+        entry_path="index.html",
+    )
+
+    assert result.successful
+    assert [url for url, _ in client.requests] == [react]
+    assert 'type="importmap"' not in result.html
+    assert 'type="module" src="./c2a-offline-assets/' in result.html
+
+
+@pytest.mark.parametrize(
+    ("html", "expected_reason"),
+    [
+        (
+            '<script type="importmap" src="/map.json"></script>',
+            "external import maps are unsupported",
+        ),
+        (
+            (
+                '<script type="module">export const ready = true;</script>'
+                '<script type="importmap">{"imports":{}}</script>'
+            ),
+            "import map appears after a module script",
+        ),
+        (
+            (
+                '<script type="importmap">{"imports":{}}</script>'
+                '<script type="importmap">{"imports":{}}</script>'
+            ),
+            "multiple import maps are unsupported",
+        ),
+    ],
+)
+def test_external_late_and_multiple_importmaps_fail_closed(
+    html: str, expected_reason: str
+) -> None:
+    result = bundler.bundle_html(html, font_failure_policy="warn-fallback")
+
+    assert not result.successful
+    assert result.assets == {}
+    assert expected_reason in report(result)["unresolved"][0]["reason"]
+    assert report(result)["warnings"] == []
 
 
 def test_js_lexer_collects_static_export_and_literal_dynamic_edges_only() -> None:
@@ -105,6 +166,59 @@ def test_importmap_prefix_query_scope_and_longest_prefix_resolution() -> None:
     ) == "https://esm.sh/pkg@2.1.0/addons/controls.js"
 
 
+def test_importmap_exact_prefix_and_scoped_global_resolution() -> None:
+    mapping = parse_import_map(
+        '''{
+          "imports": {
+            "react": "https://cdn.example/react@18/index.js",
+            "react-dom/": "https://cdn.example/react-dom@18/",
+            "react-dom/client": "https://cdn.example/react-dom@18/client.mjs"
+          },
+          "scopes": {
+            "https://app.example/features/": {
+              "react": "https://cdn.example/react@17/index.js"
+            }
+          }
+        }''',
+        "https://app.example/index.html",
+    )
+
+    assert resolve_specifier(
+        "react-dom/client", "https://app.example/main.mjs", mapping
+    ) == "https://cdn.example/react-dom@18/client.mjs"
+    assert resolve_specifier(
+        "react-dom/server", "https://app.example/main.mjs", mapping
+    ) == "https://cdn.example/react-dom@18/server"
+    assert resolve_specifier(
+        "react", "https://app.example/features/widget.mjs", mapping
+    ) == "https://cdn.example/react@17/index.js"
+    assert resolve_specifier(
+        "react", "https://app.example/main.mjs", mapping
+    ) == "https://cdn.example/react@18/index.js"
+
+
+def test_importmap_rejects_duplicate_keys_bad_prefix_and_encoded_escape() -> None:
+    with pytest.raises(ESMGraphError, match="duplicate JSON key"):
+        parse_import_map(
+            '{"imports":{"react":"https://a/react.js","react":"https://b/react.js"}}',
+            "https://app.example/",
+        )
+    with pytest.raises(ESMGraphError, match="must both end in"):
+        parse_import_map(
+            '{"imports":{"pkg/":"https://cdn.example/pkg"}}',
+            "https://app.example/",
+        )
+
+    mapping = parse_import_map(
+        '{"imports":{"pkg/":"https://cdn.example/pkg/"}}',
+        "https://app.example/",
+    )
+    with pytest.raises(ESMGraphError, match="attempts to escape its target"):
+        resolve_specifier(
+            "pkg/%2e%2e/secret.js", "https://app.example/main.mjs", mapping
+        )
+
+
 def test_relative_import_uses_final_redirect_url_and_keeps_query() -> None:
     requested = "https://esm.sh/pkg@1.0.0/entry.mjs?dev"
     final = "https://esm.sh/pkg@1.0.0/es2022/entry.mjs?target=es2022&dev"
@@ -128,6 +242,30 @@ def test_relative_import_uses_final_redirect_url_and_keeps_query() -> None:
     assert dependency.rsplit("/", 1)[-1] not in entry_asset
     assert "./" in entry_asset
     assert any(record.get("final_url") == final for record in report(result)["downloads"])
+
+
+def test_redirected_parent_relative_import_uses_query_bearing_final_url() -> None:
+    requested = "https://esm.sh/pkg@1.0.0/alias/entry.mjs?dev"
+    final = "https://esm.sh/pkg@1.0.0/es2022/sub/entry.mjs?target=es2022&dev"
+    dependency = "https://esm.sh/pkg@1.0.0/es2022/shared.mjs"
+    initial_base_dependency = "https://esm.sh/pkg@1.0.0/alias/shared.mjs"
+    client = bundler.MockResponseClient(
+        {
+            requested: response(b"", status=302, headers={"Location": final}),
+            final: response(b'import "../shared.mjs"; export const ready = true;'),
+            dependency: response(b"export const shared = true;"),
+        }
+    )
+
+    result = bundler.bundle_html(module_tag(requested), client=client)
+
+    assert result.successful
+    assert [url for url, _ in client.requests] == [requested, final, dependency]
+    assert initial_base_dependency not in [url for url, _ in client.requests]
+    entry_module = next(
+        item for item in report(result)["modules"] if item["url"] == requested
+    )
+    assert entry_module["final_url"] == final
 
 
 def test_query_variants_remain_distinct_in_cache_and_local_assets() -> None:
@@ -178,6 +316,47 @@ def test_react_query_variants_fail_when_they_would_create_two_instances() -> Non
     assert result.assets == {}
     assert "duplicate React module instances" in report(result)["unresolved"][0]["reason"]
     assert [url for url, _ in client.requests] == [first, second]
+
+
+def test_identical_react_url_aliases_share_one_module_instance() -> None:
+    react = "https://esm.sh/react@18.3.1/es2022/react.mjs?target=es2022"
+    html = (
+        '<script type="importmap">'
+        '{"imports":{"react":"' + react + '","react-copy":"' + react + '"}}'
+        "</script>"
+        '<script type="module">import "react"; import "react-copy";</script>'
+    )
+    client = bundler.MockResponseClient(
+        {react: response(b"export const React = {};")}
+    )
+
+    result = bundler.bundle_html(html, client=client)
+
+    assert result.successful
+    assert [url for url, _ in client.requests] == [react]
+    modules = [item for item in report(result)["modules"] if item["url"] == react]
+    assert len(modules) == 1
+
+
+def test_json_module_response_fails_closed_in_javascript_graph() -> None:
+    entry = "https://cdn.jsdelivr.net/npm/demo@1.0.0/entry.mjs"
+    data = "https://cdn.jsdelivr.net/npm/demo@1.0.0/data.json"
+    client = bundler.MockResponseClient(
+        {
+            entry: response(
+                b'import data from "./data.json" with { type: "json" }; export default data;'
+            ),
+            data: response(
+                b'{"ready":true}', headers={"Content-Type": "application/json"}
+            ),
+        }
+    )
+
+    result = bundler.bundle_html(module_tag(entry), client=client)
+
+    assert not result.successful
+    assert result.assets == {}
+    assert "unsupported Content-Type 'application/json'" in report(result)["unresolved"][0]["reason"]
 
 
 @pytest.mark.parametrize(
@@ -291,23 +470,111 @@ def test_nested_project_entry_references_module_assets_from_its_package_director
 
 
 def test_esm_cycles_are_preserved_and_reported_as_scc() -> None:
+    entry = "https://cdn.jsdelivr.net/npm/demo@1.0.0/entry.mjs"
     a = "https://cdn.jsdelivr.net/npm/demo@1.0.0/a.mjs"
     b = "https://cdn.jsdelivr.net/npm/demo@1.0.0/b.mjs"
     client = bundler.MockResponseClient(
         {
+            entry: response(b'import "./a.mjs"; export const entry = true;'),
             a: response(b'import { b } from "./b.mjs"; export const a = b;'),
             b: response(b'import { a } from "./a.mjs"; export const b = a;'),
         }
     )
 
-    result = bundler.bundle_html(module_tag(a), client=client)
+    result = bundler.bundle_html(module_tag(entry), client=client)
 
     assert result.successful
-    assert [url for url, _ in client.requests] == [a, b]
+    assert [url for url, _ in client.requests] == [entry, a, b]
     cycles = report(result)["module_cycles"]
     assert len(cycles) == 1
     assert set(cycles[0]) == {a, b}
-    assert len(result.assets) == 2
+    assert entry not in cycles[0]
+    assert len(result.assets) == 3
+
+
+def test_bundled_modules_execute_native_cycle_and_url_identity_semantics(tmp_path) -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required for the production ESM runtime check")
+
+    base = "https://cdn.jsdelivr.net/npm/runtime-check@1.0.0/"
+    entry = base + "entry.mjs"
+    shared = base + "identity.mjs"
+    shared_query = shared + "?copy=1"
+    client = bundler.MockResponseClient(
+        {
+            entry: response(
+                b'import { identity as identityA } from "./parent-a.mjs";\n'
+                b'import { identity as identityB } from "./parent-b.mjs";\n'
+                b'import { identity as distinctIdentity } from "./identity.mjs?copy=1";\n'
+                b'import { readB, setA } from "./cycle-a.mjs";\n'
+                b'import { readA, setB } from "./cycle-b.mjs";\n'
+                b'setA("A*"); setB("B*");\n'
+                b'export const probe = { shared: identityA === identityB, '
+                b'queryDistinct: identityA !== distinctIdentity, '
+                b'liveBindings: [readA(), readB()] };\n'
+            ),
+            base + "parent-a.mjs": response(
+                b'import { identity } from "./identity.mjs"; export { identity };'
+            ),
+            base + "parent-b.mjs": response(
+                b'import { identity } from "./identity.mjs"; export { identity };'
+            ),
+            shared: response(b"export const identity = {};"),
+            shared_query: response(b"export const identity = {};"),
+            base + "cycle-a.mjs": response(
+                b'import { valueB } from "./cycle-b.mjs";\n'
+                b'export let valueA = "A";\n'
+                b'export const setA = (next) => { valueA = next; };\n'
+                b'export const readB = () => valueB;\n'
+            ),
+            base + "cycle-b.mjs": response(
+                b'import { valueA } from "./cycle-a.mjs";\n'
+                b'export let valueB = "B";\n'
+                b'export const setB = (next) => { valueB = next; };\n'
+                b'export const readA = () => valueA;\n'
+            ),
+        }
+    )
+
+    result = bundler.bundle_html(module_tag(entry), client=client)
+
+    assert result.successful
+    requested = [url for url, _ in client.requests]
+    assert requested.count(shared) == 1
+    assert requested.count(shared_query) == 1
+    modules = report(result)["modules"]
+    module_records = {item["url"]: item for item in modules}
+    assert module_records[shared]["local_path"] != module_records[shared_query]["local_path"]
+    entry_file = tmp_path / module_records[entry]["local_path"]
+    for asset_path, body in result.assets.items():
+        target = tmp_path / asset_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
+
+    completed = subprocess.run(
+        [
+            node,
+            "--input-type=module",
+            "-e",
+            (
+                "const { probe } = await import(process.argv[1]); "
+                "console.log(JSON.stringify(probe));"
+            ),
+            entry_file.as_uri(),
+        ],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+
+    assert json.loads(completed.stdout) == {
+        "shared": True,
+        "queryDistinct": True,
+        "liveBindings": ["A*", "B*"],
+    }
 
 
 @pytest.mark.parametrize(
@@ -316,6 +583,7 @@ def test_esm_cycles_are_preserved_and_reported_as_scc() -> None:
         ("import('./' + name + '.js')", "computed or non-literal dynamic import"),
         ("import(name)", "computed or non-literal dynamic import"),
         ("new URL('./module.wasm', import.meta.url)", "WASM asset references"),
+        ("new URL('./model.wasm', import.meta.url)", "WASM asset references"),
         ("new URL('./asset.js', import.meta.url)", "new URL asset/reference construction"),
         ("new URL('./asset.js', location.href)", "new URL asset/reference construction"),
         ("new URL('https://cdn.jsdelivr.net/module.js')", "new URL asset/reference construction"),
